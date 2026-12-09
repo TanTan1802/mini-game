@@ -193,11 +193,14 @@ body.lite .ct-felt::before { display: none; }
 /* Chớp mắt: emotions.js gắn class .blink vài trăm ms */
 .avatar-svg .av-eyes { transform-box: fill-box; transform-origin: center; transition: transform .07s ease-in; }
 .avatar-svg.blink .av-eyes { transform: scaleY(.12); }
-/* Thở: nhún rất nhẹ theo trục dọc, lệch nhịp giữa các ghế */
+/* Thở: nhún rất nhẹ theo trục dọc, lệch nhịp giữa các ghế.
+   Chỉ bật trên máy tính: trên điện thoại hiệu ứng liên tục này làm Poker tụt ~3-4 FPS. */
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.035) translateY(-.5px); } }
-.seat-av .avatar-svg, .pill-av .avatar-svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
-.seat:nth-child(2n) .seat-av .avatar-svg, .tp-pill:nth-child(2n) .pill-av .avatar-svg { animation-duration: 4.1s; animation-delay: -1.3s; }
-.seat:nth-child(3n) .seat-av .avatar-svg, .tp-pill:nth-child(3n) .pill-av .avatar-svg { animation-duration: 3.2s; animation-delay: -2.2s; }
+@media (hover: hover) and (pointer: fine) {
+  .seat-av .avatar-svg, .pill-av .avatar-svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
+  .seat:nth-child(2n) .seat-av .avatar-svg, .tp-pill:nth-child(2n) .pill-av .avatar-svg { animation-duration: 4.1s; animation-delay: -1.3s; }
+  .seat:nth-child(3n) .seat-av .avatar-svg, .tp-pill:nth-child(3n) .pill-av .avatar-svg { animation-duration: 3.2s; animation-delay: -2.2s; }
+}
 
 /* Ghế 2.5D: lưng ghế da sau nhân vật, viền vàng, đổ bóng xuống phải */
 .seat::before {
