@@ -83,7 +83,7 @@
   function confetti(o = {}) {
     if (reduced()) return;
     const L = layer();
-    const n = o.count || 140;
+    const n = o.count || (document.body.classList.contains('lite') ? 40 : 140);
     const W = window.innerWidth;
     const H = window.innerHeight;
     const ox = o.x ?? W / 2;
@@ -135,6 +135,7 @@
   }
 
   function sparkle(el, n = 10) {
+    if (document.body.classList.contains('lite')) n = Math.ceil(n / 3);
     const r = rectOf(el);
     if (!r || reduced()) return;
     const L = layer();
@@ -205,5 +206,24 @@
     });
   }
 
-  window.FX = { fly, chips, chipStack, coins, confetti, banner, shake, sparkle, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
+  /** Chồng bài có độ dày hiện ở `anchor` trong `ms` mili giây (lúc chia bài), mỏng dần rồi biến mất. */
+  function deckStack(anchor, ms = 1600) {
+    const r = rectOf(anchor);
+    if (!r || reduced()) return;
+    const L = layer();
+    const d = document.createElement('div');
+    d.className = 'fx-deck';
+    d.style.left = `${r.left + r.width / 2}px`;
+    d.style.top = `${r.top + r.height / 2}px`;
+    d.innerHTML = Array.from({ length: 6 }, (_, k) => `<div class="fx-deck-card" style="--k:${k}">${UI.card(null, { back: true })}</div>`).join('');
+    L.appendChild(d);
+    d.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 },
+      { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.8 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.9)' }],
+    { duration: ms, easing: 'ease-out' }).onfinish = () => d.remove();
+    // các lá trên cùng mất dần như đang được chia đi
+    [...d.children].reverse().forEach((c, k) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 250 + k * (ms * 0.6 / 6), fill: 'forwards' }));
+  }
+
+  window.FX = {
+    deckStack, fly, chips, chipStack, coins, confetti, banner, shake, sparkle, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
 })();

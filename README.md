@@ -99,6 +99,8 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🎰 Phong cách sòng bài sang trọng: nền tối, vàng kim, bàn nỉ oval có người chơi ngồi quanh, chip và lá bài chi tiết.
 - ✨ Chia bài bay từ giữa bàn, bài trên tay xòe hình quạt, chip cược bay vào pot rồi về người thắng, xúc xắc 3D lăn thật, xu vàng bay khi trả tiền thuê. Có banner "CHẶT!", "ALL-IN!", "ĐÁ NGỰA!", và pháo giấy khi thắng.
 - ✨ Ngựa và quân cờ đi từng ô. Nếu thiết bị bật chế độ giảm chuyển động thì animation tự tắt.
+- 🃏 Lá bài 3D: có độ dày, bóng đổ theo độ cao, lật thật (chia bài úp rồi lật lên, bài đối thủ lật giữa không trung), đáp xuống bàn có nảy.
+- ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
 
 ## Cấu trúc
@@ -110,7 +112,7 @@ server/
   games/            Logic từng game (chạy hoàn toàn ở server, người chơi không gian lận được)
     tienlen.js  poker.js  cangua.js  typhu.js  cards.js
 public/
-  index.html  css/style.css
+  index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật bằng SVG từ vài con số cấu hình
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
@@ -121,6 +123,7 @@ render.yaml         Cấu hình triển khai lên Render (chơi online)
 scripts/build-pages.js  Tạo bản web tĩnh P2P cho GitHub Pages
 server/bots.js      Máy chơi (AI) 3 chế độ cho cả 4 game
 test/bot-sim.js     Cho máy đấu với nhau để đo độ khó
+tools/              npm run perf (đo FPS) · npm run shots (chụp màn hình)
 public/js/net.js    Lớp kết nối: Socket.io (server) hoặc P2P (PeerJS, chủ phòng chạy luật chơi)
 test/               Test logic: chơi ngẫu nhiên hàng trăm ván để bắt lỗi
 ```
@@ -128,6 +131,26 @@ test/               Test logic: chơi ngẫu nhiên hàng trăm ván để bắt
 Server giữ toàn bộ trạng thái và chỉ gửi cho mỗi người phần họ được phép thấy, ví dụ bài trên tay người khác không bao giờ được gửi tới máy bạn.
 
 ## Phát triển
+
+### Đo hiệu năng & chụp màn hình
+
+Cần Playwright (chỉ cho công cụ, không ảnh hưởng game): `npm i -D playwright` rồi `npx playwright install chromium`.
+
+```bash
+npm run perf
+```
+
+Tự bật server, chơi 4 game với máy trên điện thoại giả lập (CPU chậm 4 lần), in FPS và thời gian cập nhật. Ngân sách: FPS ≥ 55 (Tỷ Phú ≥ 50), cập nhật trung vị ≤ 16 ms. Chỉ đo vài game: `GAMES=tienlen,poker npm run perf`.
+
+```bash
+npm run shots -- truoc-thay-doi
+```
+
+Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shots/<nhãn>/` để so trước/sau.
+
+Ánh sáng, bóng đổ và lá bài 3D dùng chung các token trong `public/css/depth.css` (một nguồn sáng trên-trái, bóng đổ xuống-phải).
+
+### GitHub Pages
 
 Bản GitHub Pages được build tự động bởi `.github/workflows/pages.yml` mỗi khi push lên `main`. Lần đầu cần bật: **Settings → Pages → Source: GitHub Actions**.
 

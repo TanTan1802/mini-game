@@ -17,7 +17,10 @@ const UI = {
     if (opts.clickable) cls.push('clickable');
     const extra = (opts.key ? ` data-key="${opts.key}"` : '') + (opts.flip ? ` data-flip="${opts.flip}"` : '') + (opts.from ? ` data-flip-from="${opts.from}"` : '')
       + (opts.arc !== undefined ? ` data-flip-arc="${opts.arc}"` : '') + (opts.delay ? ` data-flip-delay="${opts.delay}"` : '') + (opts.style ? ` style="${opts.style}"` : '');
-    if (opts.back || !card) return `<div class="${cls.join(' ')} back"${extra}></div>`;
+    // Lá bài 3D: khối lật (.pc-flip) gồm mặt trước + lưng bài; bóng đổ là ::before của .playing-card
+    if (opts.back || !card) {
+      return `<div class="${cls.join(' ')} back"${extra}><div class="pc-flip"><div class="pc-front"></div><div class="pc-back"></div></div></div>`;
+    }
     const rank = card.slice(0, -1);
     const suit = card.slice(-1);
     const red = suit === 'H' || suit === 'D';
@@ -26,9 +29,9 @@ const UI = {
     const center = face
       ? `<span class="c-face"><b>${rank}</b><i>${sym}</i></span>`
       : rank === 'A' ? `<span class="c-ace">${sym}</span>` : `<span class="c-big">${sym}</span>`;
-    return `<div class="${cls.join(' ')} ${red ? 'red' : 'black'}" data-card="${card}"${extra}>
-      <span class="c-idx"><b>${rank}</b><i>${sym}</i></span>${center}<span class="c-idx br"><b>${rank}</b><i>${sym}</i></span>
-    </div>`;
+    return `<div class="${cls.join(' ')} ${red ? 'red' : 'black'}" data-card="${card}"${extra}><div class="pc-flip">
+      <div class="pc-front"><span class="c-idx"><b>${rank}</b><i>${sym}</i></span>${center}<span class="c-idx br"><b>${rank}</b><i>${sym}</i></span></div>
+      <div class="pc-back"></div></div></div>`;
   },
 
   cardText(card) {
@@ -103,6 +106,35 @@ const UI = {
 
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 
+  // ================= Chế độ hiệu ứng: 'auto' | 'high' (Đẹp) | 'lite' (Nhẹ) =================
+  qualityPref: (() => { try { return localStorage.getItem('vct-quality') || 'auto'; } catch (e) { return 'auto'; } })(),
+  autoLite: false,
+  isLite() { return document.body.classList.contains('lite'); },
+  setQuality(q) {
+    UI.qualityPref = q;
+    try { localStorage.setItem('vct-quality', q); } catch (e) { /* bỏ qua */ }
+    UI.applyQuality();
+  },
+  applyQuality() {
+    const lite = UI.qualityPref === 'lite' || (UI.qualityPref === 'auto' && (UI.autoLite || UI.reducedMotion));
+    document.body.classList.toggle('lite', lite);
+  },
+  /** Tự động: đo FPS ~2 giây sau khi mở trang; dưới 45 FPS thì chuyển sang chế độ Nhẹ. */
+  detectQuality() {
+    UI.applyQuality();
+    if (UI.qualityPref !== 'auto' || UI.reducedMotion) return;
+    let n = 0;
+    let t0 = 0;
+    const step = (t) => {
+      if (!t0) t0 = t;
+      n++;
+      if (t - t0 < 2000) { requestAnimationFrame(step); return; }
+      const fps = (n / (t - t0)) * 1000;
+      if (fps < 45) { UI.autoLite = true; UI.applyQuality(); }
+    };
+    setTimeout(() => requestAnimationFrame(step), 800);
+  },
+
   // ================= Cập nhật DOM mượt (morph) =================
   // Thay vì xoá và vẽ lại toàn bộ (gây nháy, mất trạng thái), chỉ sửa những phần thay đổi.
   // Phần tử có data-key được ghép theo khoá; phần tử có data-flip được trượt từ vị trí cũ tới vị trí mới.
@@ -140,20 +172,46 @@ const UI = {
       const sc = fromAnchor ? 0.45 : from.width && to.width ? from.width / to.width : 1;
       const delay = Number(el.dataset.flipDelay || 0);
       if (el.hasAttribute('data-flip-arc')) {
-        // bay theo vòng cung, xoay nhẹ — dùng cho lá bài
-        const rot = Number(el.dataset.flipArc) || 0;
-        const lift = -Math.min(110, Math.hypot(dx, dy) * 0.3);
-        el.animate([
-          { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${sc})` },
-          { transform: `translate(${dx * 0.45}px, ${dy * 0.45 + lift}px) rotate(${rot / 2}deg) scale(${(sc + 1) / 2 * 1.08})`, offset: 0.5 },
-          { transform: 'translate(0,0) rotate(0) scale(1)' },
-        ], { duration: Number(el.dataset.flipDur || 560), delay, easing: 'cubic-bezier(.3,.1,.25,1)', composite: 'add', fill: 'backwards' });
+        UI.throwCard(el, { dx, dy, sc, delay, rot: Number(el.dataset.flipArc) || 0, flipOver: fromAnchor });
       } else {
         el.animate(
           [{ transform: `translate(${dx}px, ${dy}px) scale(${sc})` }, { transform: 'translate(0,0) scale(1)' }],
           { duration: 420, delay, easing: 'cubic-bezier(.2,.8,.2,1)', composite: 'add', fill: 'backwards' }
         );
       }
+    }
+  },
+
+  /**
+   * Ném lá bài 3D từ vị trí cũ (dx, dy so với chỗ đáp) tới chỗ đáp:
+   * nhấc lên (bóng giãn xa, nhạt) → bay vòng cung, nghiêng mặt → đáp nảy nhẹ (bóng co lại, đậm lên).
+   * flipOver: lá bay úp rồi lật ngửa giữa không trung (bài của đối thủ).
+   */
+  throwCard(el, { dx, dy, sc = 1, delay = 0, rot = 0, flipOver = false, duration }) {
+    const dur = duration || Number(el.dataset.flipDur || 600);
+    const lift = -Math.min(120, Math.hypot(dx, dy) * 0.32);
+    el.animate([
+      { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${sc})`, easing: 'cubic-bezier(.3,.1,.4,1)' },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 + lift}px) perspective(600px) rotateX(18deg) rotate(${rot / 2}deg) scale(${((sc + 1) / 2) * 1.12})`, offset: 0.5, easing: 'cubic-bezier(.5,0,.8,.6)' },
+      { transform: 'translate(0, 2.5px) scale(.97)', offset: 0.84, easing: 'cubic-bezier(.2,.9,.3,1.25)' },
+      { transform: 'translate(0, 0) scale(1)' },
+    ], { duration: dur, delay, composite: 'add', fill: 'backwards' });
+    if (document.body.classList.contains('lite')) return;
+    try {
+      el.animate([
+        { transform: 'translate(10px, 16px) scale(1.15)', opacity: 0.3 },
+        { transform: 'translate(26px, 46px) scale(1.3)', opacity: 0.12, offset: 0.5 },
+        { transform: 'translate(2px, 3px) scale(.98)', opacity: 0.95, offset: 0.84 },
+        { opacity: 1 },
+      ], { duration: dur, delay, fill: 'backwards', pseudoElement: '::before' });
+    } catch (e) { /* trình duyệt cũ không animate được ::before — bỏ qua */ }
+    const flip = flipOver && el.querySelector('.pc-flip');
+    if (flip && !el.classList.contains('back')) {
+      el.classList.add('flipping');
+      setTimeout(() => el.classList.remove('flipping'), delay + dur);
+      flip.animate([
+        { transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.2 }, { transform: 'rotateY(0deg)' },
+      ], { duration: dur * 0.8, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' });
     }
   },
 

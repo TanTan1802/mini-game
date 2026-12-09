@@ -4,6 +4,8 @@
   let lastHandKey = '';
   let prev = null; // trạng thái lần vẽ trước để tạo hiệu ứng
   let pileOld = null; // bộ bài bị chặn ngay trước bộ hiện tại
+  let dealUntil = 0; // trong lúc chia bài, lá trên tay bật 3D để lật lên
+  let latest = null; // trạng thái mới nhất (cho lần vẽ lại hẹn giờ)
 
   function render(root, s, ctx) {
     const me = s.players.find((p) => p.id === ctx.me);
@@ -15,6 +17,13 @@
     }
     const playKey = s.lastPlay ? s.lastPlay.by + s.lastPlay.cards.join('') : '';
     const newGame = prev && s.gameNo !== prev.gameNo;
+    latest = { root, s, ctx };
+    if (newGame || !prev) {
+      dealUntil = Date.now() + 1400 + s.myHand.length * 60;
+      // chia xong: vẽ lại bằng trạng thái MỚI NHẤT (không phải trạng thái lúc hẹn giờ) để tắt chế độ lật 3D
+      setTimeout(() => { if (Date.now() >= dealUntil && latest) render(latest.root, latest.s, latest.ctx); }, dealUntil - Date.now() + 50);
+    }
+    const dealing = Date.now() < dealUntil;
     const newPlay = prev && playKey && playKey !== prev.playKey && !newGame;
     if (newGame || !s.lastPlay) pileOld = null;
     else if (newPlay && prev.lastPlay) pileOld = prev.lastPlay;
@@ -55,7 +64,7 @@
       pile = `<div class="pile" data-key="pile">
         ${pileOld ? `<div class="pile-old" data-key="old-${pileOld.cards.join('')}" style="transform:rotate(-9deg) translate(-14px,-8px)">${pileOld.cards.map((c) => UI.card(c)).join('')}</div>` : ''}
         <div class="pile-label" data-key="lbl-${playKey}">${UI.esc(s.lastPlay.byName)} · <b>${UI.esc(s.lastPlay.label)}</b></div>
-        <div class="pile-cur" data-key="cur-${playKey}">${s.lastPlay.cards.map((c, k) => UI.card(c, {
+        <div class="pile-cur" data-key="cur-${playKey}" style="transform:${pileJitter(playKey)}">${s.lastPlay.cards.map((c, k) => UI.card(c, {
           key: 't-' + c, flip: 'c-' + c, from: fromOther ? 'seat-' + s.lastPlay.by : null, arc: (k - s.lastPlay.cards.length / 2) * 9, delay: k * 45,
         })).join('')}</div>
       </div>`;
@@ -96,13 +105,17 @@
       const nCards = s.myHand.length;
       const W = Math.min(root.clientWidth || 360, 1240) - 30;
       const cw = W < 560 ? 58 : 78;
-      const gap = nCards > 1 ? Math.max(16, Math.min(cw * 0.62, (W - cw - 10) / (nCards - 1))) : 0;
-      const spread = Math.min(44, nCards * 3.6);
+      const spread = Math.min(W < 560 ? 30 : 44, nCards * 3.6);
+      // Lá xoay quanh tâm nằm dưới (transform-origin 160%) nên 2 lá ngoài cùng dạt ra thêm một đoạn → trừ trước
+      const swing = cw * 1.4 * 1.6 * Math.sin(((spread / 2) * Math.PI) / 180);
+      const gap = nCards > 1 ? Math.max(14, Math.min(cw * 0.62, (W - cw - 2 * swing - 12) / (nCards - 1))) : 0;
       const fan = s.myHand.map((c, i) => {
         const t = nCards > 1 ? i / (nCards - 1) - 0.5 : 0;
         const x = (i - (nCards - 1) / 2) * gap;
-        const style = `--x:${x.toFixed(1)}px;--r:${(t * spread).toFixed(1)}deg;z-index:${i + 1};animation-delay:${newGame || !prev ? i * 55 : 0}ms`;
-        return UI.card(c, { clickable: true, selected: selected.has(c), highlight: c === s.requiredCard, key: 'h-' + c, flip: 'c-' + c, style });
+        const arcY = (t * t * 4 - 1) * (cw * 0.22); // quạt cong parabol: nâng lá giữa lên, 2 mép giữ nguyên (không lấn xuống hàng nút)
+        const style = `--x:${x.toFixed(1)}px;--y:${arcY.toFixed(1)}px;--r:${(t * spread).toFixed(1)}deg;z-index:${i + 1};--d:${newGame || !prev ? 300 + i * 60 : 0}ms`;
+        const html = UI.card(c, { clickable: true, selected: selected.has(c), highlight: c === s.requiredCard, key: 'h-' + c, flip: 'c-' + c, style });
+        return dealing ? html.replace('class="playing-card', 'class="playing-card flipping') : html;
       }).join('');
       panel = `
         <div class="mp-head">
@@ -140,16 +153,21 @@
       UI.sfx('shuffle');
       setTimeout(() => UI.sfx('deal'), 400);
       const deck = root.querySelector('.deck');
-      s.players.forEach((p, i) => {
-        if (p.id === ctx.me) return;
-        const seat = root.querySelector(`[data-anchor="seat-${p.id}"] .seat-av`);
-        for (let r = 0; r < 3; r++) {
-          FX.fly(UI.card(null, { back: true }), deck, seat, { duration: 420, delay: 120 + (r * n + i) * 70, rotate: 200 + r * 40, scaleTo: 0.5, fadeOut: true });
-        }
-      });
+      FX.deckStack(deck, 1700);
+      // Chia vòng quanh: mỗi vòng mỗi người 1 lá (hiển thị 4 vòng cho gọn)
+      for (let r = 0; r < 4; r++) {
+        s.players.forEach((p, i) => {
+          const k = (i - myIdx + n) % n;
+          const target = p.id === ctx.me ? root.querySelector('#tl-hand') : root.querySelector(`[data-anchor="seat-${p.id}"] .seat-av`);
+          if (!target) return;
+          FX.fly(UI.card(null, { back: true }), deck, target, {
+            duration: 380, delay: 140 + (r * n + k) * 65, rotate: 180 + r * 30, scaleTo: p.id === ctx.me ? 1 : 0.5, fadeOut: true, cls: 'card-ghost',
+          });
+        });
+      }
     }
     if (newPlay) {
-      UI.sfx('card');
+      setTimeout(() => UI.sfx('card'), 480); // lá chạm bàn
       const lastLog = s.log[s.log.length - 1] || '';
       if (/CHẶT/.test(lastLog)) {
         setTimeout(() => {
@@ -234,6 +252,16 @@
         await ctx.act({ type: 'next' });
       }
     }));
+  }
+
+  /** Mỗi bộ bài đáp xuống lệch một chút (cố định theo bộ bài để không nhảy khi vẽ lại). */
+  function pileJitter(key) {
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+    const rot = ((h % 11) - 5) * 1.1;
+    const ox = (((h >> 4) % 9) - 4) * 1.5;
+    const oy = (((h >> 8) % 7) - 3) * 1.2;
+    return `rotate(${rot.toFixed(1)}deg) translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
   }
 
   window.GameViews.tienlen = { render };

@@ -253,39 +253,7 @@ details.log-box summary { cursor: pointer; font-size: 13px; color: var(--muted);
 .result-box td, .result-box th { padding: 7px 6px; border-bottom: 1px solid rgba(212, 175, 55, .15); text-align: left; }
 .result-box .btn-big { margin-top: 10px; }
 
-/* ---------- Lá bài ---------- */
-.playing-card {
-  --w: 64px; width: var(--w); height: calc(var(--w) * 1.4); flex-shrink: 0; position: relative; user-select: none; border-radius: calc(var(--w) * .1);
-  background: radial-gradient(ellipse at 30% 20%, #fffdf6, #f3ead2 70%, #e6d8b5);
-  box-shadow: 0 1px 0 #fff inset, 0 0 0 1px rgba(0, 0, 0, .25), 0 3px 6px rgba(0, 0, 0, .45);
-  transition: transform .15s, box-shadow .15s; font-family: var(--serif);
-}
-.playing-card.red { color: #b3172f; }
-.playing-card.black { color: #15171c; }
-.c-idx { position: absolute; top: 4%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: .95; }
-.c-idx b { font-size: calc(var(--w) * .3); font-weight: 800; letter-spacing: -1px; }
-.c-idx i { font-style: normal; font-size: calc(var(--w) * .22); }
-.c-idx.br { top: auto; left: auto; bottom: 4%; right: 7%; transform: rotate(180deg); }
-.c-big { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .58); padding-top: 6%; }
-.c-ace { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .82); padding-top: 4%; text-shadow: 0 2px 0 rgba(0, 0, 0, .12); }
-.c-face {
-  position: absolute; left: 22%; right: 22%; top: 18%; bottom: 18%; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border: 1.5px solid currentColor; background: linear-gradient(160deg, rgba(212, 175, 55, .35), rgba(212, 175, 55, .08));
-}
-.c-face b { font-size: calc(var(--w) * .42); line-height: 1; }
-.c-face i { font-style: normal; font-size: calc(var(--w) * .24); }
-.playing-card.back {
-  background:
-    repeating-linear-gradient(45deg, rgba(246, 226, 122, .22) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(-45deg, rgba(246, 226, 122, .22) 0 2px, transparent 2px 9px),
-    radial-gradient(circle at 50% 50%, #a51d33, #5e0f1b);
-  box-shadow: inset 0 0 0 3px #f4ecd8, inset 0 0 0 4px var(--gold), 0 3px 6px rgba(0, 0, 0, .5);
-}
-.playing-card.back::after { content: '♠'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--gold-hi); font-size: calc(var(--w) * .38); text-shadow: 0 0 6px rgba(0, 0, 0, .6); opacity: .85; }
-.playing-card.small { --w: 40px; }
-.playing-card.clickable { cursor: pointer; }
-.playing-card.selected { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px rgba(246, 226, 122, .7), 0 10px 16px rgba(0, 0, 0, .5); }
-.playing-card.highlight { box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(246, 226, 122, .6), 0 3px 6px rgba(0, 0, 0, .4); }
+/* Lá bài: xem css/depth.css */
 .card-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 
 /* ---------- Chip & xu ---------- */
@@ -444,15 +412,6 @@ details.log-box summary { cursor: pointer; font-size: 13px; color: var(--muted);
 
 /* Bài xòe hình quạt */
 .hand-fan { position: relative; width: 100%; height: 150px; margin-top: 8px; }
-.hand-fan .playing-card {
-  --w: 78px; position: absolute; left: 50%; bottom: 6px; transform-origin: 50% 160%;
-  transform: translateX(calc(-50% + var(--x))) rotate(var(--r)) translateY(var(--lift, 0px));
-  transition: transform .22s cubic-bezier(.3, 1.4, .5, 1), box-shadow .15s;
-}
-.hand-fan .playing-card.selected { --lift: -26px; }
-@media (hover: hover) { .hand-fan .playing-card.clickable:hover:not(.selected) { --lift: -10px; } }
-.hand-fan .playing-card { animation: dealHand .5s cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes dealHand { from { opacity: 0; transform: translateX(-50%) translateY(-200px) rotate(-30deg) scale(.5); } }
 .hint-line { margin: 0; font-size: 13px; color: var(--gold-hi); }
 
 /* Chồng bài giữa bàn (Tiến Lên) */

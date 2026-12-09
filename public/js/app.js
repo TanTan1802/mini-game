@@ -418,6 +418,19 @@
     $('menu-player-list').classList.add('hidden');
     openModal('menu-modal');
   };
+  // Chế độ hiệu ứng: Tự động → Đẹp → Nhẹ
+  const QUALITY_LABEL = { auto: 'Tự động', high: 'Đẹp', lite: 'Nhẹ (máy yếu)' };
+  const syncQuality = () => {
+    const now = UI.isLite() ? 'Nhẹ' : 'Đẹp';
+    $('menu-quality').textContent = `✨ Hiệu ứng: ${QUALITY_LABEL[UI.qualityPref]}${UI.qualityPref === 'auto' ? ` (đang ${now})` : ''}`;
+  };
+  $('menu-quality').onclick = () => {
+    const next = { auto: 'high', high: 'lite', lite: 'auto' }[UI.qualityPref] || 'auto';
+    UI.setQuality(next);
+    syncQuality();
+  };
+  $('btn-game-menu').addEventListener('click', syncQuality);
+
   $('menu-players').onclick = () => {
     $('menu-player-list').innerHTML = playerListHTML(false);
     $('menu-player-list').classList.toggle('hidden');
@@ -456,5 +469,6 @@
     if (e.target.tagName === 'BUTTON') socket.emit('chat', { text: e.target.textContent });
   });
 
+  UI.detectQuality();
   showScreen();
 })();

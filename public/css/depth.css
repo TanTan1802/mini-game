@@ -1,0 +1,135 @@
+/* =========================================================
+   Semi-3D Family Casino — ánh sáng, chiều sâu, lá bài 3D
+   Một nguồn sáng duy nhất: đèn treo phía trên, hơi lệch trái
+   → mọi bóng đổ xuống dưới-bên phải, cùng độ mờ.
+   ========================================================= */
+:root {
+  /* Hướng bóng (xuống-phải) */
+  --sh-x: 3px;
+  --sh-y: 5px;
+  /* Độ cao: vật càng cao bóng càng xa, càng nhạt, càng mờ */
+  --elev-1: 1px 2px 3px rgba(0, 0, 0, .35);
+  --elev-2: 2px 4px 8px rgba(0, 0, 0, .40);
+  --elev-3: 4px 10px 18px rgba(0, 0, 0, .45);
+  --elev-4: 8px 20px 36px rgba(0, 0, 0, .50);
+  /* Giấy bài */
+  --card-paper: radial-gradient(ellipse at 28% 18%, #fffdf7 0%, #f6eedb 55%, #e9dcbc 100%);
+  --card-edge: #d2c29a;
+  --card-edge-2: #ae9c6e;
+  /* Nhịp chuyển động dùng chung cho mọi vật bay */
+  --ease-throw: cubic-bezier(.3, .1, .25, 1);
+  --ease-land: cubic-bezier(.2, .9, .3, 1.25);
+  --t-fly: 560ms;
+  --t-flip: 420ms;
+}
+
+/* ---------- Lá bài 3D ---------- */
+.playing-card {
+  --w: 64px;
+  --r: calc(var(--w) * .1);
+  width: var(--w); height: calc(var(--w) * 1.4); flex-shrink: 0; position: relative; user-select: none;
+  border-radius: var(--r); font-family: var(--serif);
+  transition: transform .18s;
+}
+/* Bóng đổ riêng: chỉ đổi transform/opacity khi lá được nhấc lên (rẻ, không phải vẽ lại) */
+.playing-card::before {
+  content: ''; position: absolute; inset: 4% 2% -2% 6%; border-radius: var(--r); z-index: -1;
+  background: rgba(10, 6, 2, .38); box-shadow: 0 0 calc(var(--w) * .07) calc(var(--w) * .02) rgba(10, 6, 2, .38);
+  transform: translate(calc(var(--sh-x) * .6), calc(var(--sh-y) * .6));
+  transition: transform .22s ease-out, opacity .22s ease-out; pointer-events: none;
+}
+.pc-flip { position: absolute; inset: 0; }
+.pc-front, .pc-back { position: absolute; inset: 0; border-radius: var(--r); }
+.pc-front {
+  background: var(--card-paper); overflow: hidden;
+  /* độ dày: 2 lớp mép giấy phía dưới-phải + viền mảnh */
+  box-shadow: 0 0 0 1px rgba(60, 40, 10, .28), 1px 1px 0 var(--card-edge), 2px 2px 0 var(--card-edge-2), inset 0 1px 0 #fff;
+  transition: box-shadow .15s;
+}
+/* ánh bóng: dải sáng chéo theo hướng đèn */
+.pc-front::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(125deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .12) 100%);
+  background-size: 220% 220%; background-position: 0 0; transition: background-position .5s ease-out;
+}
+.pc-back {
+  display: none;
+  background:
+    repeating-linear-gradient(45deg, rgba(246, 226, 122, .22) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(246, 226, 122, .22) 0 2px, transparent 2px 9px),
+    radial-gradient(circle at 40% 35%, #b8243b, #5e0f1b);
+  box-shadow: inset 0 0 0 3px #f4ecd8, inset 0 0 0 4px var(--gold), 1px 1px 0 var(--card-edge), 2px 2px 0 var(--card-edge-2);
+}
+.pc-back::after {
+  content: '♠'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--gold-hi);
+  font-size: calc(var(--w) * .38); text-shadow: 0 0 6px rgba(0, 0, 0, .6); opacity: .85;
+}
+/* Lá úp nằm yên: chỉ hiện lưng bài (không cần 3D) */
+.playing-card.back .pc-back { display: block; }
+.playing-card.back .pc-front { display: none; }
+/* Chỉ trong lúc LẬT mới bật không gian 3D (đỡ tốn tài nguyên khi có cả chục lá trên màn hình) */
+.playing-card.flipping { perspective: 700px; }
+.playing-card.flipping .pc-flip { transform-style: preserve-3d; }
+.playing-card.flipping .pc-front, .playing-card.flipping .pc-back { display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.playing-card.flipping .pc-back { transform: rotateY(180deg); }
+.playing-card.flipping.back .pc-flip { transform: rotateY(180deg); }
+.playing-card.red { color: #b3172f; }
+.playing-card.black { color: #15171c; }
+.playing-card.small { --w: 40px; }
+.playing-card.clickable { cursor: pointer; }
+.playing-card.selected .pc-front { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px rgba(246, 226, 122, .7), 1px 1px 0 var(--card-edge), 2px 2px 0 var(--card-edge-2); }
+.playing-card.highlight .pc-front { box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(246, 226, 122, .6), 1px 1px 0 var(--card-edge), 2px 2px 0 var(--card-edge-2); }
+.playing-card.selected .pc-front::after { background-position: 100% 100%; }
+
+/* Chỉ số & hình trên mặt bài */
+.c-idx { position: absolute; top: 4%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: .95; }
+.c-idx b { font-size: calc(var(--w) * .3); font-weight: 800; letter-spacing: -1px; }
+.c-idx i { font-style: normal; font-size: calc(var(--w) * .22); }
+.c-idx.br { top: auto; left: auto; bottom: 4%; right: 7%; transform: rotate(180deg); }
+.c-big { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .58); padding-top: 6%; }
+.c-ace { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .82); padding-top: 4%; text-shadow: 1px 2px 0 rgba(0, 0, 0, .12); }
+.c-face {
+  position: absolute; left: 22%; right: 22%; top: 18%; bottom: 18%; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1.5px solid currentColor; background: linear-gradient(160deg, rgba(212, 175, 55, .35), rgba(212, 175, 55, .08));
+}
+.c-face b { font-size: calc(var(--w) * .42); line-height: 1; }
+.c-face i { font-style: normal; font-size: calc(var(--w) * .24); }
+
+/* ---------- Bài trên tay (Tiến Lên): quạt cong parabol, lá chọn nhô lên & nghiêng về người chơi ---------- */
+.hand-fan { perspective: 900px; }
+.hand-fan .playing-card {
+  --w: 78px; position: absolute; left: 50%; bottom: 12px; transform-origin: 50% 160%;
+  transform: translateX(calc(-50% + var(--x))) translateY(var(--y, 0px)) rotate(var(--r)) translateY(var(--lift, 0px)) rotateX(var(--tilt, 0deg));
+  transition: transform .24s var(--ease-land);
+  animation: dealHand .5s var(--ease-throw) backwards; animation-delay: var(--d, 0ms);
+}
+.hand-fan .playing-card.selected { --lift: -28px; --tilt: -10deg; }
+.hand-fan .playing-card.selected::before { transform: translate(calc(var(--sh-x) * 2.5), calc(var(--sh-y) * 4)) scale(1.04); opacity: .35; }
+@media (hover: hover) { .hand-fan .playing-card.clickable:hover:not(.selected) { --lift: -10px; } }
+/* chia bài: lá bay tới úp, rồi lật lên lần lượt */
+.hand-fan .playing-card.flipping .pc-flip { animation: dealFlip var(--t-flip) var(--ease-land) backwards; animation-delay: calc(var(--d, 0ms) + 380ms); }
+@keyframes dealHand { from { opacity: 0; transform: translateX(-50%) translateY(-220px) rotate(-30deg) scale(.5); } }
+@keyframes dealFlip { from { transform: rotateY(180deg); } }
+
+/* ---------- Chồng bài giữa bàn ---------- */
+.pile-cur .playing-card::before { transform: translate(calc(var(--sh-x) * .7), calc(var(--sh-y) * .7)); }
+.pile-old .playing-card::before { transform: translate(1px, 2px); opacity: .7; }
+
+/* ---------- Chế độ Nhẹ (máy yếu) & giảm chuyển động ---------- */
+body.lite .playing-card::before { box-shadow: none; opacity: .45; }
+body.lite .pc-front::after { display: none; }
+body.lite .hand-fan .playing-card .pc-flip { animation: none; }
+body.lite .bg-deco { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-flip, .hand-fan .playing-card .pc-flip { transition: none; animation: none; }
+}
+@media (max-width: 700px) { .hand-fan .playing-card { --w: 58px; } }
+
+/* Chồng bài giữa bàn lúc chia */
+.fx-deck { position: fixed; left: 0; top: 0; width: 48px; height: 67px; }
+.fx-deck-card { position: absolute; inset: 0; transform: translate(calc(var(--k) * -1px), calc(var(--k) * -1.2px)); }
+.fx-deck-card .playing-card { --w: 48px; }
+.fx-ghost.card-ghost .playing-card { --w: 48px; }
+
+/* Dòng "ai đánh gì" đặt dưới chồng bài để không bị dãy bài của ghế phía trên che */
+.pile-label { top: auto; bottom: -2px; }

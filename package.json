@@ -7,7 +7,9 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test test/*.test.js",
-    "build:pages": "node scripts/build-pages.js"
+    "build:pages": "node scripts/build-pages.js",
+    "perf": "node tools/perf.js",
+    "shots": "node tools/shots.js"
   },
   "keywords": [
     "tien-len",
