@@ -188,3 +188,57 @@ body.lite .bg-deco { display: none; }
 /* Chế độ Nhẹ: bàn phẳng, bỏ vân nỉ */
 body.lite .ct-oval, body.lite .ct-center { transform: none; }
 body.lite .ct-felt::before { display: none; }
+
+/* ================= Phase 3: nhân vật sống động ================= */
+/* Chớp mắt: emotions.js gắn class .blink vài trăm ms */
+.avatar-svg .av-eyes { transform-box: fill-box; transform-origin: center; transition: transform .07s ease-in; }
+.avatar-svg.blink .av-eyes { transform: scaleY(.12); }
+/* Thở: nhún rất nhẹ theo trục dọc, lệch nhịp giữa các ghế */
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.035) translateY(-.5px); } }
+.seat-av .avatar-svg, .pill-av .avatar-svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
+.seat:nth-child(2n) .seat-av .avatar-svg, .tp-pill:nth-child(2n) .pill-av .avatar-svg { animation-duration: 4.1s; animation-delay: -1.3s; }
+.seat:nth-child(3n) .seat-av .avatar-svg, .tp-pill:nth-child(3n) .pill-av .avatar-svg { animation-duration: 3.2s; animation-delay: -2.2s; }
+
+/* Ghế 2.5D: lưng ghế da sau nhân vật, viền vàng, đổ bóng xuống phải */
+.seat::before {
+  content: ''; position: absolute; left: 50%; top: -12px; width: 82px; height: 74px; margin-left: -41px; z-index: -1; pointer-events: none;
+  border-radius: 40px 40px 14px 14px;
+  background: radial-gradient(ellipse at 35% 22%, #7a2e1c, #45160c 55%, #250a05);
+  box-shadow: inset 0 0 0 2px rgba(246, 226, 122, .45), inset 0 -10px 14px rgba(0, 0, 0, .45), var(--sh-x, 4px) var(--sh-y, 8px) 14px rgba(0, 0, 0, .55);
+}
+/* Đèn rọi xuống người đang tới lượt */
+.seat::after {
+  content: ''; position: absolute; left: 50%; top: -60px; width: 150px; height: 160px; margin-left: -75px; z-index: -2; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 236, 170, .34), rgba(255, 220, 140, .12) 45%, transparent 72%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  opacity: 0; transition: opacity .45s ease;
+}
+.seat.turn::after { opacity: 1; }
+@media (max-width: 760px) {
+  .seat::before { width: 64px; height: 58px; margin-left: -32px; top: -9px; border-radius: 32px 32px 11px 11px; }
+  .seat::after { width: 110px; height: 120px; margin-left: -55px; top: -44px; }
+}
+
+/* Bong bóng chat/emoji bay lên từ nhân vật */
+.fx-bubble {
+  position: fixed; z-index: 190; pointer-events: none; max-width: 180px; transition: top .25s ease; padding: 6px 11px; border-radius: 14px 14px 14px 4px;
+  background: #fffaf0; color: #2a1a0e; font-weight: 700; font-size: 13px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: var(--sh-x, 3px) var(--sh-y, 6px) 14px rgba(0, 0, 0, .45), inset 0 0 0 1.5px rgba(201, 162, 39, .6);
+  transform: translate(-20%, -100%); animation: bubbleUp 2.7s cubic-bezier(.2, .9, .3, 1.2) forwards;
+}
+.fx-bubble.emoji { background: none; box-shadow: none; font-size: 34px; padding: 0; filter: drop-shadow(2px 4px 4px rgba(0, 0, 0, .45)); transform: translate(-50%, -100%); }
+@keyframes bubbleUp {
+  0% { opacity: 0; translate: 0 10px; scale: .5; }
+  12% { opacity: 1; translate: 0 -6px; scale: 1.08; }
+  20% { scale: 1; }
+  80% { opacity: 1; translate: 0 -22px; }
+  100% { opacity: 0; translate: 0 -40px; }
+}
+
+/* Nhẹ / giảm chuyển động: tắt thở, chớp mắt, đèn rọi tĩnh */
+body.lite .seat-av .avatar-svg, body.lite .pill-av .avatar-svg { animation: none; }
+body.lite .seat::before { box-shadow: inset 0 0 0 2px rgba(246, 226, 122, .45); }
+@media (prefers-reduced-motion: reduce) {
+  .seat-av .avatar-svg, .pill-av .avatar-svg { animation: none; }
+  .fx-bubble { animation-duration: .01s; animation-delay: 2.5s; }
+}

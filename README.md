@@ -101,6 +101,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - ✨ Ngựa và quân cờ đi từng ô. Nếu thiết bị bật chế độ giảm chuyển động thì animation tự tắt.
 - 🎰 Bàn chơi có chiều sâu: mặt bàn nghiêng theo phối cảnh, viền gỗ dày có đệm da, vân nỉ, đèn rọi, ô đặt bài in trên nỉ (ghế và bài trên tay giữ phẳng để dễ đọc).
 - 🃏 Lá bài 3D: có độ dày, bóng đổ theo độ cao, lật thật (chia bài úp rồi lật lên, bài đối thủ lật giữa không trung), đáp xuống bàn có nảy.
+- 😄 Nhân vật sống động: 5 biểu cảm (vui, hồi hộp, buồn, đắc ý, suy nghĩ) đổi theo diễn biến ván (chặt heo, bị đá ngựa, trả tiền thuê, còn 1 lá, all-in…), chớp mắt và thở nhẹ khi ngồi chờ, ngồi ghế da có đèn rọi người đang tới lượt, chat và emoji bay lên thành bong bóng từ nhân vật.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
 
@@ -114,7 +115,8 @@ server/
     tienlen.js  poker.js  cangua.js  typhu.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
-  js/avatar.js      Vẽ nhân vật bằng SVG từ vài con số cấu hình
+  js/avatar.js      Vẽ nhân vật bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)
+  js/emotions.js    Suy ra cảm xúc nhân vật từ diễn biến game, chớp mắt
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
   js/app.js         Sảnh, phòng chờ, chat

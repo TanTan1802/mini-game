@@ -80,6 +80,8 @@
     showScreen();
   });
   socket.on('game:state', (s) => {
+    if (!gameState || gameState.game !== s.game) Emo.clear();
+    Emo.observe(s);
     gameState = s;
     const myTurn = s.turn === playerId;
     if (myTurn && !lastTurnWasMe) { UI.buzz(); setTimeout(() => UI.sfx('turn'), 300); }
@@ -88,6 +90,7 @@
   });
   socket.on('chat', (m) => {
     chat.push(m);
+    if (!m.system) chatBubble(m);
     if ($('chat').classList.contains('hidden') && !m.system) {
       unread++;
       $('chat-badge').textContent = unread;
@@ -307,9 +310,16 @@
     /** SVG nhân vật của người chơi theo id */
     avatar(id, size = 40, ring) {
       const p = room && room.players.find((x) => x.id === id);
-      return Avatar.svg(p ? p.avatar : {}, { size, ring });
+      const emotion = size >= 34 && gameState ? Emo.get(id, gameState) : null;
+      return Avatar.svg(p ? p.avatar : {}, { size, ring, emotion });
     },
   };
+  // Cảm xúc hết hạn → vẽ lại (gộp nhiều lần gọi trong cùng nhịp)
+  let emoRedraw = 0;
+  Emo.onChange(() => {
+    if (emoRedraw) return;
+    emoRedraw = requestAnimationFrame(() => { emoRedraw = 0; if (document.body.dataset.screen === 'game' && gameState) renderGame(); });
+  });
 
   function renderGame() {
     const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú' };
@@ -443,6 +453,29 @@
   $('menu-leave').onclick = leave;
 
   // ---------- Chat ----------
+  /** Bong bóng chat/emoji bay lên từ nhân vật đang ngồi trên bàn */
+  function chatBubble(m) {
+    if (document.body.dataset.screen !== 'game' || !room || !m.text || m.text.length > 30) return;
+    const p = room.players.find((x) => x.name === m.from);
+    if (!p) return;
+    const anchor = document.querySelector(`[data-anchor="seat-${p.id}"] .seat-av, [data-anchor="seat-${p.id}"], [data-pill="${p.id}"], [data-key="pl-${p.id}"]`);
+    if (!anchor) return;
+    const r = anchor.getBoundingClientRect();
+    if (!r.width) return;
+    const b = document.createElement('div');
+    const emojiOnly = /^\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*$/u.test(m.text);
+    b.className = 'fx-bubble' + (emojiOnly ? ' emoji' : '');
+    b.textContent = m.text;
+    b.style.left = r.left + r.width / 2 + 'px';
+    b.style.top = r.top + 'px';
+    // Bong bóng cũ của cùng người đẩy lên trên, không chồng nhau
+    document.querySelectorAll(`.fx-bubble[data-pid="${p.id}"]`).forEach((o) => { o.style.top = parseFloat(o.style.top) - (o.offsetHeight + 6) + 'px'; });
+    b.dataset.pid = p.id;
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 2800);
+    if (emojiOnly && /[😂🤣😄😁🎉👏]/u.test(m.text)) Emo.set(p.id, 'happy', 2000);
+    else if (emojiOnly && /[😭😢😡😱]/u.test(m.text)) Emo.set(p.id, 'sad', 2000);
+  }
   function renderChat() {
     const list = $('chat-list');
     list.innerHTML = chat.map((m) => m.system

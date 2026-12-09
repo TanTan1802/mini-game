@@ -81,8 +81,13 @@
   }
 
   // ---------- Mắt, lông mày ----------
-  function brows(style, hair) {
+  function brows(style, hair, mood) {
     const c = shade(hair, 0.75);
+    const line = (d) => `<path d="${d}" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    if (mood === 'sad' || mood === 'nervous') return line('M42 50 Q49 48 56 45') + line('M64 45 Q71 48 78 50'); // đầu trong nhướn lên
+    if (mood === 'smug') return line('M42 49 Q49 46 56 48') + line('M64 45 Q71 41 78 45'); // nhướn một bên
+    if (mood === 'thinking') return line('M42 48 Q49 44 56 47') + line('M64 47 Q71 46 78 48');
+    if (mood === 'happy') return line('M42 47 Q49 43 56 46') + line('M64 46 Q71 43 78 47');
     const up = style === 1 || style === 3 ? -1.5 : style === 4 ? 1 : 0;
     return `<path d="M42 ${49 + up} Q49 ${45 + up} 56 ${48 + up}" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <path d="M64 ${48 + up} Q71 ${45 + up} 78 ${49 + up}" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
@@ -92,6 +97,36 @@
       <circle cx="${x + 0.3}" cy="${59.7}" r="${3.9 * r}" fill="#5b3a26"/><circle cx="${x + 0.3}" cy="${59.9}" r="${2.2 * r}" fill="#120b07"/>
       <circle cx="${x + 1.8 * r}" cy="${57.8}" r="${1.3 * r}" fill="#fff"/><circle cx="${x - 1.2 * r}" cy="${61.6}" r="${0.6 * r}" fill="#fff" opacity=".8"/>`;
   }
+  /** Mắt theo cảm xúc (ghi đè kiểu mắt người chơi chọn trong lúc có cảm xúc). */
+  function moodEyes(mood) {
+    const arc = (x) => `<path d="M${x - 5} 60 Q${x} 54 ${x + 5} 60" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    const eye = (x, dx = 0, dy = 0, pr = 3.9, pp = 2.2) => `<ellipse cx="${x}" cy="59" rx="4.6" ry="5.2" fill="#fff" stroke="${INK}" stroke-width=".9"/>
+      <circle cx="${x + dx}" cy="${59.7 + dy}" r="${pr}" fill="#5b3a26"/><circle cx="${x + dx}" cy="${59.9 + dy}" r="${pp}" fill="#120b07"/>
+      <circle cx="${x + dx + 1.4}" cy="${58 + dy}" r="1.1" fill="#fff"/>`;
+    switch (mood) {
+      case 'happy': return arc(50) + arc(70);
+      case 'sad': return [50, 70].map((x) => `${eye(x, 0, 1.4)}<path d="M${x - 5.6} 56.5 Q${x} 54 ${x + 5.6} 57.5 L${x + 5.6} 55 L${x - 5.6} 55Z" fill="${INK}" opacity=".85"/>`).join('')
+        + '<path d="M73.5 64.5 q2.4 4.6 0 6.6 q-2.4 -2 0 -6.6Z" fill="#8fd3ff" stroke="#4a9fe0" stroke-width=".8"/>';
+      case 'smug': return [50, 70].map((x) => `<path d="M${x - 5} 60 Q${x} 63.5 ${x + 5} 60 Z" fill="#fff" stroke="${INK}" stroke-width=".9"/>
+        <circle cx="${x + 1}" cy="60.8" r="2.1" fill="#3a2418"/><path d="M${x - 5.6} 59.6 L${x + 5.6} 59.6" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`).join('');
+      case 'nervous': return eye(50, 0, 0, 2.2, 1.3) + eye(70, 0, 0, 2.2, 1.3);
+      case 'thinking': return eye(50, -1.6, -1.6) + eye(70, -1.6, -1.6);
+      default: return '';
+    }
+  }
+  function moodMouth(mood) {
+    const k = '#6e2a20';
+    switch (mood) {
+      case 'happy': return mouth(1);
+      case 'sad': return `<path d="M52.5 76 Q60 69.5 67.5 76" stroke="${k}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      case 'smug': return `<path d="M53 73.5 Q61 76 68.5 70" stroke="${k}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      case 'nervous': return `<path d="M52 74 q2 -2.2 4 0 t4 0 t4 0 t4 0" stroke="${k}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      case 'thinking': return `<ellipse cx="64" cy="74" rx="2.6" ry="2.1" fill="#5a1d18"/>`;
+      default: return '';
+    }
+  }
+  const SWEAT = '<path d="M85 40 q3.4 5.4 0 8.4 q-3.4 -3 0 -8.4Z" fill="#9fd8ff" stroke="#4a9fe0" stroke-width=".8"/>';
+
   function eyes(style) {
     const arc = (x) => `<path d="M${x - 5} 60 Q${x} 54 ${x + 5} 60" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
     switch (style) {
@@ -185,7 +220,7 @@
   /** Trả về chuỗi SVG nhân vật (có ghi nhớ). opts: { size, ring (màu viền), noBg } */
   function svg(cfg, opts = {}) {
     const c = normalize(cfg);
-    const key = KEYS.map((k) => c[k]).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '');
+    const key = KEYS.map((k) => c[k]).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '');
     let out = memo.get(key);
     if (!out) {
       out = draw(c, opts).replace('<svg class="avatar-svg"', `<svg class="avatar-svg" data-key="av${key}" data-morph-skip`);
@@ -217,10 +252,13 @@
         <path d="M87 56 C87 73 78 86 60 87 C72 82 81 72 82.5 57 Z" fill="${sd}" opacity=".75"/>
         <ellipse cx="49" cy="42" rx="10" ry="5" fill="#fff" opacity=".2" transform="rotate(-12 49 42)"/>
         <ellipse cx="44.5" cy="69" rx="5.4" ry="3.2" fill="#ff7b7b" opacity=".32"/><ellipse cx="75.5" cy="69" rx="5.4" ry="3.2" fill="#ff7b7b" opacity=".32"/>
-        ${brows(c.eyes, c.hair === 7 ? '#7a5a40' : hair)}
-        ${eyes(c.eyes)}
+        <g class="av-eyes">
+        ${brows(c.eyes, c.hair === 7 ? '#7a5a40' : hair, opts.emotion)}
+        ${opts.emotion ? moodEyes(opts.emotion) : eyes(c.eyes)}
+        </g>
         <path d="M59.4 63.5 Q62 66.6 58.6 68" stroke="${so}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        ${mouth(c.mouth)}
+        ${opts.emotion ? moodMouth(opts.emotion) : mouth(c.mouth)}
+        ${opts.emotion === 'nervous' ? SWEAT : ''}
         ${hideHair ? (c.hair === 7 ? '' : `<path d="M33 52 C34 46 38 43 43 42 L77 42 C82 43 86 46 87 52 C80 47 70 46 60 46 C50 46 40 47 33 52Z" fill="${hair}" stroke="${shade(hair, 0.68)}" stroke-width="1.4"/>`) : hairFront(c.hair, hair)}
         ${accessory(c.acc)}
         </g>
