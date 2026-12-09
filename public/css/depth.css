@@ -133,3 +133,58 @@ body.lite .bg-deco { display: none; }
 
 /* Dòng "ai đánh gì" đặt dưới chồng bài để không bị dãy bài của ghế phía trên che */
 .pile-label { top: auto; bottom: -2px; }
+
+/* =========================================================
+   Phase 2 — Bàn chơi có chiều sâu (Tiến Lên, Poker)
+   Chỉ MẶT BÀN và bài trên bàn nghiêng theo phối cảnh; ghế và bài trên tay giữ phẳng để dễ đọc, dễ bấm.
+   Mặt bàn tĩnh hoàn toàn (không animation) để không phải vẽ lại.
+   ========================================================= */
+:root { --table-tilt: 20deg; }
+@media (max-width: 700px) { :root { --table-tilt: 13deg; } }
+.ct-table { perspective: 1300px; perspective-origin: 50% 12%; }
+/* đèn treo ấm rọi xuống giữa bàn */
+.ct-table::before {
+  content: ''; position: absolute; left: -6%; right: -6%; top: -16%; bottom: -6%; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 52% 58% at 50% 40%, rgba(255, 210, 140, .15), rgba(255, 210, 140, .04) 55%, transparent 72%);
+}
+.ct-oval {
+  z-index: 1; transform: rotateX(var(--table-tilt)); transform-origin: 50% 55%;
+  background: linear-gradient(180deg, #74431f 0%, #4a2610 45%, #2c1608 100%);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 220, 170, .38),   /* mép gỗ phía trên bắt sáng */
+    inset 0 -5px 9px rgba(0, 0, 0, .5),
+    0 0 0 2px var(--gold),
+    0 0 0 5px #1a0f06,
+    0 11px 0 3px #26130a,                        /* thành bàn: độ dày */
+    0 13px 0 3px var(--gold-lo),
+    0 36px 52px rgba(0, 0, 0, .65);
+}
+/* đệm da quanh mép nỉ */
+.ct-oval::before {
+  content: ''; position: absolute; inset: 1%; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, #4a1f12, #24100a 70%);
+  box-shadow: inset 0 2px 2px rgba(255, 200, 160, .25), inset 0 -3px 6px rgba(0, 0, 0, .6);
+}
+.ct-felt {
+  box-shadow: inset 0 10px 20px rgba(0, 0, 0, .55), inset 0 -4px 12px rgba(0, 0, 0, .35), inset 0 0 0 2px rgba(246, 226, 122, .22);
+}
+/* vân nỉ: nhiễu mịn (SVG ~400 byte, vẽ một lần rồi lát gạch) */
+.ct-felt::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .3; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 140px 140px;
+}
+/* logo in chìm trên nỉ */
+.ct-logo { color: rgba(0, 0, 0, .2); text-shadow: 0 1px 0 rgba(255, 255, 255, .07); }
+/* ô đặt bài in trên nỉ */
+.ct-zone {
+  position: absolute; left: 30%; right: 30%; top: 31%; bottom: 31%; border-radius: 16px; pointer-events: none;
+  border: 1.5px solid rgba(246, 226, 122, .14); box-shadow: inset 0 0 0 5px rgba(0, 0, 0, .05), 0 1px 0 rgba(255, 255, 255, .04);
+}
+.ct-table.pk .ct-zone { left: 22%; right: 22%; top: 34%; bottom: 34%; border-radius: 10px; }
+/* bài trên bàn nằm theo mặt bàn (cùng trục xoay với mặt bàn) */
+.ct-center { transform: rotateX(var(--table-tilt)); transform-origin: 50% 58%; }
+
+/* Chế độ Nhẹ: bàn phẳng, bỏ vân nỉ */
+body.lite .ct-oval, body.lite .ct-center { transform: none; }
+body.lite .ct-felt::before { display: none; }

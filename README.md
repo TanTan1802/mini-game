@@ -99,6 +99,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🎰 Phong cách sòng bài sang trọng: nền tối, vàng kim, bàn nỉ oval có người chơi ngồi quanh, chip và lá bài chi tiết.
 - ✨ Chia bài bay từ giữa bàn, bài trên tay xòe hình quạt, chip cược bay vào pot rồi về người thắng, xúc xắc 3D lăn thật, xu vàng bay khi trả tiền thuê. Có banner "CHẶT!", "ALL-IN!", "ĐÁ NGỰA!", và pháo giấy khi thắng.
 - ✨ Ngựa và quân cờ đi từng ô. Nếu thiết bị bật chế độ giảm chuyển động thì animation tự tắt.
+- 🎰 Bàn chơi có chiều sâu: mặt bàn nghiêng theo phối cảnh, viền gỗ dày có đệm da, vân nỉ, đèn rọi, ô đặt bài in trên nỉ (ghế và bài trên tay giữ phẳng để dễ đọc).
 - 🃏 Lá bài 3D: có độ dày, bóng đổ theo độ cao, lật thật (chia bài úp rồi lật lên, bài đối thủ lật giữa không trung), đáp xuống bàn có nảy.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.

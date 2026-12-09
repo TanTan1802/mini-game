@@ -137,7 +137,7 @@
       <div class="ct-wrap">
         <div class="status-banner ${myTurn ? 'my-turn' : ''}">${status} · Mù ${s.blinds[0]}/${s.blinds[1]}</div>
         <div class="ct-table pk" id="ct-table">
-          <div class="ct-oval"><div class="ct-felt"><div class="ct-logo">Texas Hold'em</div></div></div>
+          <div class="ct-oval"><div class="ct-felt"><div class="ct-zone"></div><div class="ct-logo">Texas Hold'em</div></div></div>
           <div class="deck" data-anchor="deck"></div>
           <div class="ct-center">
             <div class="pk-board">${board.join('')}</div>

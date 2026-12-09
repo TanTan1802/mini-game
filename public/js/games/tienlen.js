@@ -138,7 +138,7 @@
       <div class="ct-wrap">
         <div class="status-banner ${myTurn ? 'my-turn' : ''}">${status}</div>
         <div class="ct-table tl" id="ct-table">
-          <div class="ct-oval"><div class="ct-felt"><div class="ct-logo">Tiến Lên</div></div></div>
+          <div class="ct-oval"><div class="ct-felt"><div class="ct-zone"></div><div class="ct-logo">Tiến Lên</div></div></div>
           <div class="deck" data-anchor="deck"></div>
           <div class="ct-center">${pile}</div>
           ${seats}
