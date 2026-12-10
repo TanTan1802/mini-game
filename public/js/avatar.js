@@ -113,11 +113,11 @@
   }
 
   // ---------- Mắt (to, long lanh, nhiều lớp phản chiếu) ----------
-  const EYE_Y = 63;
+  const EYE_Y = 66;
   let LO = false; // hình nhỏ: bỏ các nét li ti không nhìn thấy
   function aEye(x, iris, skin, o = {}) {
     if (LO) o = Object.assign({ lo: true }, o);
-    const s = (o.s || 1) * 1.08;
+    const s = (o.s || 1) * 1.32; // mắt chibi: to, nằm thấp giữa mặt
     const dx = o.dx || 0;
     const dy = o.dy || 0;
     const cy = EYE_Y;
@@ -156,7 +156,7 @@
     if (!o.lo) g += `<path d="M${f1(x - w * 0.55)} ${f1(cy + h - 0.3)} Q${x} ${f1(cy + h + 0.8)} ${f1(x + w * 0.55)} ${f1(cy + h - 0.3)}" stroke="${INK}" stroke-width=".9" fill="none" opacity=".5"/>`;
     return g;
   }
-  const closedEye = (x) => `<path d="M${x - 6} ${EYE_Y + 1.5} Q${x} ${EYE_Y - 5.5} ${x + 6} ${EYE_Y + 1.5}" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const closedEye = (x) => `<path d="M${x - 8} ${EYE_Y + 2} Q${x} ${EYE_Y - 7.5} ${x + 8} ${EYE_Y + 2}" stroke="${INK}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
 
   function brows(style, hair, mood) {
     const c = shade(hair, 0.7);
@@ -174,22 +174,22 @@
   }
   function eyes(style, iris, skin) {
     switch (style) {
-      case 1: return closedEye(48) + closedEye(72);
-      case 2: return aEye(48, iris, skin) + closedEye(72);
-      case 3: return aEye(48, iris, skin, { s: 1.1, sparkle: true }) + aEye(72, iris, skin, { s: 1.1, sparkle: true });
-      case 4: return aEye(48, iris, skin, { lid: 0.42 }) + aEye(72, iris, skin, { lid: 0.42 });
-      default: return aEye(48, iris, skin) + aEye(72, iris, skin);
+      case 1: return closedEye(46.5) + closedEye(73.5);
+      case 2: return aEye(46.5, iris, skin) + closedEye(73.5);
+      case 3: return aEye(46.5, iris, skin, { s: 1.1, sparkle: true }) + aEye(73.5, iris, skin, { s: 1.1, sparkle: true });
+      case 4: return aEye(46.5, iris, skin, { lid: 0.42 }) + aEye(73.5, iris, skin, { lid: 0.42 });
+      default: return aEye(46.5, iris, skin) + aEye(73.5, iris, skin);
     }
   }
   /** Mắt theo cảm xúc (ghi đè kiểu mắt người chơi chọn trong lúc có cảm xúc). */
   function moodEyes(mood, iris, skin) {
     switch (mood) {
-      case 'happy': return closedEye(48) + closedEye(72);
-      case 'sad': return aEye(48, iris, skin, { lid: 0.3, tilt: 1.8, dy: 1 }) + aEye(72, iris, skin, { lid: 0.3, tilt: 1.8, dy: 1 })
-        + '<path d="M77 70.5 q2.4 4.6 0 6.6 q-2.4 -2 0 -6.6Z" fill="#8fd3ff" stroke="#4a9fe0" stroke-width=".7"/>';
-      case 'smug': return aEye(48, iris, skin, { lid: 0.5, dx: 1.5 }) + aEye(72, iris, skin, { lid: 0.5, dx: 1.5 });
-      case 'nervous': return aEye(48, iris, skin, { small: true }) + aEye(72, iris, skin, { small: true });
-      case 'thinking': return aEye(48, iris, skin, { dx: -1.6, dy: -1.8 }) + aEye(72, iris, skin, { dx: -1.6, dy: -1.8 });
+      case 'happy': return closedEye(46.5) + closedEye(73.5);
+      case 'sad': return aEye(46.5, iris, skin, { lid: 0.3, tilt: 1.8, dy: 1 }) + aEye(73.5, iris, skin, { lid: 0.3, tilt: 1.8, dy: 1 })
+        + '<path d="M80 76 q2.4 4.6 0 6.6 q-2.4 -2 0 -6.6Z" fill="#8fd3ff" stroke="#4a9fe0" stroke-width=".7"/>';
+      case 'smug': return aEye(46.5, iris, skin, { lid: 0.5, dx: 1.5 }) + aEye(73.5, iris, skin, { lid: 0.5, dx: 1.5 });
+      case 'nervous': return aEye(46.5, iris, skin, { small: true }) + aEye(73.5, iris, skin, { small: true });
+      case 'thinking': return aEye(46.5, iris, skin, { dx: -1.6, dy: -1.8 }) + aEye(73.5, iris, skin, { dx: -1.6, dy: -1.8 });
       default: return '';
     }
   }
@@ -245,12 +245,12 @@
   // ---------- Phụ kiện ----------
   function accessory(style) {
     switch (style) {
-      case 1: return `<g stroke="#2b1d14" stroke-width="1.8" fill="rgba(200,230,255,.18)"><rect x="40.5" y="56" width="15" height="14" rx="5.5"/><rect x="64.5" y="56" width="15" height="14" rx="5.5"/></g>
-        <path d="M55.5 61 Q60 59.5 64.5 61 M40.5 60 L34 58 M79.5 60 L86 58" stroke="#2b1d14" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-        <path d="M43 60 l4 -2.4 M67 60 l4 -2.4" stroke="#fff" stroke-width="1.4" opacity=".8" stroke-linecap="round"/>`;
-      case 2: return `<g fill="#15171c" stroke="#000" stroke-width="1"><path d="M38.5 57 H56 V63 C56 69 51.5 71 47 71 C41.5 71 38.5 68 38.5 63Z"/><path d="M64 57 H81.5 V63 C81.5 68 78.5 71 73 71 C68.5 71 64 69 64 63Z"/></g>
-        <path d="M56 59 Q60 58 64 59 M38.5 59 L33 57 M81.5 59 L87 57" stroke="#15171c" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M41.5 60.5 L49 60.5 M67 60.5 L74.5 60.5" stroke="#8fd3ff" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>`;
+      case 1: return `<g stroke="#2b1d14" stroke-width="1.8" fill="rgba(200,230,255,.18)"><rect x="36.5" y="56.5" width="20" height="19" rx="7.5"/><rect x="63.5" y="56.5" width="20" height="19" rx="7.5"/></g>
+        <path d="M56.5 64 Q60 62.5 63.5 64 M36.5 63 L33 61 M83.5 63 L87 61" stroke="#2b1d14" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+        <path d="M39.5 62 l4.5 -2.8 M66.5 62 l4.5 -2.8" stroke="#fff" stroke-width="1.4" opacity=".8" stroke-linecap="round"/>`;
+      case 2: return `<g fill="#15171c" stroke="#000" stroke-width="1"><path d="M35.5 57.5 H56.5 V65 C56.5 73 51.5 76.5 46 76.5 C39.5 76.5 35.5 72.5 35.5 65Z"/><path d="M63.5 57.5 H84.5 V65 C84.5 72.5 80.5 76.5 74 76.5 C68.5 76.5 63.5 73 63.5 65Z"/></g>
+        <path d="M56.5 60 Q60 59 63.5 60 M35.5 60 L32 58 M84.5 60 L88 58" stroke="#15171c" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M39 62 L49 62 M67 62 L77 62" stroke="#8fd3ff" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>`;
       case 3: return `<path d="M31 47 C31 28 43 20 60 20 C77 20 89 28 89 47 Z" fill="#e85d3a" stroke="#9e3520" stroke-width="1.6" stroke-linejoin="round"/>
         <path d="M60 20 L60 47 M45 23 C42 31 41 39 42 47 M75 23 C78 31 79 39 78 47" stroke="#b8432a" stroke-width="1.2" fill="none" opacity=".7"/>
         <path d="M58 46 C74 43 96 44 106 50 C96 55 74 53 58 51Z" fill="#c4472a" stroke="#9e3520" stroke-width="1.6" stroke-linejoin="round"/>
@@ -323,7 +323,7 @@
 
   // viewBox đã phóng 1.1 quanh (60,74) để nhân vật to hơn khung tròn, không cần nhóm transform
   // (nhờ vậy CSS xoay các lớp đầu/tóc theo đúng toạ độ hình vẽ).
-  const VB = '5.45 6.73 109.1 109.1';
+  const VB = '5.45 3.73 109.1 109.1';
   function draw(c, opts) {
     const size = opts.size || 48;
     const skin = SKIN[c.skin];
@@ -340,29 +340,29 @@
     const shape = hat || c.hair === 4 || c.hair === 7 ? '' : hairShape(c.hair);
     const hatFringe = `<path d="M33 54 C34 46 38 42 44 41 L76 41 C82 42 86 46 87 54${locks([[87, 54], [82, 47], [77, 52], [71, 44], [65, 50], [59, 43], [53, 50], [47, 44], [42, 51], [37, 46], [33, 54]])}Z" fill="${hair}" stroke="${shade(hair, 0.62)}" stroke-width="1.2" stroke-linejoin="round"/>`;
     return `<svg class="avatar-svg"${emo ? ` data-emo="${emo}"` : ''} width="${size}" height="${size}" viewBox="${VB}" aria-hidden="true">
-      ${opts.noBg ? '' : `<rect width="120" height="120" fill="${shade(bg, 0.9)}"/><circle cx="60" cy="54" r="51" fill="${bg}"/><circle cx="45.5" cy="39.5" r="27" fill="#fff" opacity=".22"/>`}
-      <g class="av-hb">${back}</g>
-      <g class="av-body">${outfit(c.outfit, OUTFIT_COLORS[c.outfitColor], skin)}
+      ${opts.noBg ? '' : `<rect width="120" height="120" fill="${shade(bg, 0.9)}"/><circle cx="60" cy="51" r="51" fill="${bg}"/><circle cx="45.5" cy="36.5" r="27" fill="#fff" opacity=".22"/>`}
+      <g transform="translate(60 88) scale(1.1) translate(-60 -88)"><g class="av-hb">${back}</g></g>
+      <g transform="translate(60 118) scale(.9) translate(-60 -118)"><g class="av-body">${outfit(c.outfit, OUTFIT_COLORS[c.outfitColor], skin)}
         <path d="M54.5 82 L54.5 93 Q60 97 65.5 93 L65.5 82 Z" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
-        <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${sd}"/></g>
-      <g class="av-react"><g class="av-head">
+        <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${sd}"/></g></g>
+      <g transform="translate(60 88) scale(1.1) translate(-60 -88)"><g class="av-react"><g class="av-head">
         <ellipse cx="34" cy="64" rx="3.6" ry="5.4" fill="${skin}" stroke="${so}" stroke-width="1.1"/><ellipse cx="86" cy="64" rx="3.6" ry="5.4" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
         <path d="M34 55 C34 37 46 29 60 29 C74 29 86 37 86 55 C86 67 82 75 74 82 C69 86 64 88.5 60 88.5 C56 88.5 51 86 46 82 C38 75 34 67 34 55 Z" fill="${skin}" stroke="${so}" stroke-width="1.2"/>
         <path d="M86 55 C86 67 82 75 74 82 C69 86 64 88.5 60 88.5 C70 84 80 74 82 56 Z" fill="${sd}" opacity=".7"/>
         ${shape ? `<path d="${shape}" transform="translate(0 2.6)" fill="${shade(skin, 0.82)}" opacity=".55"/>` : ''}
         <g class="av-face">
-          <ellipse cx="44" cy="72.5" rx="5" ry="2.4" fill="#ff7f8a" opacity=".3"/><ellipse cx="76" cy="72.5" rx="5" ry="2.4" fill="#ff7f8a" opacity=".3"/>
-          ${lo ? '' : `<path d="M41.5 71.5 l-1 2 M44 71.5 l-1 2 M46.5 71.5 l-1 2 M73.5 71.5 l-1 2 M76 71.5 l-1 2 M78.5 71.5 l-1 2" stroke="#e8606e" stroke-width=".7" opacity=".45" stroke-linecap="round"/>`}
+          <ellipse cx="41" cy="78.5" rx="5" ry="2.6" fill="#ff7f8a" opacity=".32"/><ellipse cx="79" cy="78.5" rx="5" ry="2.6" fill="#ff7f8a" opacity=".32"/>
+          ${lo ? '' : `<path d="M38.5 77.5 l-1 2 M41 77.5 l-1 2 M43.5 77.5 l-1 2 M76.5 77.5 l-1 2 M79 77.5 l-1 2 M81.5 77.5 l-1 2" stroke="#e8606e" stroke-width=".7" opacity=".45" stroke-linecap="round"/>`}
           ${brows(c.eyes, c.hair === 7 ? '#7a5a40' : hair, emo)}
           <g class="av-eyes">${emo ? moodEyes(emo, iris, skin) : eyes(c.eyes, iris, skin)}</g>
-          <path d="M60.5 70.4 L59.6 72.2" stroke="${so}" stroke-width="1" stroke-linecap="round" opacity=".8"/>
-          ${emo ? moodMouth(emo) : mouth(c.mouth)}
+          <path d="M60.4 75.6 L59.8 76.8" stroke="${so}" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+          <g transform="translate(0 3.6)">${emo ? moodMouth(emo) : mouth(c.mouth)}</g>
           ${emo === 'nervous' ? SWEAT : ''}
         </g>
         <g class="av-bangs">${hat ? (c.hair === 7 ? '' : hatFringe) : hairFront(c.hair, hair, lo)}</g>
         ${accessory(c.acc)}
-      </g></g>
-      ${opts.ring ? `<circle cx="60" cy="61.27" r="50.9" fill="none" stroke="${opts.ring}" stroke-width="6.4"/>` : ''}
+      </g></g></g>
+      ${opts.ring ? `<circle cx="60" cy="58.27" r="50.9" fill="none" stroke="${opts.ring}" stroke-width="6.4"/>` : ''}
     </svg>`;
   }
 
