@@ -474,7 +474,7 @@ body[data-game="cangua"] #screen-game { background: radial-gradient(ellipse at 5
   background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 32%), var(--hc, #888);
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9), 0 0 0 3px rgba(0, 0, 0, .35), 0 4px 6px rgba(0, 0, 0, .5);
 }
-.horse svg { width: 70%; height: 70%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+
 .horse small {
   position: absolute; right: -4px; bottom: -4px; background: #111; color: var(--gold-hi); border-radius: 50%; width: 52%; height: 52%;
   font-size: clamp(7px, 1.1vw, 10px); font-weight: 900; display: grid; place-items: center; border: 1px solid var(--gold);

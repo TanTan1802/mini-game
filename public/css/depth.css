@@ -282,7 +282,8 @@ body.lite .playing-card.highlight .pc-front::after { animation: none; }
   background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 32%), var(--hc, #888);
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9), 0 0 0 3px rgba(0, 0, 0, .3), 0 2px 0 2px color-mix(in srgb, var(--hc, #888) 55%, #000);
 }
-.horse svg { position: relative; z-index: 1; }
+.horse .hz { position: relative; z-index: 1; width: 70%; height: 70%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5));
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23fff' d='M6.5 21.5h11.5v-2.3c0-2.3-1.2-3.8-2.5-5.3-.9-1-1.7-2.4-1.7-4.1 1.6.6 2.7.4 3.6-.4l1.9 1.1 1.2-1.7c-.6-2.8-2.7-5.6-5.9-6.7L13.7.8l-1.4 2.1C9 3.5 6.4 6.3 6.4 10.5c0 2.8 1.4 4.6 2.4 5.9.5.6.8 1.3.8 2H6.5z'/><circle cx='14.6' cy='6.4' r='.9' fill='%23222'/></svg>") center / contain no-repeat; }
 .horse small { z-index: 2; }
 /* bóng đổ xuống-phải, nằm lại trên mặt bàn khi ngựa nhảy */
 .horse::before {

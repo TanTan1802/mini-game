@@ -21,7 +21,7 @@
   const GATE = [59, 14, 29, 44];
   const STEP_MS = 150;
   const ROLL_MS = 1100;
-  const HORSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M6.5 21.5h11.5v-2.3c0-2.3-1.2-3.8-2.5-5.3-.9-1-1.7-2.4-1.7-4.1 1.6.6 2.7.4 3.6-.4l1.9 1.1 1.2-1.7c-.6-2.8-2.7-5.6-5.9-6.7L13.7.8l-1.4 2.1C9 3.5 6.4 6.3 6.4 10.5c0 2.8 1.4 4.6 2.4 5.9.5.6.8 1.3.8 2H6.5z"/><circle cx="14.6" cy="6.4" r=".9" fill="#222"/></svg>';
+  // Hình ngựa vẽ bằng ảnh nền CSS (.hz) thay cho SVG nội tuyến: bớt ~8KB HTML mỗi lần vẽ lại bàn
   const absPos = (color, rel) => (color * 15 + rel) % 60;
 
   let lastRollId = null;
@@ -108,7 +108,7 @@
       const canMove = p.id === ctx.me && movable.has(i);
       const delay = kicked.has(id) ? walkMs : walk && walk.key === `horse-${id}` ? 0 : (rolled ? ROLL_MS : 0);
       const el = `<div class="horse c${p.color} ${canMove ? 'movable' : ''} ${isLast ? 'last' : ''}" data-key="horse-${id}" data-flip="horse-${id}" data-flip-delay="${delay}" data-shadow
-        ${canMove ? `data-h="${i}" title="${UI.esc(movable.get(i).label)}"` : ''}>${HORSE_SVG}<small>${i + 1}</small></div>`;
+        ${canMove ? `data-h="${i}" title="${UI.esc(movable.get(i).label)}"` : ''}><i class="hz"></i><small>${i + 1}</small></div>`;
       if (h.state === 'track') onTrack[h.abs] = el;
       else if (h.state === 'home') onHome[`${p.color}-${h.step}`] = el;
       else inBase[p.color][i] = el;
