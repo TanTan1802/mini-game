@@ -32,7 +32,7 @@
   function add(p) {
     if (parts.length >= MAX) parts.shift();
     parts.push(p);
-    if (!raf) { ensure(); last = performance.now(); raf = requestAnimationFrame(tick); }
+    if (!raf) { ensure(); cv.style.display = ''; last = performance.now(); raf = requestAnimationFrame(tick); }
   }
 
   function tick(now) {
@@ -49,7 +49,10 @@
     }
     g.globalAlpha = 1;
     if (parts.length) raf = requestAnimationFrame(tick);
-    else { raf = 0; g.clearRect(0, 0, cv.width, cv.height); }
+    else {
+      // Hết hạt: xoá và ẩn hẳn canvas → trình duyệt không phải ghép lớp phủ toàn màn hình mỗi khung hình
+      raf = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none';
+    }
   }
 
   const DRAW = {
