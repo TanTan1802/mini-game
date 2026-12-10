@@ -1009,3 +1009,26 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .game-picker > .game-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .g-baucua .go-table { background: radial-gradient(ellipse at 50% 40%, #b8263c, #7a1022 60%, #3f0912); }
 .install-btn { display: block; margin: 14px auto 0; max-width: 100%; white-space: normal; font-size: 14px; line-height: 1.35; }
+
+/* ---------- Bảng xếp hạng gia đình ---------- */
+.lb-open { display: block; width: 100%; margin-top: 14px; }
+.board-box { width: min(560px, 100%); }
+.lb-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+.lb-tab { flex-shrink: 0; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04); color: var(--ivory); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.lb-tab.on { background: var(--gold-grad); color: #2a1d00; border-color: transparent; }
+.lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow-y: auto; }
+.lb-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); min-width: 0; }
+.lb-row.top1 { background: linear-gradient(90deg, rgba(212, 175, 55, .28), rgba(0, 0, 0, .15)); border-color: var(--gold); }
+.lb-row.top2 { background: linear-gradient(90deg, rgba(200, 205, 215, .16), rgba(0, 0, 0, .1)); }
+.lb-row.top3 { background: linear-gradient(90deg, rgba(190, 120, 60, .18), rgba(0, 0, 0, .1)); }
+.lb-rank { width: 28px; text-align: center; font-size: 20px; font-weight: 900; color: var(--gold-hi); flex-shrink: 0; }
+.lb-av { flex-shrink: 0; display: grid; }
+.lb-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lb-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-name small, .lb-wins small, .lb-pts small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.lb-wins, .lb-pts { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; font-weight: 800; }
+.lb-wins b { font-size: 20px; color: var(--gold-hi); line-height: 1.1; }
+.lb-pts.up { color: #6fe39b; } .lb-pts.down { color: #ff8a8a; }
+.lb-empty { text-align: center; color: var(--muted); padding: 24px 8px; line-height: 1.6; }
+.lb-note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+.lb-clear { display: block; width: auto; margin: 10px auto 0; }

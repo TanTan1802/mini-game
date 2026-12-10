@@ -144,6 +144,7 @@
   socket.on('game:state', (s) => {
     if (!gameState || gameState.game !== s.game) Emo.clear();
     Emo.observe(s);
+    try { Stats.record(s, room); } catch (e) { /* bảng xếp hạng không được làm hỏng ván */ }
     gameState = s;
     const myTurn = s.turn === playerId;
     if (myTurn && !lastTurnWasMe) { UI.buzz(); setTimeout(() => UI.sfx('turn'), 300); }
@@ -422,8 +423,8 @@
   // ---------- Tạo hình nhân vật ----------
   let draft = null;
   let aeTab = 'hair';
-  const TAB_ORDER = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'acc', 'bg'];
-  const FULL_TABS = new Set(['outfit', 'outfitColor', 'pose']);
+  const TAB_ORDER = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'prop', 'acc', 'bg'];
+  const FULL_TABS = new Set(['outfit', 'outfitColor', 'pose', 'prop']);
   function openEditor() {
     draft = { ...myAvatar };
     $('ae-name').value = $('inp-name').value || store.get('vct-name') || '';
@@ -439,11 +440,11 @@
       const active = draft[aeTab] === i ? 'active' : '';
       if (opt.colors) {
         // lựa chọn màu: hiện luôn nhân vật với màu đó để thấy ngay
-        const hat = [3, 4, 7].includes(draft.acc) && aeTab === 'hairColor' ? { acc: 0 } : {};
+        const hat = Avatar.HATS.includes(draft.acc) && aeTab === 'hairColor' ? { acc: 0 } : {};
         html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, FULL_TABS.has(aeTab) ? { size: 44, full: true } : { size: 56 })}<span class="swatch" style="background:${opt.colors[i]}"></span></button>`;
       } else {
         // Xem kiểu tóc: tạm bỏ mũ/nón để thấy rõ khác biệt
-        const hat = [3, 4, 7].includes(draft.acc) && (aeTab === 'hair') ? { acc: 0 } : {};
+        const hat = Avatar.HATS.includes(draft.acc) && (aeTab === 'hair') ? { acc: 0 } : {};
         html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, FULL_TABS.has(aeTab) ? { size: 44, full: true } : { size: 56 })}<small>${opt.names[i]}</small></button>`;
       }
     }
@@ -531,6 +532,25 @@
   if (!navigator.vibrate) $('menu-haptic').classList.add('hidden');
   $('menu-haptic').onclick = () => { Sound.setHaptic(!Sound.hapticOn); syncHaptic(); };
   $('btn-game-menu').addEventListener('click', syncHaptic);
+
+  // ---------- Bảng xếp hạng gia đình ----------
+  let lbGame = 'all';
+  function showBoard(game) {
+    if (game) lbGame = game;
+    $('board-body').innerHTML = Stats.html(lbGame);
+    openModal('board-modal');
+  }
+  $('board-body').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-lb]');
+    if (t) showBoard(t.dataset.lb);
+  });
+  $('btn-board').onclick = () => showBoard('all');
+  $('menu-board').onclick = () => { closeModals(); showBoard(gameState ? gameState.game : 'all'); };
+  $('board-clear').onclick = () => {
+    if (!confirm('Xoá toàn bộ bảng xếp hạng trên máy này?')) return;
+    Stats.clear();
+    showBoard();
+  };
 
   $('menu-tour').onclick = () => { closeModals(); if (gameState) setTimeout(() => Tour.start(gameState.game), 250); };
   $('menu-players').onclick = () => {

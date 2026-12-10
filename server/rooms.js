@@ -10,8 +10,9 @@ const Bots = require('./bots');
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
 const randomBotAvatar = () => ({
   skin: Math.floor(Math.random() * 5), hair: Math.floor(Math.random() * 8), hairColor: Math.floor(Math.random() * 8),
-  eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: Math.floor(Math.random() * 4),
-  outfitColor: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 9), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
+  eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: Math.floor(Math.random() * 7),
+  outfitColor: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 10), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
+  prop: Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 4),
 });
 const isHuman = (p) => !p.bot;
 
@@ -19,7 +20,7 @@ const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, ba
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose'];
+const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose', 'prop'];
 const cleanAvatar = (a) => {
   const out = {};
   AVATAR_KEYS.forEach((k) => {

@@ -8,7 +8,7 @@ const CORE = [
   'css/style.css', 'css/depth.css',
   'js/net.js', 'js/sound.js', 'js/particles.js', 'js/avatar.js', 'js/emotions.js', 'js/ui.js', 'js/fx.js',
   'js/games/tienlen.js', 'js/games/poker.js', 'js/games/cangua.js', 'js/games/typhu.js', 'js/games/baucua.js',
-  'js/tour.js', 'js/app.js',
+  'js/tour.js', 'js/stats.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   /* EXTRA */
 ];

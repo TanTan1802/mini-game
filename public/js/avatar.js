@@ -11,12 +11,14 @@
     hairColor: { label: 'Màu tóc', count: HAIR_COLORS.length, colors: HAIR_COLORS },
     eyes: { label: 'Mắt', count: 5, names: ['Tròn', 'Cười', 'Nháy mắt', 'Long lanh', 'Lim dim'] },
     mouth: { label: 'Miệng', count: 5, names: ['Mỉm cười', 'Cười tươi', 'Ngạc nhiên', 'Lè lưỡi', 'Nghiêm túc'] },
-    outfit: { label: 'Trang phục', count: 4, names: ['Áo thun', 'Áo hoodie', 'Sơ mi cà vạt', 'Áo sọc'] },
+    outfit: { label: 'Trang phục', count: 7, names: ['Áo thun', 'Áo hoodie', 'Sơ mi cà vạt', 'Áo sọc', 'Áo dài', 'Váy dạ hội', 'Đầu bếp'] },
     outfitColor: { label: 'Màu áo', count: OUTFIT_COLORS.length, colors: OUTFIT_COLORS },
-    acc: { label: 'Phụ kiện', count: 9, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ'] },
+    acc: { label: 'Phụ kiện', count: 10, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ', 'Mũ đầu bếp'] },
     bg: { label: 'Màu nền', count: BG.length, colors: BG },
     pose: { label: 'Tư thế', count: 5, names: ['Đứng', 'Chống hông', 'Vẫy tay', 'Khoanh tay', 'Like'] },
+    prop: { label: 'Đạo cụ', count: 5, names: ['Không', 'Micro', 'Trà sữa', 'Bao lì xì', 'Quạt giấy'] },
   };
+  const HATS = [3, 4, 7, 9]; // phụ kiện che tóc
   const KEYS = Object.keys(OPTIONS);
 
   function normalize(cfg) {
@@ -32,6 +34,7 @@
     const c = {};
     KEYS.forEach((k) => { c[k] = Math.floor(Math.random() * OPTIONS[k].count); });
     if (Math.random() < 0.45) c.acc = 0;
+    if (Math.random() < 0.5) c.prop = 0;
     return c;
   }
 
@@ -238,6 +241,21 @@
         <path d="M57.4 97 L62.6 97 L61.6 100.5 L58.4 100.5Z" fill="#a8222f"/><path d="M58.4 100.5 L61.6 100.5 L64 117 L60 121 L56 117Z" fill="#c62f3c" stroke="#8e1b26" stroke-width="1"/>
         <path d="M57.2 106 L62.8 104 M56.6 112 L63.4 110" stroke="#f2c94c" stroke-width="1.4" opacity=".8"/>
         <circle cx="60" cy="116" r="0" /><circle cx="52" cy="117" r="1.2" fill="${o}"/>`;
+      case 4: return `${body}
+        <path d="M24 108 a3 3 0 1 0 .1 0 M92 112 a3 3 0 1 0 .1 0 M35 116 a2.4 2.4 0 1 0 .1 0 M84 101 a2.2 2.2 0 1 0 .1 0" fill="${hi}" opacity=".7"/>
+        <path d="M64 95 Q74 98 84 104" stroke="${o}" stroke-width="1.6" fill="none"/><circle cx="70" cy="96.6" r="1.4" fill="#f2c94c"/><circle cx="77" cy="99.6" r="1.4" fill="#f2c94c"/>
+        <path d="M51 86 H69 L69.5 94 Q60 97.5 50.5 94Z" fill="${col}" stroke="${o}" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M60 87 V96" stroke="${o}" stroke-width="1.1"/>`;
+      case 5: return `<path d="M15 121 C15 102 29 93 47 90 Q60 97 73 90 C91 93 105 102 105 121 Z" fill="${skin}" stroke="${shade(skin, 0.72)}" stroke-width="1.4"/>
+        <path d="M22 121 C24 110 32 104 40 103 Q50 109 60 104 Q70 109 80 103 C88 104 96 110 98 121Z" fill="${col}" stroke="${o}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M30 113 Q36 107 42 106" stroke="${hi}" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"/>
+        <path d="M48 93 Q60 101 72 93" stroke="#fff" stroke-width="2.4" fill="none" stroke-dasharray=".1 3.4" stroke-linecap="round"/>
+        <circle cx="60" cy="99.5" r="2.2" fill="#9fd8ff" stroke="#fff" stroke-width=".8"/>`;
+      case 6: { const w = '#f7f5ef', wo = '#b9b2a2';
+        return `<path d="M15 121 C15 102 29 93 47 90 Q60 97 73 90 C91 93 105 102 105 121 Z" fill="${w}" stroke="${wo}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M40 97 L60 121 M80 97 L66 113" stroke="${wo}" stroke-width="1.4" fill="none"/>
+        <circle cx="52" cy="106" r="1.8" fill="${wo}"/><circle cx="58" cy="114" r="1.8" fill="${wo}"/><circle cx="68" cy="106" r="1.8" fill="${wo}"/><circle cx="74" cy="114" r="1.8" fill="${wo}"/>
+        <path d="M48 89 Q60 99 72 89 L66 101 L60 97 L54 101Z" fill="${col}" stroke="${o}" stroke-width="1.2" stroke-linejoin="round"/>`; }
       case 3: return `${body}<path d="M21 104 Q60 100 99 104 M17 112 Q60 108 103 112 M16 120 Q60 116 104 120" stroke="#f4ecd8" stroke-width="3.6" fill="none" opacity=".8"/>${neckline}`;
       default: return `${body}${neckline}<path d="M30 102 L36 98 M90 102 L84 98" stroke="${o}" stroke-width="1.2" opacity=".6"/>`;
     }
@@ -275,6 +293,29 @@
       case 8: return `<path d="M73 30 L86 21 C89 25 89 35 86 39 Z M71 30 L58 21 C55 25 55 35 58 39 Z" fill="#ff5c8a" stroke="#b8264f" stroke-width="1.4" stroke-linejoin="round"/>
         <path d="M80 25 L84 30 M64 25 L60 30" stroke="#ffc2d4" stroke-width="1.4" opacity=".8" stroke-linecap="round"/>
         <ellipse cx="72" cy="30" rx="4" ry="4.6" fill="#e0436f" stroke="#b8264f" stroke-width="1.2"/>`;
+      case 9: return `<path d="M40 44 C28 42 26 27 37 24 C38 13 52 10 58 17 C63 9 79 11 80 22 C93 22 94 40 80 44 Z" fill="#fbfaf6" stroke="#b9b2a2" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M38 39 H82 L81 48 C68 50 52 50 39 48Z" fill="#f1eee6" stroke="#b9b2a2" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M50 22 Q53 30 52 39 M66 19 Q67 29 66 39" stroke="#d8d3c6" stroke-width="1.3" fill="none"/>
+        <path d="M37 27 Q42 20 50 19" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      default: return '';
+    }
+  }
+
+  // ---------- Đạo cụ cầm tay (chỉ nhân vật toàn thân) ----------
+  function prop(kind, x, y) {
+    switch (kind) {
+      case 1: return `<g transform="translate(${x} ${y}) rotate(-18)"><path d="M-2.6 0 L-1.8 15 H1.8 L2.6 0Z" fill="#2b2f38" stroke="#111" stroke-width=".8"/>
+        <circle cx="0" cy="-4.5" r="5.4" fill="#c8ccd4" stroke="#5d6370" stroke-width="1"/>
+        <path d="M-3.6 -6.5 H3.6 M-4.2 -4 H4.2 M-3.6 -1.6 H3.6" stroke="#7d8290" stroke-width=".8"/><circle cx="-2" cy="-7" r="1.3" fill="#fff" opacity=".8"/></g>`;
+      case 2: return `<g transform="translate(${x} ${y - 4})"><path d="M-5.5 -8 H5.5 L4.2 10 Q0 12 -4.2 10Z" fill="#f3e0c2" stroke="#a5835a" stroke-width="1" opacity=".95"/>
+        <path d="M-4.9 0 H4.9 L4.2 10 Q0 12 -4.2 10Z" fill="#c8996a"/><circle cx="-2" cy="7" r="1.3" fill="#3a2418"/><circle cx="1.6" cy="8.2" r="1.3" fill="#3a2418"/><circle cx="0" cy="5" r="1.3" fill="#3a2418"/>
+        <path d="M-6 -8 H6" stroke="#a5835a" stroke-width="1.6" stroke-linecap="round"/><path d="M1 -8 L3 -16" stroke="#e85d3a" stroke-width="1.8" stroke-linecap="round"/></g>`;
+      case 3: return `<g transform="translate(${x} ${y - 2}) rotate(10)"><rect x="-6" y="-9" width="12" height="17" rx="1.6" fill="#d62f3a" stroke="#8e1b26" stroke-width="1"/>
+        <path d="M-6 -4 Q0 1 6 -4" fill="none" stroke="#f2c94c" stroke-width="1"/><circle cx="0" cy="2.6" r="2.8" fill="#f2c94c" stroke="#9a7420" stroke-width=".7"/>
+        <path d="M-1.4 2.6 H1.4 M0 1.2 V4" stroke="#8e1b26" stroke-width=".8"/></g>`;
+      case 4: return `<g transform="translate(${x} ${y})"><path d="M0 0 L-15 -12 A19 19 0 0 1 9 -18 Z" fill="#e85d3a" stroke="#9e3520" stroke-width="1"/>
+        <path d="M0 0 L-11 -15 M0 0 L-6 -17.6 M0 0 L0 -18.6 M0 0 L5 -18.4" stroke="#ffd2a0" stroke-width=".8"/>
+        <path d="M-12 -12 Q-4 -16 4 -15" stroke="#fff3c4" stroke-width="1.4" fill="none" opacity=".8"/><circle cx="0" cy="0" r="1.6" fill="#9e3520"/></g>`;
       default: return '';
     }
   }
@@ -283,7 +324,7 @@
   /** Trả về chuỗi SVG nhân vật (có ghi nhớ). opts: { size, ring (màu viền), noBg } */
   function svg(cfg, opts = {}) {
     const c = normalize(cfg);
-    const key = KEYS.map((k) => c[k]).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '') + (opts.full ? 'F' : '');
+    const key = KEYS.map((k) => c[k].toString(36)).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '') + (opts.full ? 'F' : '');
     let out = memo.get(key);
     if (!out) {
       out = (opts.full ? figure : draw)(c, opts).replace(/<svg class="avatar-svg( fig)?"/, (m, f) => `<svg class="avatar-svg${f || ''}" data-key="av${key}" data-morph-skip`);
@@ -331,7 +372,7 @@
     const iris = EYE_COLORS[c.hairColor];
     const emo = opts.emotion || '';
     LO = lo;
-    const hat = c.acc === 3 || c.acc === 4 || c.acc === 7;
+    const hat = HATS.includes(c.acc);
     const back = hat ? (c.hair === 2 || c.hair === 5 ? hairBack(c.hair, hair) : '') : hairBack(c.hair, hair);
     const shape = hat || c.hair === 4 || c.hair === 7 ? '' : hairShape(c.hair);
     const hatFringe = `<path d="M33 54 C34 46 38 42 44 41 L76 41 C82 42 86 46 87 54${locks([[87, 54], [82, 47], [77, 52], [71, 44], [65, 50], [59, 43], [53, 50], [47, 44], [42, 51], [37, 46], [33, 54]])}Z" fill="${hair}" stroke="${shade(hair, 0.62)}" stroke-width="1.2" stroke-linejoin="round"/>`;
@@ -375,17 +416,18 @@
   }
 
   // ---------- Nhân vật toàn thân: đầu to, thân nhỏ (kiểu tượng hoạt hình) ----------
-  const PANTS = ['#3b5a8a', '#3a3f4a', null, '#4a5a7a'];
+  const PANTS = ['#3b5a8a', '#3a3f4a', null, '#4a5a7a', '#f4f1ea', null, '#2f3742'];
   /** Một cánh tay: tay áo (dài/ngắn), cẳng tay, bàn tay. pts: vai → khuỷu → cổ tay */
   function arm(pts, sleeve, so, skin, longSleeve, cuff) {
     const [a, b, w] = pts;
     const P = (p) => `${p[0]} ${p[1]}`;
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const sl = shade(sleeve, 0.66);
     let g = `<path d="M${P(a)} L${P(b)} L${P(w)}" stroke="${so}" stroke-width="8.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
       + `<path d="M${P(a)} L${P(b)} L${P(w)}" stroke="${skin}" stroke-width="6.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     const end = longSleeve ? `L${P(w)}` : '';
     const tip = longSleeve ? w : mid;
+    if (!sleeve) return g;
+    const sl = shade(sleeve, 0.66);
     g += `<path d="M${P(a)} ${longSleeve ? `L${P(b)} ${end}` : `L${P(mid)}`}" stroke="${sl}" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
       + `<path d="M${P(a)} ${longSleeve ? `L${P(b)} ${end}` : `L${P(mid)}`}" stroke="${sleeve}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     if (cuff) g += `<circle cx="${tip[0]}" cy="${tip[1]}" r="4.6" fill="${cuff}"/>`;
@@ -395,18 +437,23 @@
     + (thumb ? `<path d="M${x - 1} ${y - 3} q-.6 -4.8 2.2 -5.2 q1.6 .2 .8 5.2" fill="${skin}" stroke="${so}" stroke-width="1"/>` : '');
 
   function figureBody(c, P) {
-    const col = OUTFIT_COLORS[c.outfitColor];
+    const fabric = OUTFIT_COLORS[c.outfitColor];
+    const chef = c.outfit === 6;
+    const gown = c.outfit === 5;
+    const aodai = c.outfit === 4;
+    const col = chef ? '#f7f5ef' : fabric; // áo đầu bếp luôn trắng, màu áo thành khăn quàng
     const o = shade(col, 0.62);
     const d = shade(col, 0.8);
     const { skin, so } = P;
     const suit = c.outfit === 2;
     const pants = PANTS[c.outfit] || shade(col, 0.45);
     const po = shade(pants, 0.6);
-    const longSleeve = c.outfit === 1 || suit;
+    const longSleeve = c.outfit === 1 || suit || aodai || chef;
+    const sleeve = gown ? null : col; // váy dạ hội: tay trần
     const cuff = suit ? '#f4f1ea' : c.outfit === 1 ? d : '';
     // Chân + giày
-    const shoe = suit ? '#1d1a18' : '#f4f1ea';
-    const sole = suit ? '#0c0b0a' : shade(col, 0.7);
+    const shoe = suit || chef ? '#1d1a18' : aodai ? '#c9a45c' : gown ? shade(fabric, 0.7) : '#f4f1ea';
+    const sole = suit || chef ? '#0c0b0a' : shade(shoe === '#f4f1ea' ? col : shoe, 0.7);
     let g = `<ellipse class="av-shadow" cx="60" cy="187" rx="27" ry="5" fill="#000" opacity=".28"/>
       <path d="M45 140 H75 L74.5 181 H62.5 L60.5 152 L58 181 H45.5 Z" fill="${pants}" stroke="${po}" stroke-width="1.2" stroke-linejoin="round"/>
       <path d="M67 146 L68.5 180 M53 146 L52 180" stroke="${po}" stroke-width=".9" opacity=".5"/>
@@ -414,6 +461,18 @@
       <path d="M44 179 Q44 175 51.5 175 Q59 175 59.5 181 L59.5 185 H41.5 Q40.5 181 44 179Z" fill="${shoe}" stroke="${sole}" stroke-width="1.2"/>
       <path d="M60.5 181 Q61 175 68.5 175 Q76 175 76 179 Q79.5 181 78.5 185 H60.5Z" fill="${shoe}" stroke="${sole}" stroke-width="1.2"/>
       <path d="M41.5 184.6 H59.5 M60.5 184.6 H78.5" stroke="${sole}" stroke-width="2"/>`;
+    if (aodai) { // hai vạt áo dài buông tới gần mắt cá
+      g += `<path d="M44.5 140 L75.5 140 L79 176 Q60 178.5 41 176Z" fill="${d}" stroke="${o}" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M46 140 L74 140 L72.5 178 Q60 180.5 47.5 178Z" fill="${col}" stroke="${o}" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M55 150 a2.6 2.6 0 1 0 .1 0 M65 162 a2.2 2.2 0 1 0 .1 0 M56 170 a1.8 1.8 0 1 0 .1 0" fill="${lighten(col, 1.3)}" opacity=".7"/>
+        <path d="M64 142 C66 155 66 166 65 177" stroke="#000" stroke-width="3" opacity=".08" fill="none"/>`;
+    }
+    if (gown) { // váy xoè dài che chân
+      g += `<path d="M44 124 L76 124 C80 146 88 166 93 183 Q60 189 27 183 C32 166 40 146 44 124Z" fill="${col}" stroke="${o}" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M52 128 C50 148 45 168 40 184 M60 128 V186 M68 128 C70 148 75 168 80 184" stroke="${d}" stroke-width="1.3" fill="none" opacity=".75"/>
+        <path d="M63 126 C70 146 79 166 86 184 Q78 186 70 186.5 C69 160 66 140 63 126Z" fill="#000" opacity=".12"/>
+        <path d="M38 158 l1 1 M47 172 l1 1 M72 150 l1 1 M82 172 l1 1 M57 162 l1 1" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>`;
+    }
     // Thân áo
     const torso = 'M45.5 93 C50 91 54 91 56 91 L64 91 C66 91 70 91 74.5 93 C78 94.5 79 97 79 101 L77.5 143 Q60 146.5 42.5 143 L41 101 C41 97 42 94.5 45.5 93Z';
     const pose = c.pose || 0;
@@ -424,25 +483,25 @@
     let armsFront = '';
     switch (pose) {
       case 1: // chống hông
-        armsBack = arm([[44, 98], [31, 116], [42, 129]], col, so, skin, longSleeve, cuff) + hand(43, 129, skin, so)
-          + arm([[76, 98], [89, 116], [78, 129]], col, so, skin, longSleeve, cuff) + hand(77, 129, skin, so);
+        armsBack = arm([[44, 98], [31, 116], [42, 129]], sleeve, so, skin, longSleeve, cuff) + hand(43, 129, skin, so)
+          + arm([[76, 98], [89, 116], [78, 129]], sleeve, so, skin, longSleeve, cuff) + hand(77, 129, skin, so);
         break;
       case 2: // vẫy tay
-        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
-        armsFront = `<g class="av-wave">${arm([[76, 98], [90, 90], [94, 72]], col, so, skin, longSleeve, cuff)}${hand(94.5, 69, skin, so)}
+        armsBack = arm(L, sleeve, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
+        armsFront = `<g class="av-wave">${arm([[76, 98], [90, 90], [94, 72]], sleeve, so, skin, longSleeve, cuff)}${hand(94.5, 69, skin, so)}
           <path d="M91 64 l-1.2 -3.6 M94.5 63.4 v-3.8 M98 64.4 l1.4 -3.4" stroke="${so}" stroke-width="1.6" stroke-linecap="round"/></g>`;
         break;
       case 3: // khoanh tay
-        armsFront = arm([[44, 99], [43, 121], [70, 116]], col, so, skin, longSleeve, cuff) + hand(71, 115.5, skin, so)
-          + arm([[76, 99], [77, 121], [50, 117]], col, so, skin, longSleeve, cuff) + hand(49, 116.5, skin, so);
+        armsFront = arm([[44, 99], [43, 121], [70, 116]], sleeve, so, skin, longSleeve, cuff) + hand(71, 115.5, skin, so)
+          + arm([[76, 99], [77, 121], [50, 117]], sleeve, so, skin, longSleeve, cuff) + hand(49, 116.5, skin, so);
         break;
       case 4: // giơ ngón cái
-        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
-        armsFront = arm([[76, 98], [86, 120], [72, 112]], col, so, skin, longSleeve, cuff) + hand(70.5, 111, skin, so, true);
+        armsBack = arm(L, sleeve, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
+        armsFront = arm([[76, 98], [86, 120], [72, 112]], sleeve, so, skin, longSleeve, cuff) + hand(70.5, 111, skin, so, true);
         break;
       default:
-        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so)
-          + arm(R, col, so, skin, longSleeve, cuff) + hand(83, 136, skin, so);
+        armsBack = arm(L, sleeve, so, skin, longSleeve, cuff) + hand(37, 136, skin, so)
+          + arm(R, sleeve, so, skin, longSleeve, cuff) + hand(83, 136, skin, so);
     }
     g += armsBack;
     g += `<path d="${torso}" fill="${col}" stroke="${o}" stroke-width="1.3" stroke-linejoin="round"/>`;
@@ -464,6 +523,21 @@
         g += `<path d="M41.4 108 Q60 105.5 78.6 108 M41.8 119 Q60 116.5 78.2 119 M42.1 130 Q60 127.5 77.9 130" stroke="#f4ecd8" stroke-width="3.6" fill="none" opacity=".85"/>
           <path d="M51 91.5 Q60 99 69 91.5" fill="${skin}" stroke="${o}" stroke-width="1.1"/>`;
         break;
+      case 4: // áo dài: cổ đứng, đường cài chéo, hoa văn
+        g += `<path d="M64 95 Q71 98 78 104" stroke="${o}" stroke-width="1.3" fill="none"/><circle cx="68.5" cy="96.8" r="1.2" fill="#f2c94c"/><circle cx="74" cy="100" r="1.2" fill="#f2c94c"/>
+          <path d="M51 103 a2.6 2.6 0 1 0 .1 0 M70 118 a2.2 2.2 0 1 0 .1 0 M52 130 a2 2 0 1 0 .1 0" fill="${lighten(col, 1.3)}" opacity=".7"/>
+          <path d="M53.5 85.5 H66.5 L67 93 Q60 96 53 93Z" fill="${col}" stroke="${o}" stroke-width="1.2" stroke-linejoin="round"/>`;
+        break;
+      case 5: // váy dạ hội: cúp ngực, thắt eo, dây chuyền
+        g += `<path d="M45.5 93 C50 91 54 91 56 91 L64 91 C66 91 70 91 74.5 93 L74 103 Q67 99.5 60 104.5 Q53 99.5 46 103Z" fill="${skin}" stroke="${so}" stroke-width="1"/>
+          <path d="M43 124.5 Q60 127.5 77 124.5" stroke="#f2c94c" stroke-width="2.4" fill="none"/>
+          <path d="M51 93.5 Q60 100.5 69 93.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-dasharray=".1 2.8" stroke-linecap="round"/><circle cx="60" cy="98.6" r="1.8" fill="#9fd8ff" stroke="#fff" stroke-width=".6"/>`;
+        break;
+      case 6: // áo đầu bếp hai hàng khuy, khăn quàng màu
+        g += `<path d="M46 94 L64 118 L64 143" stroke="#b9b2a2" stroke-width="1.2" fill="none"/>
+          <circle cx="54" cy="110" r="1.5" fill="#b9b2a2"/><circle cx="54" cy="124" r="1.5" fill="#b9b2a2"/><circle cx="70" cy="110" r="1.5" fill="#b9b2a2"/><circle cx="70" cy="124" r="1.5" fill="#b9b2a2"/>
+          <path d="M51 90.5 Q60 98 69 90.5 L65 100 L60 97 L55 100Z" fill="${fabric}" stroke="${shade(fabric, 0.62)}" stroke-width="1" stroke-linejoin="round"/>`;
+        break;
       default: // áo thun có hình in
         g += `<path d="M51 91.5 Q60 99 69 91.5" fill="${skin}" stroke="${o}" stroke-width="1.1"/>
           <path d="M60 110 l2.6 5.2 5.8 .8 -4.2 4.1 1 5.7 -5.2 -2.7 -5.2 2.7 1 -5.7 -4.2 -4.1 5.8 -.8Z" fill="#fff" opacity=".85"/>`;
@@ -473,7 +547,12 @@
       <path d="M45 98 C43.5 108 43.5 122 44.5 136" stroke="#fff" stroke-width="2.4" opacity=".18" fill="none" stroke-linecap="round"/>
       <path d="M54.5 82 L54.5 93 Q60 97 65.5 93 L65.5 82 Z" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
       <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${P.sd}"/>`;
-    return g + armsFront;
+    g += armsFront;
+    if (c.prop) {
+      const spot = pose === 2 || pose === 4 ? [37, 136] : pose === 1 ? [77, 129] : pose === 3 ? [71, 115.5] : [83, 136];
+      g += prop(c.prop, spot[0], spot[1]);
+    }
+    return g;
   }
   const FIG_VB = '4 -6 112 198';
   function figure(c, opts) {
@@ -487,5 +566,5 @@
     </svg>`;
   }
 
-  window.Avatar = { OPTIONS, KEYS, normalize, random, svg, hydrate, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
+  window.Avatar = { OPTIONS, KEYS, HATS, normalize, random, svg, hydrate, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
 })();

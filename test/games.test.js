@@ -504,3 +504,64 @@ test('PWA: service worker lưu đủ mọi file trang cần, manifest hợp lệ
   assert.strictEqual(man.display, 'standalone');
   for (const ic of man.icons) assert.ok(fs.existsSync(path.join(pub, ic.src)), 'thiếu ' + ic.src);
 });
+
+test('Bảng xếp hạng: ghi đúng một lần mỗi ván cho cả 5 game, bỏ qua máy', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const store = {};
+  const win = {};
+  const ctx = { window: win, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, UI: { esc: (x) => x, money: String }, Avatar: { svg: () => '' } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'stats.js'), 'utf8'), ctx);
+  const Stats = win.Stats;
+  const { GAMES, autoAction } = require('../server/rooms');
+  const ids = ['a', 'b', 'c'];
+  const room = { code: 'ROOM', players: [{ id: 'a', name: 'Bố', avatar: { skin: 1 } }, { id: 'b', name: 'Mẹ' }, { id: 'c', name: 'Máy', bot: 'easy' }] };
+  for (const gameId of Object.keys(GAMES)) {
+    const g = new GAMES[gameId](ids.map((id) => ({ id, name: room.players.find((p) => p.id === id).name })));
+    let recorded = 0;
+    for (let i = 0; i < 4000 && !recorded; i++) {
+      if (gameId === 'typhu' && i === 60) g.finishByWorth();
+      if (Stats.record(g.getState('a'), room)) recorded++;
+      assert.strictEqual(Stats.record(g.getState('a'), room), false, gameId + ': không ghi trùng');
+      let moved = false;
+      for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); moved = true; break; } catch (e) { /* */ } } }
+      if (!moved && !recorded) { try { g.action('a', { type: 'next' }); } catch (e) { /* */ } }
+    }
+    assert.strictEqual(recorded, 1, gameId + ': ghi được ván');
+    const rows = Stats.table(gameId);
+    // Poker: người bỏ bài mà chưa mất đồng nào thì không tính ván đó
+    if (gameId !== 'poker') assert.strictEqual(rows.map((r) => r.name).sort().join(), 'Bố,Mẹ', gameId + ': đủ người');
+    assert.ok(rows.length >= 1 && rows.every((r) => r.name !== 'Máy' && r.played === 1), gameId + ': không xếp hạng máy');
+  }
+  const all = Stats.table('all');
+  assert.ok(all.find((r) => r.name === 'Mẹ').played >= 4);
+  assert.ok(Stats.html('all').includes('Bố'));
+  Stats.clear();
+  assert.strictEqual(Stats.table('all').length, 0);
+});
+
+test('Nhân vật: mọi trang phục, phụ kiện, tư thế, đạo cụ đều vẽ được', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const win = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'avatar.js'), 'utf8'), { window: win, document: {} });
+  const A = win.Avatar;
+  const { cleanAvatar } = require('../server/rooms');
+  for (const k of A.KEYS) assert.ok(k in cleanAvatar({}), 'server giữ khoá ' + k);
+  const seen = new Set();
+  for (let outfit = 0; outfit < A.OPTIONS.outfit.count; outfit++) {
+    for (let pose = 0; pose < A.OPTIONS.pose.count; pose++) {
+      for (let prop = 0; prop < A.OPTIONS.prop.count; prop++) {
+        const acc = (outfit + pose + prop) % A.OPTIONS.acc.count;
+        const cfg = { outfit, pose, prop, acc };
+        const full = A.svg(cfg, { full: true, size: 80 });
+        assert.ok(full.startsWith('<svg') && !full.includes('NaN') && !full.includes('undefined'), JSON.stringify(cfg));
+        seen.add(full);
+        assert.ok(!A.svg(cfg, { size: 48 }).includes('undefined'));
+      }
+    }
+  }
+  assert.strictEqual(seen.size, A.OPTIONS.outfit.count * A.OPTIONS.pose.count * A.OPTIONS.prop.count, 'mỗi cấu hình một hình khác nhau');
+});

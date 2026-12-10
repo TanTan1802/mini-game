@@ -87,13 +87,14 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 
 ## Cách chơi
 
-0. **Tạo hình nhân vật:** chạm vào ảnh đại diện ở trang chủ để đặt tên và chọn màu da, kiểu tóc, mắt, miệng, trang phục, tư thế (đứng, chống hông, vẫy tay, khoanh tay, like), phụ kiện (kính, mũ, nón lá, vương miện…). Nhân vật toàn thân đầu to thân nhỏ đứng thành hàng ở phòng chờ. Nhân vật được lưu trên máy bạn và hiện trong mọi game. Ở Cờ Tỷ Phú, nhân vật toàn thân chính là quân cờ của bạn.
+0. **Tạo hình nhân vật:** chạm vào ảnh đại diện ở trang chủ để đặt tên và chọn màu da, kiểu tóc, mắt, miệng, trang phục (áo thun, hoodie, vest, áo sọc, **áo dài**, **váy dạ hội**, **đồ đầu bếp**), tư thế (đứng, chống hông, vẫy tay, khoanh tay, like), **đạo cụ cầm tay** (micro, trà sữa, bao lì xì, quạt giấy), phụ kiện (kính, mũ, nón lá, vương miện, mũ đầu bếp…). Nhân vật toàn thân đầu to thân nhỏ đứng thành hàng ở phòng chờ. Nhân vật được lưu trên máy bạn và hiện trong mọi game. Ở Cờ Tỷ Phú, nhân vật toàn thân chính là quân cờ của bạn.
 1. Nhập tên → chọn game → **Tạo phòng**. Bạn sẽ nhận một **mã phòng 4 ký tự**.
 2. Bạn bè nhập tên + mã phòng → **Vào**. (Chạm vào mã phòng để chép link mời.)
 3. Chủ phòng 👑 bấm **Bắt đầu**. Có thể đổi game khác trong cùng phòng, không cần tạo lại.
 
 **Tính năng:**
 
+- 🏆 **Bảng xếp hạng gia đình** (trang chủ, hoặc menu ☰ trong ván): mỗi ván xong tự ghi số ván, số lần thắng, tỉ lệ thắng và tổng điểm của từng người, xem chung hoặc theo từng game. Lưu trên máy, nhận người chơi theo tên; máy không được xếp hạng.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
 - 🤖 Người **rời phòng** giữa ván thì máy tự đi thay, để ván không bị kẹt.
@@ -132,6 +133,7 @@ public/
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
   js/app.js         Sảnh, phòng chờ, chat, nút cài ứng dụng
   js/tour.js        Hướng dẫn chơi thử lần đầu từng game
+  js/stats.js       Bảng xếp hạng gia đình (lưu trên máy)
   sw.js  manifest.webmanifest  icons/   Cài lên màn hình chính, chạy offline
   js/games/         Giao diện từng game
 docs/luat-choi/     Luật chơi chi tiết (Markdown)
