@@ -900,3 +900,7 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .cn-player .money-float { right: 8px; top: -6px; }
 .cn-result { text-align: left; }
 .cn-result h3 { text-align: center; }
+
+/* Khung hộp thoại không bị dải tab cuộn ngang đẩy rộng quá màn hình điện thoại */
+.modal-box { min-width: 0; max-width: min(640px, 100%); }
+.modal-box > *, .ae-top, .ae-tabs, .ae-options { min-width: 0; }

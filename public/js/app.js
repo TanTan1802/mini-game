@@ -262,6 +262,8 @@
     const active = room.players.filter((p) => !p.left).length;
     const meta = room.gameMeta;
     $('player-count').textContent = `(${active} — ${meta.name} cần ${meta.minPlayers}–${meta.maxPlayers})`;
+    const lineup = room.players.filter((p) => !p.left);
+    $('room-lineup').innerHTML = lineup.map((p, i) => `<div class="lu-fig${p.connected ? '' : ' offline'}" style="--i:${i}">${Avatar.svg(p.avatar, { size: lineup.length <= 3 ? 76 : lineup.length === 4 ? 64 : 54, full: true })}<b>${UI.esc(p.name)}</b></div>`).join('');
     $('room-players').innerHTML = playerListHTML(true);
     $('btn-start').classList.toggle('hidden', !isHost());
     $('wait-host').classList.toggle('hidden', isHost());
@@ -313,6 +315,12 @@
       const emotion = size >= 34 && gameState ? Emo.get(id, gameState) : null;
       return Avatar.svg(p ? p.avatar : {}, { size, ring, emotion, lazy: true });
     },
+    /** Nhân vật toàn thân (đầu to, thân nhỏ) */
+    figure(id, size = 44) {
+      const p = room && room.players.find((x) => x.id === id);
+      const emotion = gameState ? Emo.get(id, gameState) : null;
+      return Avatar.svg(p ? p.avatar : {}, { size, emotion, lazy: true, full: true });
+    },
   };
   // Cảm xúc hết hạn → vẽ lại (gộp nhiều lần gọi trong cùng nhịp)
   let emoRedraw = 0;
@@ -337,7 +345,8 @@
   // ---------- Tạo hình nhân vật ----------
   let draft = null;
   let aeTab = 'hair';
-  const TAB_ORDER = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg'];
+  const TAB_ORDER = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'acc', 'bg'];
+  const FULL_TABS = new Set(['outfit', 'outfitColor', 'pose']);
   function openEditor() {
     draft = { ...myAvatar };
     $('ae-name').value = $('inp-name').value || store.get('vct-name') || '';
@@ -345,7 +354,7 @@
     openModal('avatar-modal');
   }
   function renderEditor() {
-    $('ae-preview').innerHTML = Avatar.svg(draft, { size: 150 });
+    $('ae-preview').innerHTML = Avatar.svg(draft, { size: 120, full: true });
     $('ae-tabs').innerHTML = TAB_ORDER.map((k) => `<button class="ae-tab ${k === aeTab ? 'active' : ''}" data-tab="${k}">${Avatar.OPTIONS[k].label}</button>`).join('');
     const opt = Avatar.OPTIONS[aeTab];
     let html = '';
@@ -354,11 +363,11 @@
       if (opt.colors) {
         // lựa chọn màu: hiện luôn nhân vật với màu đó để thấy ngay
         const hat = [3, 4, 7].includes(draft.acc) && aeTab === 'hairColor' ? { acc: 0 } : {};
-        html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, { size: 56 })}<span class="swatch" style="background:${opt.colors[i]}"></span></button>`;
+        html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, FULL_TABS.has(aeTab) ? { size: 44, full: true } : { size: 56 })}<span class="swatch" style="background:${opt.colors[i]}"></span></button>`;
       } else {
         // Xem kiểu tóc: tạm bỏ mũ/nón để thấy rõ khác biệt
         const hat = [3, 4, 7].includes(draft.acc) && (aeTab === 'hair') ? { acc: 0 } : {};
-        html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, { size: 56 })}<small>${opt.names[i]}</small></button>`;
+        html += `<button class="ae-opt ${active}" data-val="${i}">${Avatar.svg({ ...draft, ...hat, [aeTab]: i }, FULL_TABS.has(aeTab) ? { size: 44, full: true } : { size: 56 })}<small>${opt.names[i]}</small></button>`;
       }
     }
     $('ae-options').innerHTML = html;

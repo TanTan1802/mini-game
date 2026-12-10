@@ -15,6 +15,7 @@
     outfitColor: { label: 'Màu áo', count: OUTFIT_COLORS.length, colors: OUTFIT_COLORS },
     acc: { label: 'Phụ kiện', count: 9, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ'] },
     bg: { label: 'Màu nền', count: BG.length, colors: BG },
+    pose: { label: 'Tư thế', count: 5, names: ['Đứng', 'Chống hông', 'Vẫy tay', 'Khoanh tay', 'Like'] },
   };
   const KEYS = Object.keys(OPTIONS);
 
@@ -282,10 +283,10 @@
   /** Trả về chuỗi SVG nhân vật (có ghi nhớ). opts: { size, ring (màu viền), noBg } */
   function svg(cfg, opts = {}) {
     const c = normalize(cfg);
-    const key = KEYS.map((k) => c[k]).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '');
+    const key = KEYS.map((k) => c[k]).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '') + (opts.full ? 'F' : '');
     let out = memo.get(key);
     if (!out) {
-      out = draw(c, opts).replace('<svg class="avatar-svg"', `<svg class="avatar-svg" data-key="av${key}" data-morph-skip`);
+      out = (opts.full ? figure : draw)(c, opts).replace(/<svg class="avatar-svg( fig)?"/, (m, f) => `<svg class="avatar-svg${f || ''}" data-key="av${key}" data-morph-skip`);
       if (memo.size > 300) { memo.clear(); nodes.clear(); }
       memo.set(key, out);
     }
@@ -321,38 +322,27 @@
     }
   }
 
-  // viewBox đã phóng 1.1 quanh (60,74) để nhân vật to hơn khung tròn, không cần nhóm transform
-  // (nhờ vậy CSS xoay các lớp đầu/tóc theo đúng toạ độ hình vẽ).
-  const VB = '5.45 3.73 109.1 109.1';
-  function draw(c, opts) {
-    const size = opts.size || 48;
+  // ---------- Phần đầu dùng chung (avatar tròn và nhân vật toàn thân) ----------
+  function headParts(c, opts, lo) {
     const skin = SKIN[c.skin];
     const so = shade(skin, 0.72); // viền da
     const sd = shade(skin, 0.88); // bóng da
     const hair = HAIR_COLORS[c.hairColor];
     const iris = EYE_COLORS[c.hairColor];
-    const bg = BG[c.bg];
-    const lo = size < 46;
-    LO = lo;
     const emo = opts.emotion || '';
+    LO = lo;
     const hat = c.acc === 3 || c.acc === 4 || c.acc === 7;
     const back = hat ? (c.hair === 2 || c.hair === 5 ? hairBack(c.hair, hair) : '') : hairBack(c.hair, hair);
     const shape = hat || c.hair === 4 || c.hair === 7 ? '' : hairShape(c.hair);
     const hatFringe = `<path d="M33 54 C34 46 38 42 44 41 L76 41 C82 42 86 46 87 54${locks([[87, 54], [82, 47], [77, 52], [71, 44], [65, 50], [59, 43], [53, 50], [47, 44], [42, 51], [37, 46], [33, 54]])}Z" fill="${hair}" stroke="${shade(hair, 0.62)}" stroke-width="1.2" stroke-linejoin="round"/>`;
-    return `<svg class="avatar-svg"${emo ? ` data-emo="${emo}"` : ''} width="${size}" height="${size}" viewBox="${VB}" aria-hidden="true">
-      ${opts.noBg ? '' : `<rect width="120" height="120" fill="${shade(bg, 0.9)}"/><circle cx="60" cy="51" r="51" fill="${bg}"/><circle cx="45.5" cy="36.5" r="27" fill="#fff" opacity=".22"/>`}
-      <g transform="translate(60 88) scale(1.1) translate(-60 -88)"><g class="av-hb">${back}</g></g>
-      <g transform="translate(60 118) scale(.9) translate(-60 -118)"><g class="av-body">${outfit(c.outfit, OUTFIT_COLORS[c.outfitColor], skin)}
-        <path d="M54.5 82 L54.5 93 Q60 97 65.5 93 L65.5 82 Z" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
-        <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${sd}"/></g></g>
-      <g transform="translate(60 88) scale(1.1) translate(-60 -88)"><g class="av-react"><g class="av-head">
+    const head = `<g class="av-react"><g class="av-head">
         <ellipse cx="34" cy="64" rx="3.6" ry="5.4" fill="${skin}" stroke="${so}" stroke-width="1.1"/><ellipse cx="86" cy="64" rx="3.6" ry="5.4" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
         <path d="M34 55 C34 37 46 29 60 29 C74 29 86 37 86 55 C86 67 82 75 74 82 C69 86 64 88.5 60 88.5 C56 88.5 51 86 46 82 C38 75 34 67 34 55 Z" fill="${skin}" stroke="${so}" stroke-width="1.2"/>
         <path d="M86 55 C86 67 82 75 74 82 C69 86 64 88.5 60 88.5 C70 84 80 74 82 56 Z" fill="${sd}" opacity=".7"/>
         ${shape ? `<path d="${shape}" transform="translate(0 2.6)" fill="${shade(skin, 0.82)}" opacity=".55"/>` : ''}
         <g class="av-face">
           <ellipse cx="41" cy="78.5" rx="5" ry="2.6" fill="#ff7f8a" opacity=".32"/><ellipse cx="79" cy="78.5" rx="5" ry="2.6" fill="#ff7f8a" opacity=".32"/>
-          ${lo ? '' : `<path d="M38.5 77.5 l-1 2 M41 77.5 l-1 2 M43.5 77.5 l-1 2 M76.5 77.5 l-1 2 M79 77.5 l-1 2 M81.5 77.5 l-1 2" stroke="#e8606e" stroke-width=".7" opacity=".45" stroke-linecap="round"/>`}
+          ${lo ? '' : '<path d="M38.5 77.5 l-1 2 M41 77.5 l-1 2 M43.5 77.5 l-1 2 M76.5 77.5 l-1 2 M79 77.5 l-1 2 M81.5 77.5 l-1 2" stroke="#e8606e" stroke-width=".7" opacity=".45" stroke-linecap="round"/>'}
           ${brows(c.eyes, c.hair === 7 ? '#7a5a40' : hair, emo)}
           <g class="av-eyes">${emo ? moodEyes(emo, iris, skin) : eyes(c.eyes, iris, skin)}</g>
           <path d="M60.4 75.6 L59.8 76.8" stroke="${so}" stroke-width="1" stroke-linecap="round" opacity=".8"/>
@@ -361,8 +351,139 @@
         </g>
         <g class="av-bangs">${hat ? (c.hair === 7 ? '' : hatFringe) : hairFront(c.hair, hair, lo)}</g>
         ${accessory(c.acc)}
-      </g></g></g>
+      </g></g>`;
+    return { back, head, skin, so, sd, emo };
+  }
+
+  // viewBox đã phóng 1.1 quanh (60,74) để nhân vật to hơn khung tròn, không cần nhóm transform
+  // (nhờ vậy CSS xoay các lớp đầu/tóc theo đúng toạ độ hình vẽ).
+  const VB = '5.45 3.73 109.1 109.1';
+  const BIG_HEAD = 'translate(60 88) scale(1.1) translate(-60 -88)';
+  function draw(c, opts) {
+    const size = opts.size || 48;
+    const bg = BG[c.bg];
+    const P = headParts(c, opts, size < 46);
+    return `<svg class="avatar-svg"${P.emo ? ` data-emo="${P.emo}"` : ''} width="${size}" height="${size}" viewBox="${VB}" aria-hidden="true">
+      ${opts.noBg ? '' : `<rect width="120" height="120" fill="${shade(bg, 0.9)}"/><circle cx="60" cy="51" r="51" fill="${bg}"/><circle cx="45.5" cy="36.5" r="27" fill="#fff" opacity=".22"/>`}
+      <g transform="${BIG_HEAD}"><g class="av-hb">${P.back}</g></g>
+      <g transform="translate(60 118) scale(.9) translate(-60 -118)"><g class="av-body">${outfit(c.outfit, OUTFIT_COLORS[c.outfitColor], P.skin)}
+        <path d="M54.5 82 L54.5 93 Q60 97 65.5 93 L65.5 82 Z" fill="${P.skin}" stroke="${P.so}" stroke-width="1.1"/>
+        <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${P.sd}"/></g></g>
+      <g transform="${BIG_HEAD}">${P.head}</g>
       ${opts.ring ? `<circle cx="60" cy="58.27" r="50.9" fill="none" stroke="${opts.ring}" stroke-width="6.4"/>` : ''}
+    </svg>`;
+  }
+
+  // ---------- Nhân vật toàn thân: đầu to, thân nhỏ (kiểu tượng hoạt hình) ----------
+  const PANTS = ['#3b5a8a', '#3a3f4a', null, '#4a5a7a'];
+  /** Một cánh tay: tay áo (dài/ngắn), cẳng tay, bàn tay. pts: vai → khuỷu → cổ tay */
+  function arm(pts, sleeve, so, skin, longSleeve, cuff) {
+    const [a, b, w] = pts;
+    const P = (p) => `${p[0]} ${p[1]}`;
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const sl = shade(sleeve, 0.66);
+    let g = `<path d="M${P(a)} L${P(b)} L${P(w)}" stroke="${so}" stroke-width="8.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="M${P(a)} L${P(b)} L${P(w)}" stroke="${skin}" stroke-width="6.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const end = longSleeve ? `L${P(w)}` : '';
+    const tip = longSleeve ? w : mid;
+    g += `<path d="M${P(a)} ${longSleeve ? `L${P(b)} ${end}` : `L${P(mid)}`}" stroke="${sl}" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="M${P(a)} ${longSleeve ? `L${P(b)} ${end}` : `L${P(mid)}`}" stroke="${sleeve}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (cuff) g += `<circle cx="${tip[0]}" cy="${tip[1]}" r="4.6" fill="${cuff}"/>`;
+    return g;
+  }
+  const hand = (x, y, skin, so, thumb) => `<circle cx="${x}" cy="${y}" r="4.4" fill="${skin}" stroke="${so}" stroke-width="1"/>`
+    + (thumb ? `<path d="M${x - 1} ${y - 3} q-.6 -4.8 2.2 -5.2 q1.6 .2 .8 5.2" fill="${skin}" stroke="${so}" stroke-width="1"/>` : '');
+
+  function figureBody(c, P) {
+    const col = OUTFIT_COLORS[c.outfitColor];
+    const o = shade(col, 0.62);
+    const d = shade(col, 0.8);
+    const { skin, so } = P;
+    const suit = c.outfit === 2;
+    const pants = PANTS[c.outfit] || shade(col, 0.45);
+    const po = shade(pants, 0.6);
+    const longSleeve = c.outfit === 1 || suit;
+    const cuff = suit ? '#f4f1ea' : c.outfit === 1 ? d : '';
+    // Chân + giày
+    const shoe = suit ? '#1d1a18' : '#f4f1ea';
+    const sole = suit ? '#0c0b0a' : shade(col, 0.7);
+    let g = `<ellipse class="av-shadow" cx="60" cy="187" rx="27" ry="5" fill="#000" opacity=".28"/>
+      <path d="M45 140 H75 L74.5 181 H62.5 L60.5 152 L58 181 H45.5 Z" fill="${pants}" stroke="${po}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M67 146 L68.5 180 M53 146 L52 180" stroke="${po}" stroke-width=".9" opacity=".5"/>
+      <path d="M62.5 144 L74.5 144 L74.5 181 L66 181Z" fill="#000" opacity=".12"/>
+      <path d="M44 179 Q44 175 51.5 175 Q59 175 59.5 181 L59.5 185 H41.5 Q40.5 181 44 179Z" fill="${shoe}" stroke="${sole}" stroke-width="1.2"/>
+      <path d="M60.5 181 Q61 175 68.5 175 Q76 175 76 179 Q79.5 181 78.5 185 H60.5Z" fill="${shoe}" stroke="${sole}" stroke-width="1.2"/>
+      <path d="M41.5 184.6 H59.5 M60.5 184.6 H78.5" stroke="${sole}" stroke-width="2"/>`;
+    // Thân áo
+    const torso = 'M45.5 93 C50 91 54 91 56 91 L64 91 C66 91 70 91 74.5 93 C78 94.5 79 97 79 101 L77.5 143 Q60 146.5 42.5 143 L41 101 C41 97 42 94.5 45.5 93Z';
+    const pose = c.pose || 0;
+    // Tay sau thân (tư thế khoanh tay vẽ tay trước thân, còn lại tay nằm hai bên)
+    const L = [[44, 98], [38, 118], [37, 134]];
+    const R = [[76, 98], [82, 118], [83, 134]];
+    let armsBack = '';
+    let armsFront = '';
+    switch (pose) {
+      case 1: // chống hông
+        armsBack = arm([[44, 98], [31, 116], [42, 129]], col, so, skin, longSleeve, cuff) + hand(43, 129, skin, so)
+          + arm([[76, 98], [89, 116], [78, 129]], col, so, skin, longSleeve, cuff) + hand(77, 129, skin, so);
+        break;
+      case 2: // vẫy tay
+        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
+        armsFront = `<g class="av-wave">${arm([[76, 98], [90, 90], [94, 72]], col, so, skin, longSleeve, cuff)}${hand(94.5, 69, skin, so)}
+          <path d="M91 64 l-1.2 -3.6 M94.5 63.4 v-3.8 M98 64.4 l1.4 -3.4" stroke="${so}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+        break;
+      case 3: // khoanh tay
+        armsFront = arm([[44, 99], [43, 121], [70, 116]], col, so, skin, longSleeve, cuff) + hand(71, 115.5, skin, so)
+          + arm([[76, 99], [77, 121], [50, 117]], col, so, skin, longSleeve, cuff) + hand(49, 116.5, skin, so);
+        break;
+      case 4: // giơ ngón cái
+        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so);
+        armsFront = arm([[76, 98], [86, 120], [72, 112]], col, so, skin, longSleeve, cuff) + hand(70.5, 111, skin, so, true);
+        break;
+      default:
+        armsBack = arm(L, col, so, skin, longSleeve, cuff) + hand(37, 136, skin, so)
+          + arm(R, col, so, skin, longSleeve, cuff) + hand(83, 136, skin, so);
+    }
+    g += armsBack;
+    g += `<path d="${torso}" fill="${col}" stroke="${o}" stroke-width="1.3" stroke-linejoin="round"/>`;
+    switch (c.outfit) {
+      case 1: // hoodie: túi, dây, mũ trùm sau cổ
+        g += `<path d="M47 92 Q60 101 73 92 Q70 97.5 60 99 Q50 97.5 47 92Z" fill="${d}" stroke="${o}" stroke-width="1"/>
+          <path d="M48 124 H72 L69.5 136 H50.5Z" fill="${d}" stroke="${o}" stroke-width="1"/>
+          <path d="M56 98 L55.4 110 M64 98 L64.6 110" stroke="#f4ecd8" stroke-width="1.5" stroke-linecap="round"/><circle cx="55.4" cy="111" r="1.4" fill="#d4af37"/><circle cx="64.6" cy="111" r="1.4" fill="#d4af37"/>
+          <path d="M42.5 139 Q60 142.5 77.5 139" stroke="${d}" stroke-width="4" fill="none"/>`;
+        break;
+      case 2: // vest + sơ mi + cà vạt
+        g += `<path d="M54 91 L60 104 L66 91Z" fill="#fff" stroke="#b9b2a2" stroke-width="1"/>
+          <path d="M58.4 96 L61.6 96 L63.5 122 L60 126 L56.5 122Z" fill="#c62f3c" stroke="#8e1b26" stroke-width=".9"/>
+          <path d="M46 93 L57 113 L60 143.5 L42.5 143 L41 101 C41 97 42 95 46 93Z M74 93 L63 113 L60 143.5 L77.5 143 L79 101 C79 97 78 95 74 93Z" fill="${d}" stroke="${o}" stroke-width="1.1" stroke-linejoin="round"/>
+          <circle cx="58.6" cy="128" r="1.2" fill="${o}"/><circle cx="58.8" cy="135" r="1.2" fill="${o}"/>
+          <path d="M45 117 h6" stroke="${o}" stroke-width="1.2"/>`;
+        break;
+      case 3: // áo sọc
+        g += `<path d="M41.4 108 Q60 105.5 78.6 108 M41.8 119 Q60 116.5 78.2 119 M42.1 130 Q60 127.5 77.9 130" stroke="#f4ecd8" stroke-width="3.6" fill="none" opacity=".85"/>
+          <path d="M51 91.5 Q60 99 69 91.5" fill="${skin}" stroke="${o}" stroke-width="1.1"/>`;
+        break;
+      default: // áo thun có hình in
+        g += `<path d="M51 91.5 Q60 99 69 91.5" fill="${skin}" stroke="${o}" stroke-width="1.1"/>
+          <path d="M60 110 l2.6 5.2 5.8 .8 -4.2 4.1 1 5.7 -5.2 -2.7 -5.2 2.7 1 -5.7 -4.2 -4.1 5.8 -.8Z" fill="#fff" opacity=".85"/>`;
+    }
+    // Đổ bóng phải, ánh sáng trái: khối có chiều sâu
+    g += `<path d="M64 92 C70 92 77 93.5 79 101 L77.5 143 Q70 144.6 62 145 C67 128 68 110 64 92Z" fill="#000" opacity=".13"/>
+      <path d="M45 98 C43.5 108 43.5 122 44.5 136" stroke="#fff" stroke-width="2.4" opacity=".18" fill="none" stroke-linecap="round"/>
+      <path d="M54.5 82 L54.5 93 Q60 97 65.5 93 L65.5 82 Z" fill="${skin}" stroke="${so}" stroke-width="1.1"/>
+      <path d="M54.5 84 Q60 91 65.5 84 L65.5 88.5 Q60 94 54.5 88.5 Z" fill="${P.sd}"/>`;
+    return g + armsFront;
+  }
+  const FIG_VB = '4 -6 112 198';
+  function figure(c, opts) {
+    const size = opts.size || 80;
+    const P = headParts(c, opts, size < 70);
+    const h = Math.round(size * 198 / 112);
+    return `<svg class="avatar-svg fig"${P.emo ? ` data-emo="${P.emo}"` : ''} width="${size}" height="${h}" viewBox="${FIG_VB}" aria-hidden="true">
+      <g transform="${BIG_HEAD}"><g class="av-hb">${P.back}</g></g>
+      <g class="av-body">${figureBody(c, P)}</g>
+      <g transform="${BIG_HEAD}">${P.head}</g>
     </svg>`;
   }
 

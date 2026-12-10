@@ -118,7 +118,7 @@
   }
 
   // ---------- Chớp mắt ----------
-  const BLINK_SEL = '.seat-av .avatar-svg, .pill-av .avatar-svg, .cn-av .avatar-svg, .profile-avatar .avatar-svg, .tl-me-av .avatar-svg, .pk-me-av .avatar-svg';
+  const BLINK_SEL = '.lu-fig .avatar-svg, .ae-preview .avatar-svg, .seat-av .avatar-svg, .pill-av .avatar-svg, .cn-av .avatar-svg, .profile-avatar .avatar-svg, .tl-me-av .avatar-svg, .pk-me-av .avatar-svg';
   setInterval(() => {
     if (document.hidden || document.body.classList.contains('lite')) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

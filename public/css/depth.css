@@ -402,3 +402,46 @@ body.lite .horse::before { display: none; }
   content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #2a1d00; opacity: .5;
   transform-origin: left; animation: countdown 6s linear forwards;
 }
+
+/* ================= Nhân vật toàn thân (đầu to, thân nhỏ) ================= */
+.avatar-svg.fig { clip-path: none; overflow: visible; }
+.fig .av-body { transform-origin: 60px 186px; }
+.fig .av-wave { transform-box: view-box; transform-origin: 76px 98px; }
+@keyframes avWave { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+
+/* Phòng chờ: mọi người đứng thành hàng trên sân khấu, cử động lệch nhịp */
+.lineup {
+  display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; gap: 2px 2px; margin: 4px 0 12px; padding: 10px 6px 6px;
+  border-radius: 16px; min-height: 40px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(246, 226, 122, .16), transparent 62%), linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, .3));
+}
+.lineup:empty { display: none; }
+.lu-fig { display: flex; flex-direction: column; align-items: center; animation: luIn .5s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * 70ms); --avd: calc(var(--i) * -1.3s); }
+.lu-fig b { font-size: 12px; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -4px; color: var(--gold-hi, #f6e27a); }
+.lu-fig.offline { opacity: .45; filter: grayscale(.7); }
+@keyframes luIn { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+.lu-fig .av-head, .ae-preview .av-head { animation: avHead 4.4s ease-in-out var(--avd, 0s) infinite; }
+.lu-fig .av-face, .ae-preview .av-face { animation: avFace 4.4s ease-in-out var(--avd, 0s) infinite; }
+.lu-fig .av-bangs, .ae-preview .av-bangs { animation: avBangs 4.4s ease-in-out calc(var(--avd, 0s) - .35s) infinite; }
+.lu-fig .av-hb, .ae-preview .av-hb { animation: avHair 4.4s ease-in-out calc(var(--avd, 0s) - .7s) infinite; }
+.lu-fig .av-body, .ae-preview .av-body { animation: avBody 3.3s ease-in-out var(--avd, 0s) infinite; }
+.lu-fig .av-wave, .ae-preview .av-wave { animation: avWave 1.1s ease-in-out infinite; }
+
+/* Khung tạo nhân vật: đứng trên bục có đèn rọi */
+.ae-preview {
+  width: 130px; height: auto; min-height: 150px; border-radius: 18px; display: flex; align-items: flex-end; justify-content: center; padding-top: 6px;
+  background: radial-gradient(ellipse at 50% 92%, rgba(246, 226, 122, .3), transparent 55%), radial-gradient(ellipse at 50% 0%, rgba(255, 240, 200, .14), transparent 70%), rgba(0, 0, 0, .25);
+  box-shadow: inset 0 0 0 1.5px rgba(212, 175, 55, .55), 0 10px 22px rgba(0, 0, 0, .5);
+}
+.ae-preview .avatar-svg.fig { width: 120px; height: auto; }
+.ae-opt .avatar-svg.fig { width: 44px; height: auto; }
+@media (max-width: 760px) {
+  .ae-preview { width: 104px; min-height: 120px; }
+  .ae-preview .avatar-svg.fig { width: 96px; height: auto; }
+}
+
+/* Tỷ Phú: quân cờ là nhân vật toàn thân đứng trên ô (bóng tròn có sẵn dưới chân) */
+.pawn-fig .avatar-svg.fig { width: clamp(28px, 5vw, 48px); height: auto; filter: none; }
+.pawn-fig .av-shadow { display: none; }
+body.lite .lineup .avatar-svg g, body.lite .ae-preview .avatar-svg g { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .lu-fig { animation: none; } }

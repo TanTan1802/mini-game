@@ -153,7 +153,7 @@
       return `<div class="pawn ${p.id === s.turn ? 'turn' : ''}" data-key="pawn-${p.id}" data-pawn="${p.id}"
           style="left:${(c.x + off).toFixed(2)}%;top:${(c.y + off * 0.4).toFixed(2)}%;--c:${col}">
         <div class="pawn-shadow"></div>
-        <div class="pawn-body"><div class="pawn-head">${ctx.avatar(p.id, 44, col)}</div><div class="pawn-stem"></div>
+        <div class="pawn-body"><div class="pawn-head pawn-fig">${ctx.figure(p.id, 44)}</div>
           ${p.inJail ? '<div class="pawn-bars">🔒</div>' : ''}</div>
       </div>`;
     }).join('');
