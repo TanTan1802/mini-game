@@ -148,6 +148,7 @@ const UI = {
     tpl.innerHTML = html;
     mark('parse');
     UI.morphChildren(root, tpl.content);
+    if (window.Avatar) Avatar.hydrate(root);
     mark('morph');
     if (UI.reducedMotion) return;
     // Bước 1: ĐO tất cả trước (chỉ đọc) — tránh "layout thrashing" khi đo/animate xen kẽ
@@ -281,6 +282,8 @@ const UI = {
       return;
     }
     if (a.nodeType !== 1) return;
+    // Đường tắt: cả nhánh giống hệt (so sánh gốc trong trình duyệt, nhanh hơn duyệt bằng JS) → bỏ qua
+    if (a.isEqualNode(b)) return;
     const focused = a === document.activeElement;
     for (const { name } of Array.from(a.attributes)) {
       if (b.hasAttribute(name)) continue;

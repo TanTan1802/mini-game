@@ -224,10 +224,39 @@
     let out = memo.get(key);
     if (!out) {
       out = draw(c, opts).replace('<svg class="avatar-svg"', `<svg class="avatar-svg" data-key="av${key}" data-morph-skip`);
-      if (memo.size > 300) memo.clear();
+      if (memo.size > 300) { memo.clear(); nodes.clear(); }
       memo.set(key, out);
     }
-    return out;
+    if (!opts.lazy) return out;
+    // Bản "lười": chỉ thẻ <svg> rỗng mang mã nhân vật. Trình duyệt không phải phân tích lại
+    // vài KB đường vẽ mỗi lần bàn chơi vẽ lại; hydrate() gắn bản sao SVG đã dựng sẵn vào chỗ trống.
+    const open = out.slice(0, out.indexOf('>'));
+    return `${open} data-av="${key}"></svg>`;
+  }
+
+  // Bản dựng sẵn (DOM) của từng nhân vật, nhân bản thay vì phân tích chuỗi
+  const nodes = new Map();
+  function node(key) {
+    let n = nodes.get(key);
+    if (!n) {
+      const t = document.createElement('template');
+      t.innerHTML = memo.get(key) || '';
+      n = t.content.firstElementChild;
+      if (!n) return null;
+      n.setAttribute('data-av', key);
+      nodes.set(key, n);
+    }
+    return n.cloneNode(true);
+  }
+  /** Gắn hình vào các thẻ nhân vật "lười" còn trống trong root */
+  function hydrate(root) {
+    const list = root.querySelectorAll('svg[data-av]');
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      if (el.firstChild) continue;
+      const full = node(el.getAttribute('data-av'));
+      if (full) el.replaceWith(full);
+    }
   }
 
   function draw(c, opts) {
@@ -267,5 +296,5 @@
     </svg>`;
   }
 
-  window.Avatar = { OPTIONS, KEYS, normalize, random, svg, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
+  window.Avatar = { OPTIONS, KEYS, normalize, random, svg, hydrate, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
 })();

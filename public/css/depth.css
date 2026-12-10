@@ -297,3 +297,12 @@ body.lite .horse::before { display: none; }
 /* --- Cờ Tỷ Phú: dùng chung hướng đèn (bóng đổ xuống-phải) --- */
 .pawn-shadow { transform: translate(calc(-50% + 4px), calc(-50% + 3px)); }
 .pawn-head .avatar-svg { filter: drop-shadow(var(--sh-x, 3px) var(--sh-y, 4px) 3px rgba(0, 0, 0, .45)); }
+
+/* ================= Phase 6: animation chỉ chạy khi cần ================= */
+/* Chỉ báo "đang tới lượt" nhún vài nhịp rồi đứng yên (vòng sáng, đèn rọi tĩnh vẫn còn):
+   không để animation lặp vô hạn chạy suốt ván, tốn pin và CPU trên điện thoại */
+.seat.turn .seat-av { animation-iteration-count: 6; }
+.seat.turn .seat-av::after { animation-iteration-count: 8; }
+.cn-base.turn .base-av { animation-iteration-count: 6; }
+.horse.movable { animation-iteration-count: 20; }
+.target-mark { animation-iteration-count: 12; }

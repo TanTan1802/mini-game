@@ -108,6 +108,7 @@
       ${buyable ? `<p class="deed-owner">${owner ? `${ctx.avatar(owner.id, 28)} <b>${UI.esc(owner.name)}</b>${sq.mortgaged ? ' (đang cầm cố)' : ''}${sq.houses ? ' · ' + (sq.houses === 5 ? '🏨 1 khách sạn' : '🏠 ' + sq.houses + ' nhà') : ''}` : '🏷️ Chưa có chủ'}</p>` : ''}
       ${body}${actions}
       <button class="btn btn-ghost" data-close style="margin-top:10px">Đóng</button>`;
+    Avatar.hydrate(document.getElementById('tp-deed-box'));
     m.classList.remove('hidden');
   }
 

@@ -311,7 +311,7 @@
     avatar(id, size = 40, ring) {
       const p = room && room.players.find((x) => x.id === id);
       const emotion = size >= 34 && gameState ? Emo.get(id, gameState) : null;
-      return Avatar.svg(p ? p.avatar : {}, { size, ring, emotion });
+      return Avatar.svg(p ? p.avatar : {}, { size, ring, emotion, lazy: true });
     },
   };
   // Cảm xúc hết hạn → vẽ lại (gộp nhiều lần gọi trong cùng nhịp)

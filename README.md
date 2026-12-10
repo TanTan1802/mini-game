@@ -158,6 +158,20 @@ Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shot
 
 Ánh sáng, bóng đổ và lá bài 3D dùng chung các token trong `public/css/depth.css` (một nguồn sáng trên-trái, bóng đổ xuống-phải).
 
+### Vì sao giao diện nhẹ
+
+- **Vẽ lại tối thiểu:** mỗi lần trạng thái đổi, view sinh HTML rồi `UI.render` chỉ sửa phần khác bản cũ. Nhánh nào giống hệt thì bỏ qua bằng `isEqualNode` (so sánh gốc trong trình duyệt).
+- **Nhân vật "lười":** trong game, nhân vật chỉ là thẻ `<svg data-av>` rỗng; `Avatar.hydrate` gắn bản sao SVG đã dựng sẵn, nên trình duyệt không phải phân tích lại vài KB đường vẽ mỗi lần.
+- **Bàn nghiêng 3D:** vị trí trong bàn đo bằng toạ độ của chính bàn (`data-space`), không bị phép chiếu làm lệch.
+- **Animation chỉ chạy khi cần:** không có animation lặp vô hạn trên bàn; chỉ báo lượt nhún vài nhịp rồi đứng yên; canvas hạt tự ẩn khi hết hạt.
+
+### Thử trên điện thoại thật
+
+Công cụ đo chỉ giả lập điện thoại. Trước khi coi một thay đổi lớn là xong, nên thử trên ít nhất một Android tầm trung:
+1. Mở link chơi, vào **Chơi với máy**, chơi liên tục khoảng 10 phút, đủ cả 4 game.
+2. Để ý: bài/ngựa/quân cờ có giật không, máy có nóng rõ không, bấm có trúng không.
+3. Nếu máy yếu bị giật: menu ☰ → **Hiệu ứng: Nhẹ** (tắt bàn nghiêng, vân nỉ, giảm hạt hiệu ứng).
+
 ### GitHub Pages
 
 Bản GitHub Pages được build tự động bởi `.github/workflows/pages.yml` mỗi khi push lên `main`. Lần đầu cần bật: **Settings → Pages → Source: GitHub Actions**.
