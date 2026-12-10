@@ -2,6 +2,28 @@
 (function () {
   let raiseTo = 0;
   let raiseKey = '';
+  let raiseOpen = false; // ngăn "Tố" đang mở
+  let preAct = null; // { type: 'checkfold' | 'callany', hand } — chọn trước khi chưa tới lượt
+  let nextTimer = 0;
+  let latestHand = null;
+
+  const RANKS = { J: 11, Q: 12, K: 13, A: 14 };
+  const rankOf = (c) => RANKS[c.slice(0, -1)] || Number(c.slice(0, -1));
+  /** Gợi ý độ mạnh bài rất đơn giản (cho người mới), không phải lời khuyên chính xác */
+  function handTip(hole, best, nBoard) {
+    if (!hole || hole.length < 2) return null;
+    if (nBoard >= 3 && best) {
+      if (/Mậu thầu/.test(best)) return { label: `${best} · yếu`, cls: 'weak' };
+      if (/Một đôi/.test(best)) return { label: `${best} · khá`, cls: 'ok' };
+      return { label: `${best} · mạnh`, cls: 'strong' };
+    }
+    const [a, b] = hole.map(rankOf).sort((x, y) => y - x);
+    const suited = hole[0].slice(-1) === hole[1].slice(-1);
+    if (a === b) return { label: a >= 10 ? `Đôi ${hole[0].slice(0, -1)} · mạnh` : `Đôi ${hole[0].slice(0, -1)} · khá`, cls: a >= 10 ? 'strong' : 'ok' };
+    if (a >= 13 && b >= 10) return { label: 'Bài cao · mạnh', cls: 'strong' };
+    if (a >= 12 && b >= 9 || (suited && a === 14) || (suited && a - b === 1 && b >= 7)) return { label: 'Bài khá', cls: 'ok' };
+    return { label: 'Bài yếu', cls: 'weak' };
+  }
   let prev = null;
   const STREET = { preflop: 'Trước Flop', flop: 'Flop', turn: 'Turn', river: 'River' };
 
@@ -97,7 +119,7 @@
     }
     if (me) {
       const key = `${s.handNo}-${s.street}-${o ? o.currentBet : ''}`;
-      if (o && key !== raiseKey) { raiseKey = key; raiseTo = o.minRaiseTo; }
+      if (o && key !== raiseKey) { raiseKey = key; raiseTo = o.minRaiseTo; raiseOpen = false; }
       if (o) raiseTo = Math.min(Math.max(raiseTo, o.minRaiseTo), o.maxRaiseTo);
       const potBtn = (label, amount) => (o && o.canRaise ? `<button class="btn btn-ghost btn-small" data-set="${Math.min(Math.max(amount, o.minRaiseTo), o.maxRaiseTo)}">${label}</button>` : '');
       const hole = me.hole && me.hole.length
@@ -107,25 +129,51 @@
         <span class="mini-tag gold" data-bump="${me.chips}">💰 ${UI.money(me.chips)}</span></div>
         `;
       let acts = '';
+      const inHand = s.phase === 'betting' && me.hole && me.hole.length && !me.folded && !me.allIn;
+      const tip = inHand ? handTip(me.hole, s.myBest, s.community.length) : null;
+      const tipHTML = tip ? `<span class="pk-tip ${tip.cls}" title="Gợi ý đơn giản, chỉ để tham khảo">${tip.label}</span>` : '';
       if (o) {
-        acts = `<div class="action-bar">
+        // Dòng hướng dẫn: cần làm gì, tốn bao nhiêu
+        const guide = o.canCheck ? 'Chưa ai cược thêm — bạn được <b>Xem</b> miễn phí' : `Cần bỏ thêm <b>${UI.money(o.toCall)}</b> để chơi tiếp`;
+        const allinAmt = me.chips + me.bet;
+        const quick = [];
+        if (o.canRaise && o.maxRaiseTo > o.minRaiseTo) {
+          const clamp = (v) => Math.min(Math.max(v, o.minRaiseTo), o.maxRaiseTo);
+          const seen = new Set();
+          [['Tối thiểu', o.minRaiseTo], ['½ pot', o.currentBet + Math.floor(o.pot / 2)], ['Pot', o.currentBet + o.pot]].forEach(([l, v]) => {
+            const x = clamp(v);
+            if (x < o.maxRaiseTo && !seen.has(x)) { seen.add(x); quick.push(`<button class="btn btn-quick" data-raise="${x}">${l}<b>${UI.money(x)}</b></button>`); }
+          });
+        }
+        if (o.canRaise) quick.push(`<button class="btn btn-quick allin" data-raise="${allinAmt}">ALL-IN<b>${UI.money(allinAmt)}</b></button>`);
+        acts = `<div class="pk-guide"><span class="step">Tới lượt bạn</span> ${guide} ${tipHTML}</div>
+        <div class="action-bar pk-main">
           <button class="btn btn-danger" data-act="fold">Úp</button>
-          ${o.canCheck ? '<button class="btn btn-secondary" data-act="check">Xem</button>' : `<button class="btn btn-secondary" data-act="call">Theo ${UI.money(o.toCall)}</button>`}
-          <button class="btn btn-ghost" data-act="allin">All-in</button>
+          ${o.canCheck ? '<button class="btn btn-secondary" data-act="check">Xem</button>' : `<button class="btn btn-secondary" data-act="call">${o.toCall >= me.chips ? 'All-in' : 'Theo'} ${UI.money(o.toCall)}</button>`}
+          ${quick.length ? `<button class="btn btn-primary ${raiseOpen ? 'on' : ''}" data-toggle-raise>${o.currentBet ? 'Tố' : 'Cược'} ${raiseOpen ? '▾' : '▸'}</button>` : ''}
         </div>
-        ${o.canRaise && o.maxRaiseTo > o.minRaiseTo ? `
-        <div class="pk-raise">
-          <div class="row presets">${potBtn('Tối thiểu', o.minRaiseTo)}${potBtn('½ pot', o.currentBet + Math.floor(o.pot / 2))}${potBtn('Pot', o.currentBet + o.pot)}${potBtn('x3', o.currentBet * 3)}</div>
-          <div class="row">
+        ${quick.length && raiseOpen ? `
+        <div class="pk-raise" data-key="raise-${s.handNo}-${s.street}">
+          <div class="pk-quick">${quick.join('')}</div>
+          ${o.canRaise && o.maxRaiseTo > o.minRaiseTo ? `<details class="pk-custom"><summary>Tuỳ chỉnh số tiền</summary><div class="row">
             <input type="range" id="pk-range" min="${o.minRaiseTo}" max="${o.maxRaiseTo}" step="${s.blinds[0]}" value="${raiseTo}">
             <input type="number" id="pk-num" min="${o.minRaiseTo}" max="${o.maxRaiseTo}" value="${raiseTo}">
-            <button class="btn btn-primary" data-act="raise">${o.currentBet ? 'Tố' : 'Cược'} <span id="pk-raise-lbl">${UI.money(raiseTo)}</span></button>
-          </div>
+            <button class="btn btn-primary" data-act="raise">Tố <span id="pk-raise-lbl">${UI.money(raiseTo)}</span></button>
+          </div></details>` : ''}
         </div>` : ''}`;
       } else if (s.phase !== 'betting') {
+        const auto = ctx.isHost() && !ctx.spectator && me.chips > 0;
         acts = `<div class="action-bar">
           ${me.chips === 0 ? '<button class="btn btn-secondary" data-act="rebuy">💵 Mua thêm chip</button>' : ''}
-          ${ctx.spectator ? '' : '<button class="btn btn-primary" data-act="next">🃏 Chia ván mới</button>'}
+          ${ctx.spectator ? '' : `<button class="btn btn-primary ${auto ? 'autonext' : ''}" data-act="next" data-key="next-${s.handNo}">🃏 Chia ván mới${auto ? ' <small>(tự chia sau 6 giây)</small>' : ''}</button>`}
+        </div>`;
+      } else if (inHand) {
+        // Chưa tới lượt: chọn trước, tới lượt sẽ tự làm → khỏi phải ngồi chờ để bấm
+        const pre = preAct && preAct.hand === s.handNo ? preAct.type : null;
+        acts = `<div class="pk-guide"><span class="step">Chờ</span> ${UI.esc(turnP ? turnP.name : '')} đang suy nghĩ… ${tipHTML}</div>
+        <div class="pk-pre"><span class="muted">Chọn trước:</span>
+          <button class="btn btn-ghost btn-small ${pre === 'checkfold' ? 'on' : ''}" data-pre="checkfold">${pre === 'checkfold' ? '☑' : '☐'} Xem / Úp</button>
+          <button class="btn btn-ghost btn-small ${pre === 'callany' ? 'on' : ''}" data-pre="callany">${pre === 'callany' ? '☑' : '☐'} Theo mọi mức</button>
         </div>`;
       } else {
         acts = `<p class="wait-note">⏳ Chờ ${UI.esc(turnP ? turnP.name : '')}…</p>`;
@@ -249,11 +297,37 @@
     };
     if (range) range.oninput = () => setRaise(range.value);
     if (num) num.oninput = () => setRaise(num.value);
-    root.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => setRaise(b.dataset.set)));
+    root.querySelectorAll('[data-raise]').forEach((b) => (b.onclick = () => {
+      const amt = Number(b.dataset.raise);
+      raiseOpen = false;
+      ctx.act(b.classList.contains('allin') ? { type: 'allin' } : { type: 'raise', amount: amt });
+    }));
+    const tg = root.querySelector('[data-toggle-raise]');
+    if (tg) tg.onclick = () => { raiseOpen = !raiseOpen; render(root, s, ctx); };
+    root.querySelectorAll('[data-pre]').forEach((b) => (b.onclick = () => {
+      const t = b.dataset.pre;
+      preAct = preAct && preAct.type === t && preAct.hand === s.handNo ? null : { type: t, hand: s.handNo };
+      render(root, s, ctx);
+    }));
+    // Tới lượt mà đã chọn trước → tự làm
+    const o2 = s.options;
+    if (o2 && preAct && preAct.hand === s.handNo) {
+      const t = preAct.type;
+      preAct = null;
+      setTimeout(() => ctx.act(o2.canCheck ? { type: 'check' } : { type: t === 'callany' ? 'call' : 'fold' }), 350);
+    }
+    if (preAct && preAct.hand !== s.handNo) preAct = null;
+    // Hết ván: chủ phòng tự chia ván mới sau 6 giây
+    clearTimeout(nextTimer);
+    if (root.querySelector('.autonext')) {
+      const hand = s.handNo;
+      nextTimer = setTimeout(() => { if (latestHand === hand) ctx.act({ type: 'next' }); }, 6000);
+    }
+    latestHand = s.handNo;
     root.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => {
       const t = b.dataset.act;
-      if (t === 'raise') return ctx.act({ type: 'raise', amount: raiseTo });
-      if (t === 'allin' && !confirm('Chắc chắn ALL-IN toàn bộ chip?')) return;
+      if (t === 'raise') { raiseOpen = false; return ctx.act({ type: 'raise', amount: raiseTo }); }
+      if (t === 'next') clearTimeout(nextTimer);
       ctx.act({ type: t });
     }));
   }

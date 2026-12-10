@@ -159,6 +159,10 @@
     }).join('');
   }
 
+  let holdTurn = null; // lượt người chơi bấm "Chờ đã"
+  let autoEnd = null; // khoá lượt đang chờ tự kết thúc
+  let autoTimer = 0;
+
   function render(root, s, ctx) {
     lastCtx = ctx;
     const me = s.players.find((p) => p.id === ctx.me);
@@ -217,18 +221,34 @@
     } else if (myTurn) {
       const sq = s.board[me.pos];
       if (s.phase === 'roll') {
-        msg = me.inJail ? `🔒 Bạn đang ở tù (${me.jailTurns}/3 lượt). Đổ ra đôi để ra tù, hoặc nộp phạt.` : 'Tới lượt bạn! Đổ xúc xắc nào 🎲';
+        msg = me.inJail ? `<span class="step">Ở tù</span> 🔒 Lượt ${me.jailTurns}/3 trong tù. Đổ ra <b>đôi</b> để ra, hoặc nộp phạt.` : '<span class="step">Bước 1/3</span> Tới lượt bạn — <b>đổ xúc xắc</b> 🎲';
         acts = `${me.inJail ? `<button class="tile gold" data-act="pay_jail" ${me.money >= s.jailFine ? '' : 'disabled'}><span class="ti">💵</span>NỘP ${s.jailFine}</button>` : ''}
           ${me.inJail && me.jailCards ? '<button class="tile teal" data-act="use_card"><span class="ti">🎫</span>DÙNG THẺ</button>' : ''}
           <button class="tile primary pulse" data-act="roll"><span class="ti">🎲</span>ĐỔ XÚC XẮC</button>`;
       } else if (s.phase === 'buy') {
-        msg = `<div class="buy-deed" style="--g:${sq.groupColor || '#4b5563'}"><span class="bd-head">${iconFor(sq) || '🏙️'} ${UI.esc(sq.name)}</span><span>Giá <b>${UI.money(sq.price)}</b> · Bạn có ${UI.money(me.money)}</span></div>`;
+        const rentTxt = sq.type === 'property' && sq.rents ? `Người khác dừng ở đây trả bạn <b>${UI.money(sq.rents[0])}</b> (đủ nhóm: ${UI.money(sq.rents[0] * 2)})`
+          : sq.type === 'station' ? 'Thu thuê từ người dừng ở đây (càng nhiều bến xe càng cao)' : 'Thu thuê theo số xúc xắc của người dừng ở đây';
+        msg = `<span class="step">Bước 2/3</span> Mua đất này?<div class="buy-deed" style="--g:${sq.groupColor || '#4b5563'}"><span class="bd-head">${iconFor(sq) || '🏙️'} ${UI.esc(sq.name)} · <b>${UI.money(sq.price)}</b></span>
+          <span class="bd-rent">${rentTxt}</span>
+          <span>${me.money >= sq.price ? `Mua xong còn <b>${UI.money(me.money - sq.price)}</b>` : `<b class="neg">Không đủ tiền</b> (có ${UI.money(me.money)})`}</span></div>`;
         acts = `<button class="tile ghost" data-act="skip_buy"><span class="ti">✋</span>BỎ QUA</button>
           <button class="tile ghost small" data-info="${me.pos}"><span class="ti">ℹ️</span>XEM</button>
           <button class="tile primary pulse" data-act="buy" ${me.money >= sq.price ? '' : 'disabled'}><span class="ti">🏠</span>MUA ĐẤT</button>`;
       } else if (s.phase === 'end') {
-        msg = 'Chạm vào đất của bạn trên bàn để xây nhà 🔨, rồi kết thúc lượt.';
-        acts = '<button class="tile primary" data-act="end_turn"><span class="ti">✅</span>KẾT THÚC LƯỢT</button>';
+        const can = (s.buildable || []).slice(0, 4);
+        if (can.length) {
+          msg = '<span class="step">Bước 3/3</span> Bạn <b>xây được nhà</b> 🔨 — chạm để xây, xong thì kết thúc lượt.';
+          acts = can.map((i) => { const q = s.board[i]; return `<button class="tile build" data-build="${i}" style="--g:${q.groupColor}" title="Xây ở ${UI.esc(q.name)}"><span class="ti">${q.houses === 4 ? '🏨' : '🏠'}</span>${UI.esc(q.name)}<small>-${UI.money(q.houseCost)}</small></button>`; }).join('')
+            + '<button class="tile primary" data-act="end_turn"><span class="ti">✅</span>KẾT THÚC LƯỢT</button>';
+        } else if (holdTurn === s.turnNo) {
+          msg = '<span class="step">Bước 3/3</span> Không còn gì để làm. Bấm kết thúc khi bạn xong.';
+          acts = '<button class="tile primary" data-act="end_turn"><span class="ti">✅</span>KẾT THÚC LƯỢT</button>';
+        } else {
+          // Không còn gì để làm → tự kết thúc lượt sau chút xíu (có thể bấm "Chờ đã")
+          msg = '<span class="step">Bước 3/3</span> Không còn gì để làm — <b>tự kết thúc lượt…</b>';
+          acts = '<button class="tile ghost" data-hold="1"><span class="ti">✋</span>CHỜ ĐÃ</button><button class="tile primary autoend" data-act="end_turn"><span class="ti">✅</span>KẾT THÚC NGAY</button>';
+          autoEnd = s.turnNo + ':' + s.rollId;
+        }
       }
     } else if (cur) {
       msg = `Đang chờ <b>${UI.esc(cur.name)}</b>${s.phase === 'buy' ? ' quyết định mua đất' : s.phase === 'end' ? ' kết thúc lượt' : ' đổ xúc xắc'}…`;
@@ -384,6 +404,14 @@
 
     root.querySelectorAll('[data-pos]').forEach((el) => (el.onclick = () => { openPos = Number(el.dataset.pos); renderDeed(s, ctx); }));
     root.querySelectorAll('[data-info]').forEach((el) => (el.onclick = () => { openPos = Number(el.dataset.info); renderDeed(s, ctx); }));
+    root.querySelectorAll('[data-build]').forEach((b) => (b.onclick = () => { b.disabled = true; ctx.act({ type: 'build', pos: Number(b.dataset.build) }); }));
+    const hold = root.querySelector('[data-hold]');
+    if (hold) hold.onclick = () => { holdTurn = s.turnNo; clearTimeout(autoTimer); render(root, s, ctx); };
+    clearTimeout(autoTimer);
+    if (autoEnd && autoEnd === s.turnNo + ':' + s.rollId && s.phase === 'end' && myTurn) {
+      const key = autoEnd;
+      autoTimer = setTimeout(() => { if (autoEnd === key) { autoEnd = null; ctx.act({ type: 'end_turn' }); } }, 1600);
+    }
     root.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => {
       const t = b.dataset.act;
       if (t === 'bankrupt' && !confirm('Tuyên bố phá sản? Bạn sẽ bị loại khỏi ván.')) return;

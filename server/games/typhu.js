@@ -378,19 +378,28 @@ class TyPhu {
     this.addLog(`— Lượt của ${p.name}${p.inJail ? ' (đang ở tù)' : ''} —`);
   }
 
-  build(p, pos, myTurn) {
-    if (!myTurn) throw new Error('Chỉ được xây nhà trong lượt của bạn.');
+  /** Lý do không xây được ở ô pos (null = xây được) */
+  buildBlock(p, pos) {
     const sq = BOARD[pos];
     const o = this.owned[pos];
-    if (!sq || sq.type !== 'property' || !o || o.owner !== p.id) throw new Error('Đây không phải đất của bạn.');
-    if (!this.ownsGroup(p.id, pos)) throw new Error(`Cần sở hữu đủ nhóm ${GROUPS[sq.group].name} mới được xây.`);
+    if (!sq || sq.type !== 'property' || !o || o.owner !== p.id) return 'Đây không phải đất của bạn.';
+    if (!this.ownsGroup(p.id, pos)) return `Cần sở hữu đủ nhóm ${GROUPS[sq.group].name} mới được xây.`;
     const group = this.groupOf(pos);
-    if (group.some((i) => this.owned[i].mortgaged)) throw new Error('Có đất trong nhóm đang cầm cố.');
-    if (o.houses >= 5) throw new Error('Đã có khách sạn, không thể xây thêm.');
+    if (group.some((i) => this.owned[i].mortgaged)) return 'Có đất trong nhóm đang cầm cố.';
+    if (o.houses >= 5) return 'Đã có khách sạn, không thể xây thêm.';
     const min = Math.min(...group.map((i) => this.owned[i].houses));
-    if (o.houses > min) throw new Error('Phải xây đều: hãy xây ở ô có ít nhà hơn trong nhóm trước.');
+    if (o.houses > min) return 'Phải xây đều: hãy xây ở ô có ít nhà hơn trong nhóm trước.';
+    if (p.money < GROUPS[sq.group].house) return `Cần ${GROUPS[sq.group].house} để xây.`;
+    return null;
+  }
+
+  build(p, pos, myTurn) {
+    if (!myTurn) throw new Error('Chỉ được xây nhà trong lượt của bạn.');
+    const why = this.buildBlock(p, pos);
+    if (why) throw new Error(why);
+    const sq = BOARD[pos];
+    const o = this.owned[pos];
     const cost = GROUPS[sq.group].house;
-    if (p.money < cost) throw new Error(`Cần ${cost} để xây.`);
     this.pay(p, cost);
     o.houses++;
     this.addLog(`🔨 ${p.name} xây ${o.houses === 5 ? 'KHÁCH SẠN' : 'nhà thứ ' + o.houses} ở ${sq.name} (-${cost}).`);
@@ -488,6 +497,12 @@ class TyPhu {
       })),
       phase: this.phase,
       turnNo: this.turnNo,
+      // Ô người xem có thể xây ngay (chỉ trong lượt của mình) — để hiện nút xây 1 chạm
+      buildable: (() => {
+        const me = this.players.find((p) => p.id === playerId);
+        if (!me || me !== cur || me.bankrupt || this.phase === 'ended') return [];
+        return BOARD.map((_, i) => i).filter((i) => this.owned[i] && !this.buildBlock(me, i));
+      })(),
       turn: cur ? cur.id : null,
       dice: this.dice,
       rollId: this.rollId,

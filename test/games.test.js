@@ -240,6 +240,20 @@ test('Tỷ phú: xây nhà phải đủ nhóm và xây đều', () => {
   assert.equal(g.rentFor(1, 0), Math.ceil(60 * 0.06) * 5);
 });
 
+test('Tỷ phú: state.buildable chỉ liệt kê ô xây được ngay, chỉ cho người đang tới lượt', () => {
+  const g = new TyPhu(mkPlayers(2));
+  const p = g.players[0];
+  assert.deepEqual(g.getState(p.id).buildable, []);
+  g.owned[1] = { owner: p.id, houses: 0, mortgaged: false };
+  g.owned[3] = { owner: p.id, houses: 0, mortgaged: false };
+  assert.deepEqual(g.getState(p.id).buildable, [1, 3]);
+  assert.deepEqual(g.getState('p1').buildable, [], 'người không tới lượt không thấy');
+  g.action(p.id, { type: 'build', pos: 1 });
+  assert.deepEqual(g.getState(p.id).buildable, [3], 'xây đều: chỉ còn ô ít nhà hơn');
+  p.money = 0;
+  assert.deepEqual(g.getState(p.id).buildable, [], 'hết tiền thì không xây được');
+});
+
 // ---------------- Tiến Lên: tính điểm ----------------
 function tlSetup(hands, turn = 0) {
   const g = new TienLen(mkPlayers(hands.length), { rng: seeded(99) });

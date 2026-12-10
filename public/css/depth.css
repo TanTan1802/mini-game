@@ -307,3 +307,46 @@ body.lite .horse::before { display: none; }
 .cn-base.turn .base-av { animation-iteration-count: 6; }
 .horse.movable { animation-iteration-count: 20; }
 .target-mark { animation-iteration-count: 12; }
+
+/* ================= Dễ chơi hơn: chỉ dẫn bước + thao tác 1 chạm ================= */
+.step {
+  display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
+  background: #2a1d00; color: var(--gold-hi); font-size: 11px; font-weight: 900; letter-spacing: .3px; white-space: nowrap;
+}
+.bd-rent { font-size: 12.5px; color: #3b3324; }
+.neg { color: #b3261e; }
+/* Tỷ Phú: nút xây nhà 1 chạm, viền màu theo nhóm đất */
+.tile.build { background: linear-gradient(180deg, #2a3140, #151a23); border-top: 4px solid var(--g, #888); box-shadow: 0 5px 0 #05070a; min-width: 88px; }
+.tile.build small { display: block; font-size: 10px; color: var(--gold-hi); font-weight: 800; }
+/* thanh đếm ngược trên nút "kết thúc ngay" khi đang tự kết thúc lượt */
+.tile.autoend { position: relative; overflow: hidden; }
+.tile.autoend::before {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #2a1d00; opacity: .55;
+  transform-origin: left; animation: countdown 1.6s linear forwards;
+}
+@keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Poker: hướng dẫn + nút tố nhanh + chọn trước */
+.pk-guide { font-size: 13.5px; line-height: 1.45; text-align: center; color: var(--ivory, #f3ead6); }
+.pk-tip { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.pk-tip.strong { background: rgba(46, 204, 113, .18); color: #7dff9e; box-shadow: inset 0 0 0 1px rgba(46, 204, 113, .45); }
+.pk-tip.ok { background: rgba(246, 226, 122, .14); color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(246, 226, 122, .4); }
+.pk-tip.weak { background: rgba(255, 138, 128, .12); color: #ff9d94; box-shadow: inset 0 0 0 1px rgba(255, 138, 128, .35); }
+.pk-main .btn { min-height: 48px; font-size: 15px; }
+.pk-main .btn-primary.on { filter: brightness(1.1); box-shadow: 0 0 0 2px var(--gold-hi); }
+.pk-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+.btn-quick {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; min-height: 52px; font-size: 12px;
+  background: linear-gradient(180deg, #2a3140, #151a23); color: var(--ivory, #f3ead6); border: 1px solid rgba(246, 226, 122, .35); border-radius: 12px;
+}
+.btn-quick b { font-size: 15px; color: var(--gold-hi); }
+.btn-quick.allin { background: linear-gradient(180deg, #c42a42, #7a1424); border-color: transparent; }
+.btn-quick.allin b { color: #fff; }
+.pk-custom summary { cursor: pointer; font-size: 12.5px; color: var(--muted); text-align: center; padding: 4px; }
+.pk-pre { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 12.5px; }
+.pk-pre .btn.on { border-color: var(--gold); color: var(--gold-hi); background: rgba(246, 226, 122, .1); }
+.btn.autonext { position: relative; overflow: hidden; }
+.btn.autonext small { font-weight: 600; opacity: .75; }
+.btn.autonext::before {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #2a1d00; opacity: .5;
+  transform-origin: left; animation: countdown 6s linear forwards;
+}
