@@ -435,6 +435,47 @@ class RoomManager {
     }, this.botDelay(room, move));
   }
 
+  /**
+   * Ảnh chụp một phòng (kể cả ván đang chơi) thành chuỗi JSON để lưu lại.
+   * Chế độ P2P dùng để chủ phòng lỡ tải lại trang vẫn khôi phục được ván.
+   */
+  snapshot(code) {
+    const room = this.rooms.get(code);
+    if (!room) return null;
+    const { botTimer, ...plain } = room; // hẹn giờ của máy không lưu được, sẽ hẹn lại
+    return JSON.stringify({ v: 1, room: plain }, (k, v) => {
+      if (v instanceof Set) return { __set: [...v] };
+      if (v instanceof Map) return { __map: [...v] };
+      if (typeof v === 'function') return undefined;
+      return v;
+    });
+  }
+
+  /** Dựng lại phòng từ snapshot(); trả về phòng hoặc null nếu dữ liệu hỏng. */
+  restore(json, codeOverride) {
+    let data;
+    try {
+      data = JSON.parse(json, (k, v) => {
+        if (v && typeof v === 'object' && v.__set) return new Set(v.__set);
+        if (v && typeof v === 'object' && v.__map) return new Map(v.__map);
+        return v;
+      });
+    } catch (e) { return null; }
+    const room = data && data.v === 1 && data.room;
+    if (!room || !room.code || !GAMES[room.gameId] || !Array.isArray(room.players)) return null;
+    if (room.game) {
+      // Gắn lại lớp luật chơi (phương thức) cho dữ liệu ván
+      room.game = Object.assign(Object.create(GAMES[room.gameId].prototype), room.game);
+      room.game.rng = Math.random;
+    }
+    if (codeOverride) room.code = codeOverride;
+    room.botTimer = null;
+    room.players.forEach((p) => { if (!p.bot) p.connected = false; });
+    this.rooms.set(room.code, room);
+    room.players.forEach((p) => this.playerRoom.set(p.id, room.code));
+    return room;
+  }
+
   broadcast(room) {
     const G = GAMES[room.gameId];
     const base = {

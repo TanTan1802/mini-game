@@ -396,3 +396,25 @@ test('Cá ngựa: 40 ván máy chơi liên tiếp, tổng điểm luôn bằng 0
     }
   }
 });
+
+test('Phòng: snapshot/restore giữ nguyên ván đang chơi của cả 4 game', () => {
+  const { RoomManager, GAMES } = require('../server/rooms');
+  const stubIO = () => ({ on() {}, to: () => ({ emit() {} }), sockets: { sockets: new Map() } });
+  for (const gameId of Object.keys(GAMES)) {
+    const ids = ['a', 'b', 'c'];
+    const m1 = new RoomManager(stubIO());
+    const game = new GAMES[gameId](ids.map((id) => ({ id, name: id.toUpperCase() })));
+    const room = { code: 'TEST', hostId: 'a', gameId, players: ids.map((id) => ({ id, name: id, connected: true, left: false, avatar: {}, bot: id === 'c' ? 'easy' : null })), game, gamePlayers: ids, chat: [], botTimer: setTimeout(() => {}, 0) };
+    m1.rooms.set('TEST', room);
+    const step = (g) => { for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); return true; } catch (e) { /* lượt người khác */ } } } return false; };
+    for (let i = 0; i < 25; i++) step(game);
+    const snap = m1.snapshot('TEST');
+    const m2 = new RoomManager(stubIO());
+    const r2 = m2.restore(snap);
+    assert.ok(r2, gameId + ': khôi phục được');
+    assert.strictEqual(m2.playerRoom.get('b'), 'TEST');
+    for (const id of ids) assert.deepStrictEqual(r2.game.getState(id), game.getState(id), gameId + ': trạng thái giống hệt');
+    for (let i = 0; i < 25; i++) step(r2.game); // chơi tiếp được, không lỗi
+    assert.strictEqual(m2.restore('{hỏng'), null);
+  }
+});

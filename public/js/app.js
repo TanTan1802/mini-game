@@ -61,7 +61,44 @@
       if (!res || !res.room) { room = null; gameState = null; showScreen(); }
     });
   });
-  socket.on('disconnect', () => { if (!P2P || room) $('conn-status').classList.remove('hidden'); });
+  function connStatus(text, canLeave) {
+    $('conn-text').textContent = text;
+    $('conn-leave').classList.toggle('hidden', !canLeave);
+    $('conn-status').classList.remove('hidden');
+  }
+  socket.on('disconnect', () => { if (!P2P || room) connStatus('Mất kết nối — đang thử kết nối lại…', false); });
+  // Khách: chủ phòng tạm vắng (tải lại trang, tắt màn hình, rớt mạng) — ván vẫn được giữ, chờ quay lại
+  socket.on('host-wait', ({ left }) => {
+    if (!room) return;
+    const sec = Math.ceil(left / 1000);
+    connStatus(`⏳ Chủ phòng tạm mất kết nối — ván vẫn được giữ, đang chờ quay lại (còn ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')})`, true);
+  });
+  $('conn-leave').onclick = async () => {
+    await Net.leave();
+    room = null; gameState = null;
+    $('conn-status').classList.add('hidden');
+    closeModals();
+    showScreen();
+  };
+  // Giữ màn hình luôn sáng khi đang ở trong phòng (điện thoại tắt màn hình làm rớt kết nối)
+  let wakeLock = null;
+  let wakePending = false;
+  let wantAwake = false;
+  async function setAwake(on) {
+    wantAwake = on;
+    if (!('wakeLock' in navigator) || wakePending) return;
+    try {
+      if (on && !wakeLock && document.visibilityState === 'visible') {
+        wakePending = true;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+        if (!wantAwake) { wakeLock.release(); wakeLock = null; }
+      } else if (!on && wakeLock) {
+        const w = wakeLock; wakeLock = null; await w.release();
+      }
+    } catch (e) { /* trình duyệt không cho: bỏ qua */ } finally { wakePending = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantAwake) setAwake(true); });
   socket.on('host-gone', () => {
     $('conn-status').classList.add('hidden');
     if (room) UI.toast('Chủ phòng đã đóng phòng hoặc mất kết nối.', 'error');
@@ -110,6 +147,7 @@
   function showScreen() {
     const screen = !room ? 'home' : room.playing && gameState ? 'game' : 'room';
     for (const s of ['home', 'room', 'game']) $('screen-' + s).classList.toggle('hidden', s !== screen);
+    setAwake(!!room);
     document.body.dataset.screen = screen;
     if (screen === 'home') renderHome();
     if (screen === 'room') renderRoom();
@@ -222,8 +260,21 @@
     window.__lanUrl = pageBase();
     $('lan-info').innerHTML = '🌐 <b>Chơi online</b> — mở bàn rồi gửi link / mã phòng cho bạn bè. Giữ tab này mở trong lúc chơi nếu bạn là chủ phòng.';
     // Tải lại trang khi đang là khách: tự vào lại phòng cũ
+    const hs = Net.savedHost();
     const saved = Net.savedRoom();
-    if (saved) Net.join(saved).catch(() => {});
+    if (hs) {
+      // Chủ phòng lỡ tải lại / đóng trang: mở lại đúng ván, giữ mã phòng để mọi người tự vào lại
+      connStatus(hs.offline ? 'Đang mở lại ván đang chơi…' : `Đang mở lại phòng ${hs.code}… (có thể mất tới 45 giây)`, false);
+      Net.host({ restore: hs }).then(() => {
+        $('conn-status').classList.add('hidden');
+        const info = Net.hostInfo();
+        if (info && info.codeChanged) UI.toast(`Mã cũ chưa dùng lại được — phòng mới: ${info.code}. Gửi mã mới cho mọi người nhé (vào lại vẫn giữ chỗ).`, 'error');
+        else UI.toast('Đã mở lại ván đang chơi ✓');
+      }).catch((e) => {
+        $('conn-status').classList.add('hidden');
+        UI.toast('Không mở lại được phòng cũ: ' + (e.message || 'lỗi mạng'), 'error');
+      });
+    } else if (saved) Net.join(saved).catch(() => {});
   } else fetch('api/info').then((r) => r.json()).then((info) => {
     // Chỉ khi mở bằng localhost mới cần chỉ địa chỉ Wi-Fi nội bộ; còn lại (mở qua IP LAN
     // hoặc chạy online) thì chính địa chỉ đang mở là link để mời bạn bè.

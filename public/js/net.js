@@ -93,6 +93,27 @@
     });
   }
   const randomCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Ván của chủ phòng được lưu bền (localStorage) để tải lại trang vẫn chơi tiếp được
+  const HOST_KEY = 'vct-host-snap';
+  const HOST_TTL = 3 * 60 * 60 * 1000;
+  const durable = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* đầy bộ nhớ: bỏ qua */ } },
+  };
+  function savedHost() {
+    try {
+      const d = JSON.parse(durable.get(HOST_KEY) || 'null');
+      if (d && d.snap && d.code && Date.now() - d.t < HOST_TTL) return d;
+    } catch (e) { /* hỏng: bỏ */ }
+    durable.set(HOST_KEY, null);
+    return null;
+  }
+  function saveHost() {
+    if (!hostState) return;
+    const snap = hostState.manager.snapshot(hostState.code);
+    if (snap) durable.set(HOST_KEY, JSON.stringify({ t: Date.now(), code: hostState.code, offline: hostState.offline, snap }));
+  }
   const store = {
     get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* bỏ qua */ } },
@@ -105,14 +126,29 @@
   let reconnectTimer = null;
   let leaving = false;
 
-  /** Mở bàn. opts.offline: chơi một mình với máy — không cần mạng, không mời được người khác. */
+  /**
+   * Mở bàn. opts.offline: chơi một mình với máy — không cần mạng, không mời được người khác.
+   * opts.restore: dữ liệu savedHost() — dựng lại ván cũ, giữ mã phòng cũ để khách tự nối lại.
+   */
   async function host(opts = {}) {
     if (mode === 'server') return;
-    if (hostState && !!hostState.offline === !!opts.offline) return;
+    const restoring = opts.restore || null;
+    if (restoring) opts = { ...opts, offline: !!restoring.offline };
+    if (!restoring && hostState && !!hostState.offline === !!opts.offline) return;
     await leave();
     if (!window.Engine || (!opts.offline && !window.Peer)) throw new Error('Thiếu thư viện kết nối.');
-    let code = randomCode();
+    let code = restoring ? restoring.code : randomCode();
     if (!opts.offline) {
+      if (restoring) {
+        // Máy chủ trung gian còn giữ mã cũ thêm một lúc sau khi trang đóng → thử lại đến khi nhả ra
+        const until = Date.now() + 45000;
+        while (!peer && Date.now() < until) {
+          try { peer = await openPeer(PEER_PREFIX + code); } catch (e) {
+            if (e.type !== 'unavailable-id') throw e;
+            await sleep(3000);
+          }
+        }
+      }
       for (let k = 0; k < 6 && !peer; k++) {
         code = randomCode();
         try { peer = await openPeer(PEER_PREFIX + code); } catch (e) { if (e.type !== 'unavailable-id') throw e; }
@@ -121,7 +157,15 @@
     }
     const io = new FakeIO();
     const manager = new window.Engine.RoomManager(io, { codeGen: () => code });
-    hostState = { code, io, manager, conns: new Set(), offline: !!opts.offline };
+    if (restoring && !manager.restore(restoring.snap, code)) durable.set(HOST_KEY, null);
+    // Lưu ván sau mỗi lần cập nhật (gộp các lần sát nhau)
+    const broadcast = manager.broadcast.bind(manager);
+    let saveT = 0;
+    manager.broadcast = (room) => {
+      broadcast(room);
+      if (!saveT) saveT = setTimeout(() => { saveT = 0; saveHost(); }, 250);
+    };
+    hostState = { code, io, manager, conns: new Set(), offline: !!opts.offline, restored: !!restoring, codeChanged: !!restoring && restoring.code !== code };
     // Chủ phòng tự kết nối vào "server" của mình qua bộ nhớ (giữ thứ tự bằng microtask)
     const local = io.connect((msg) => queueMicrotask(() => client.deliver(msg)));
     client.attach({ send: (msg) => queueMicrotask(() => local.receive(msg)) });
@@ -167,6 +211,7 @@
       });
     });
     conn.on('data', (m) => {
+      if (m && m.t === 'ev' && m.ev === 'host-away') { client.fire('host-wait', { left: WAIT_MS }); return; }
       if (m && m.t === 'ev' && m.ev === 'host-closed') {
         // Chủ phòng chủ động đóng phòng
         joinedCode = null;
@@ -180,15 +225,19 @@
     conn.on('close', () => {
       if (leaving || joinedCode !== code) return;
       client.detach();
-      scheduleReconnect(code, 0);
+      scheduleReconnect(code, Date.now());
     });
     client.attach({ send: (m) => { if (conn.open) conn.send(m); } });
   }
 
-  // Khách mất kết nối: thử nối lại vài lần (chủ phòng có thể chỉ rớt mạng chốc lát)
-  function scheduleReconnect(code, attempt) {
+  // Khách mất kết nối: chờ chủ phòng quay lại tối đa 3 phút (chủ phòng có thể tải lại trang,
+  // tắt màn hình hay rớt mạng chốc lát — ván được chủ phòng lưu lại nên vẫn chơi tiếp được)
+  const WAIT_MS = 3 * 60 * 1000;
+  function scheduleReconnect(code, startedAt) {
     clearTimeout(reconnectTimer);
-    if (attempt >= 8) {
+    const left = WAIT_MS - (Date.now() - startedAt);
+    client.fire('host-wait', { left: Math.max(0, left) });
+    if (left <= 0) {
       joinedCode = null;
       store.set('vct-p2p-room', null);
       client.fire('host-gone');
@@ -199,8 +248,8 @@
       try {
         if (peer) { peer.destroy(); peer = null; }
         await connectTo(code);
-      } catch (e) { scheduleReconnect(code, attempt + 1); }
-    }, 2500);
+      } catch (e) { scheduleReconnect(code, startedAt); }
+    }, 3000);
   }
 
   async function leave() {
@@ -210,7 +259,7 @@
     joinedCode = null;
     store.set('vct-p2p-room', null);
     const wasHosting = !!hostState;
-    if (hostState) closeHosting();
+    if (hostState) { closeHosting(); durable.set(HOST_KEY, null); } // chủ động rời: không khôi phục nữa
     if (peer) {
       // Chủ phòng: chờ lời báo "đóng phòng" kịp gửi tới khách rồi mới huỷ kết nối
       const p = peer;
@@ -227,8 +276,18 @@
     hostState = null;
     setTimeout(() => conns.forEach((c) => c.close()), 300);
   }
-  // Chủ phòng đóng tab: báo cho khách
-  window.addEventListener('pagehide', () => { if (hostState) closeHosting(); });
+  // Chủ phòng đóng / tải lại tab: lưu ván, báo khách "chờ chút" (không đóng phòng — mở lại là chơi tiếp)
+  window.addEventListener('pagehide', () => {
+    if (!hostState) return;
+    saveHost();
+    hostState.conns.forEach((c) => { try { c.send({ t: 'ev', ev: 'host-away' }); } catch (e) { /* */ } });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!hostState) return;
+    if (document.visibilityState === 'hidden') saveHost();
+    // Quay lại từ nền: máy chủ trung gian có thể đã ngắt → nối lại để khách tìm thấy phòng
+    else if (peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) { /* */ } }
+  });
 
   window.Net = {
     mode,
@@ -239,6 +298,8 @@
     isHosting: () => !!hostState,
     isOffline: () => !!(hostState && hostState.offline),
     savedRoom: () => store.get('vct-p2p-room'),
+    savedHost,
+    hostInfo: () => hostState && { code: hostState.code, restored: hostState.restored, codeChanged: hostState.codeChanged },
     _debugHost: () => hostState, // dùng cho test tự động
   };
 })();

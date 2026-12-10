@@ -904,3 +904,5 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 /* Khung hộp thoại không bị dải tab cuộn ngang đẩy rộng quá màn hình điện thoại */
 .modal-box { min-width: 0; max-width: min(640px, 100%); }
 .modal-box > *, .ae-top, .ae-tabs, .ae-options { min-width: 0; }
+.conn-status { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; line-height: 1.35; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+.conn-status .btn { color: #fff; border-color: rgba(255, 255, 255, .6); }
