@@ -384,12 +384,50 @@ class TienLen {
     };
   }
 
-  hint(playerId) {
-    const p = this.players[this.idx(playerId)];
+  /** Mọi bộ đánh được lúc này (đè được bài trên bàn, có lá bắt buộc nếu là lượt đầu). */
+  validOptions(p) {
     let options = generateCombos(p.hand)
       .map((cards) => ({ cards, combo: classify(cards) }))
       .filter((o) => o.combo && canBeat(o.combo, this.lastPlay && this.lastPlay.combo));
     if (this.requiredCard) options = options.filter((o) => o.cards.includes(this.requiredCard));
+    return options;
+  }
+
+  /**
+   * Gợi ý cho giao diện: lá nào dùng được, và chạm vào một lá thì chọn nhanh bộ nào.
+   * generateCombos chỉ lấy một chất cho các lá thấp của sảnh/đôi thông, nên lá cùng hạng
+   * (không phải hạng cao nhất của bộ) được thay vào và kiểm tra lại.
+   */
+  tapInfo(p) {
+    const prev = this.lastPlay && this.lastPlay.combo;
+    const playable = new Set();
+    const picks = {};
+    const consider = (card, cards, combo) => {
+      playable.add(card);
+      const cur = picks[card];
+      if (!cur || combo.top < cur.top || (combo.top === cur.top && cards.length < cur.cards.length)) picks[card] = { cards, top: combo.top };
+    };
+    for (const o of this.validOptions(p)) {
+      const topRank = Math.max(...o.cards.map(rankIdx));
+      for (const c of o.cards) {
+        consider(c, o.cards, o.combo);
+        if (rankIdx(c) === topRank || c === this.requiredCard) continue;
+        for (const h of p.hand) {
+          if (h === c || rankIdx(h) !== rankIdx(c) || o.cards.includes(h)) continue;
+          const cards = o.cards.map((x) => (x === c ? h : x));
+          const combo = classify(cards);
+          if (combo && canBeat(combo, prev)) consider(h, cards, combo);
+        }
+      }
+    }
+    const out = {};
+    for (const k of Object.keys(picks)) out[k] = sortCards(picks[k].cards);
+    return { playable: [...playable], picks: out };
+  }
+
+  hint(playerId) {
+    const p = this.players[this.idx(playerId)];
+    const options = this.validOptions(p);
     if (!options.length) return null;
     options.sort((a, b) => a.combo.top - b.combo.top || b.cards.length - a.cards.length);
     // Khi đang cầm vòng, ưu tiên bộ nhiều lá nhất có lá nhỏ nhất
@@ -408,6 +446,7 @@ class TienLen {
       turn: this.players[this.turn] ? this.players[this.turn].id : null,
       myHand: me ? me.hand : [],
       requiredCard: me && this.players[this.turn] && this.players[this.turn].id === me.id ? this.requiredCard : null,
+      tap: me && this.phase === 'playing' && !me.finished && this.players[this.turn] && this.players[this.turn].id === me.id ? this.tapInfo(me) : null,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, count: p.hand.length, finished: p.finished, place: p.place,
         score: p.score, delta: p.delta || 0, burned: !!p.burned, passed: this.passed.has(p.id),

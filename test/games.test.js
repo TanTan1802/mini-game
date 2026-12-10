@@ -418,3 +418,29 @@ test('Phòng: snapshot/restore giữ nguyên ván đang chơi của cả 4 game'
     assert.strictEqual(m2.restore('{hỏng'), null);
   }
 });
+
+test('Tiến lên: tap — lá dùng được và bộ chọn nhanh đều đánh hợp lệ', () => {
+  const { TienLen, classify, canBeat } = require('../server/games/tienlen');
+  for (let n = 0; n < 40; n++) {
+    const g = new TienLen([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }]);
+    for (let step = 0; step < 30 && g.phase === 'playing'; step++) {
+      const cur = g.players[g.turn];
+      const st = g.getState(cur.id);
+      assert.ok(st.tap, 'người tới lượt có tap');
+      for (const other of g.players) if (other.id !== cur.id) assert.strictEqual(g.getState(other.id).tap, null);
+      for (const c of st.tap.playable) {
+        const pick = st.tap.picks[c];
+        assert.ok(pick && pick.includes(c), 'bộ chọn nhanh chứa lá ' + c);
+        const combo = classify(pick);
+        assert.ok(combo && canBeat(combo, g.lastPlay && g.lastPlay.combo), 'bộ chọn nhanh hợp lệ');
+        if (st.requiredCard) assert.ok(pick.includes(st.requiredCard));
+      }
+      // Đánh thử một bộ chọn nhanh (hoặc bỏ lượt)
+      const c0 = st.tap.playable[Math.floor(Math.random() * Math.max(1, st.tap.playable.length))];
+      try {
+        if (c0) g.action(cur.id, { type: 'play', cards: st.tap.picks[c0] });
+        else g.action(cur.id, { type: 'pass' });
+      } catch (e) { assert.fail('Bộ chọn nhanh bị từ chối: ' + e.message); }
+    }
+  }
+});

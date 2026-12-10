@@ -1,6 +1,7 @@
 // Giao diện Tiến Lên Miền Nam — bàn oval, người ngồi quanh bàn, bài xòe hình quạt
 (function () {
   let selected = new Set();
+  let autoPicked = false; // lựa chọn hiện tại do chạm nhanh tạo ra (chạm lá khác thì đổi bộ)
   let lastHandKey = '';
   let prev = null; // trạng thái lần vẽ trước để tạo hiệu ứng
   let pileOld = null; // bộ bài bị chặn ngay trước bộ hiện tại
@@ -102,6 +103,8 @@
       panel = `<div class="result-box" data-key="result-${s.gameNo}"><h3>Kết quả ván ${s.gameNo}</h3>${rows}
         ${ctx.spectator ? '' : '<button class="btn btn-primary btn-big" data-act="next">🔄 Chia ván mới</button>'}</div>`;
     } else if (me) {
+      const tap = myTurn ? s.tap : null;
+      const playable = tap ? new Set(tap.playable) : null;
       const nCards = s.myHand.length;
       const W = Math.min(root.clientWidth || 360, 1240) - 30;
       const cw = W < 560 ? 58 : 78;
@@ -114,7 +117,9 @@
         const x = (i - (nCards - 1) / 2) * gap;
         const arcY = (t * t * 4 - 1) * (cw * 0.22); // quạt cong parabol: nâng lá giữa lên, 2 mép giữ nguyên (không lấn xuống hàng nút)
         const style = `--x:${x.toFixed(1)}px;--y:${arcY.toFixed(1)}px;--r:${(t * spread).toFixed(1)}deg;z-index:${i + 1};--d:${newGame || !prev ? 300 + i * 60 : 0}ms`;
-        const html = UI.card(c, { clickable: true, selected: selected.has(c), highlight: c === s.requiredCard, key: 'h-' + c, flip: 'c-' + c, style });
+        let html = UI.card(c, { clickable: true, selected: selected.has(c), highlight: c === s.requiredCard, key: 'h-' + c, flip: 'c-' + c, style });
+        // Lượt mình mà lá này không nằm trong bộ nào đè được → làm mờ
+        if (playable && s.lastPlay && !playable.has(c) && !selected.has(c)) html = html.replace('class="playing-card', 'class="playing-card unplayable');
         return dealing ? html.replace('class="playing-card', 'class="playing-card flipping') : html;
       }).join('');
       panel = `
@@ -128,9 +133,10 @@
         <div class="action-bar tl-actions">
           <button class="btn btn-ghost btn-icon" data-act="hint" title="Gợi ý" ${myTurn ? '' : 'disabled'}>💡</button>
           <button class="btn btn-ghost btn-icon" data-act="clear" title="Bỏ chọn" ${selected.size ? '' : 'disabled'}>✕</button>
-          <button class="btn btn-danger" data-act="pass" ${myTurn && s.lastPlay ? '' : 'disabled'}>Bỏ lượt</button>
+          <button class="btn btn-danger ${tap && s.lastPlay && !tap.playable.length ? 'pulse' : ''}" data-act="pass" ${myTurn && s.lastPlay ? '' : 'disabled'}>Bỏ lượt</button>
           <button class="btn btn-primary" data-act="play" ${myTurn && selected.size ? '' : 'disabled'}>Đánh${selected.size ? ` (${selected.size})` : ''}</button>
         </div>` : ''}
+        ${tap ? `<p class="tl-guide">${guide(s, tap)}</p>` : ''}
         ${s.requiredCard && myTurn ? `<p class="hint-line">Lượt đầu: phải đánh kèm lá <b>${UI.cardText(s.requiredCard)}</b> (viền vàng)</p>` : ''}`;
     }
 
@@ -241,7 +247,16 @@
       const el = e.target.closest('[data-card]');
       if (!el) return;
       const c = el.dataset.card;
-      if (selected.has(c)) selected.delete(c); else selected.add(c);
+      const tap = s.turn === ctx.me && s.phase === 'playing' ? s.tap : null;
+      const pick = tap && s.lastPlay && tap.picks[c];
+      if (pick && !selected.has(c) && (!selected.size || autoPicked)) {
+        // Chạm nhanh: chọn luôn bộ nhỏ nhất có lá này đè được bài trên bàn
+        selected = new Set(pick);
+        autoPicked = true;
+      } else {
+        if (selected.has(c)) selected.delete(c); else selected.add(c);
+        autoPicked = false;
+      }
       UI.sfx('step');
       render(root, s, ctx);
     };
@@ -259,7 +274,7 @@
         const res = await ctx.hint();
         if (res.ok) {
           if (!res.cards) UI.toast('Không có bộ nào chặn được — hãy bỏ lượt.');
-          else { selected = new Set(res.cards); render(root, s, ctx); }
+          else { selected = new Set(res.cards); autoPicked = true; render(root, s, ctx); }
         }
       } else if (act === 'clear') {
         selected.clear();
@@ -269,6 +284,14 @@
         await ctx.act({ type: 'next' });
       }
     }));
+  }
+
+  /** Dòng hướng dẫn ngay trên tay bài: cần làm gì ở lượt này */
+  function guide(s, tap) {
+    if (!s.lastPlay) return '🃏 Bạn đi trước — đánh bộ nào cũng được. Chạm chọn lá rồi bấm <b>Đánh</b> (💡 gợi ý bộ nhỏ nhất).';
+    const what = `<b>${UI.esc(s.lastPlay.label)}</b> của ${UI.esc(s.lastPlay.byName)}`;
+    if (!tap.playable.length) return `✋ Không có bộ nào đè được ${what} → bấm <b>Bỏ lượt</b>.`;
+    return `👆 Cần đè ${what}. Chạm một lá sáng là chọn nhanh cả bộ, rồi bấm <b>Đánh</b>.`;
   }
 
   /** Mỗi bộ bài đáp xuống lệch một chút (cố định theo bộ bài để không nhảy khi vẽ lại). */

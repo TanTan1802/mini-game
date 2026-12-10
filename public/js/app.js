@@ -148,6 +148,7 @@
     const screen = !room ? 'home' : room.playing && gameState ? 'game' : 'room';
     for (const s of ['home', 'room', 'game']) $('screen-' + s).classList.toggle('hidden', s !== screen);
     setAwake(!!room);
+    if (screen === 'game' && gameState) Tour.maybe(gameState.game); else Tour.close();
     document.body.dataset.screen = screen;
     if (screen === 'home') renderHome();
     if (screen === 'room') renderRoom();
@@ -506,6 +507,7 @@
   $('menu-haptic').onclick = () => { Sound.setHaptic(!Sound.hapticOn); syncHaptic(); };
   $('btn-game-menu').addEventListener('click', syncHaptic);
 
+  $('menu-tour').onclick = () => { closeModals(); if (gameState) setTimeout(() => Tour.start(gameState.game), 250); };
   $('menu-players').onclick = () => {
     $('menu-player-list').innerHTML = playerListHTML(false);
     $('menu-player-list').classList.toggle('hidden');

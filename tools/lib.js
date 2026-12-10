@@ -30,7 +30,7 @@ const VIEWPORTS = {
   laptop: { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 },
 };
 
-async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'Tôi' } = {}) {
+async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'Tôi', tour = false } = {}) {
   const ctx = await browser.newContext(VIEWPORTS[size]);
   const page = await ctx.newPage();
   page.errors = [];
@@ -41,7 +41,13 @@ async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'T
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   }
   await page.goto(url);
-  await page.evaluate(() => { try { localStorage.setItem('vct-quality', 'high'); } catch (e) { /* */ } });
+  await page.evaluate((tour) => {
+    try {
+      localStorage.setItem('vct-quality', 'high');
+      // Bỏ qua hướng dẫn lần đầu (trừ khi muốn chụp nó)
+      if (!tour) ['tienlen', 'poker', 'cangua', 'typhu', 'baucua'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
+    } catch (e) { /* */ }
+  }, !!tour);
   await page.fill('#inp-name', name);
   return page;
 }

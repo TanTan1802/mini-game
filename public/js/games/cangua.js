@@ -30,6 +30,9 @@
   let lastPhase = null;
   let lastRound = null;
   let prevScores = null;
+  let autoRoll = null; // lượt đổ đã hẹn tự đi ngựa
+  let autoTimer = 0;
+  let latest = null;
 
   // Danh sách ô (data-cell) mà ngựa đi qua
   function pathCells(color, from, to) {
@@ -148,8 +151,15 @@
     const turnP = s.players.find((p) => p.id === s.turn);
     const winner = s.players.find((p) => p.id === s.winner);
     let status;
+    // Mọi nước đi đều tới cùng một ô (vd. xuất quân con nào cũng như nhau) → không cần chọn, tự đi
+    const sameTarget = s.movable.length > 0 && new Set(s.movable.map((m) => JSON.stringify(m.target))).size === 1;
+    const autoMove = myTurn && s.phase === 'move' && sameTarget;
     if (s.phase === 'ended') status = `🏆 ${UI.esc(winner.name)} chiến thắng!`;
-    else if (myTurn) status = s.phase === 'roll' ? '👉 Tới lượt bạn — bấm Đổ xúc xắc' : '👉 Chạm vào con ngựa đang nhún nhảy (số trên bàn là ô sẽ tới)';
+    else if (myTurn) {
+      status = s.phase === 'roll' ? '👉 Tới lượt bạn — chạm xúc xắc hoặc nút <b>Đổ xúc xắc</b>'
+        : autoMove ? `🎲 Đổ được <b>${s.dice}</b> — chỉ có một cách đi, tự đi cho bạn…`
+          : `🎲 Đổ được <b>${s.dice}</b> — chạm con ngựa đang nhún (số trên bàn là ô sẽ tới)`;
+    }
     else status = `⏳ Lượt của ${UI.esc(turnP.name)} (${UI.esc(turnP.colorName)})`;
 
     UI.render(root, `
@@ -158,12 +168,12 @@
         <div class="cn-board" id="cn-board" data-space>${cells.join('')}</div>
         <div class="cn-side">
           <div class="cn-dice-wrap">
-            ${FX.diceHTML(s.dice || 6, 'cn-dice')}
+            <div class="${myTurn && s.phase === 'roll' ? 'dice-tap' : ''}" data-key="dice-box" ${myTurn && s.phase === 'roll' ? 'data-act="roll" role="button" aria-label="Đổ xúc xắc"' : ''}>${FX.diceHTML(s.dice || 6, 'cn-dice')}</div>
             ${myTurn && s.phase === 'roll' ? '<button class="btn btn-primary btn-big roll-btn" data-act="roll" data-key="roll">🎲 Đổ xúc xắc</button>'
               : `<div data-key="roll-ph" class="roll-ph">${s.phase === 'ended' ? 'Ván đã kết thúc' : myTurn ? 'Chọn ngựa để đi' : `${UI.esc(turnP.name)} đang chơi…`}</div>`}
           </div>
           ${s.phase === 'ended' && s.result ? resultHTML(s, ctx) : ''}
-          ${myTurn && s.phase === 'move' ? `<div class="action-bar" data-key="moves">${s.movable.map((m) => `<button class="btn btn-secondary btn-small" data-h="${m.h}">Ngựa ${m.h + 1}: ${UI.esc(m.label)}</button>`).join('')}</div>` : ''}
+          ${myTurn && s.phase === 'move' && !autoMove ? `<div class="action-bar" data-key="moves">${s.movable.map((m) => `<button class="btn btn-secondary btn-small" data-h="${m.h}">Ngựa ${m.h + 1}: ${UI.esc(m.label)}</button>`).join('')}</div>` : ''}
           <div class="cn-players">
             ${s.players.map((p) => `
               <div class="cn-player ${p.id === s.turn ? 'turn' : ''}" data-key="pl-${p.id}">
@@ -239,8 +249,20 @@
     root.querySelectorAll('[data-h]').forEach((el) => (el.onclick = () => ctx.act({ type: 'move', horse: Number(el.dataset.h) })));
     const nb = root.querySelector('[data-act="next"]');
     if (nb) nb.onclick = () => { nb.disabled = true; ctx.act({ type: 'next' }); };
-    const rb = root.querySelector('[data-act="roll"]');
-    if (rb) rb.onclick = () => { rb.disabled = true; ctx.act({ type: 'roll' }); };
+    root.querySelectorAll('[data-act="roll"]').forEach((rb) => (rb.onclick = () => {
+      root.querySelectorAll('[data-act="roll"]').forEach((x) => { x.disabled = true; x.removeAttribute('data-act'); });
+      ctx.act({ type: 'roll' });
+    }));
+    latest = s;
+    if (autoMove && autoRoll !== s.rollId) {
+      autoRoll = s.rollId;
+      const rid = s.rollId;
+      const h = s.movable[0].h;
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => {
+        if (latest && latest.rollId === rid && latest.phase === 'move' && latest.turn === ctx.me) ctx.act({ type: 'move', horse: h });
+      }, (rolled ? ROLL_MS : 0) + 700);
+    }
   }
 
   function resultHTML(s, ctx) {
