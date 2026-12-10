@@ -440,6 +440,11 @@
     syncQuality();
   };
   $('btn-game-menu').addEventListener('click', syncQuality);
+  // Rung: bật/tắt riêng (máy không hỗ trợ rung thì ẩn nút)
+  const syncHaptic = () => { $('menu-haptic').textContent = `📳 Rung: ${Sound.hapticOn ? 'Bật' : 'Tắt'}`; };
+  if (!navigator.vibrate) $('menu-haptic').classList.add('hidden');
+  $('menu-haptic').onclick = () => { Sound.setHaptic(!Sound.hapticOn); syncHaptic(); };
+  $('btn-game-menu').addEventListener('click', syncHaptic);
 
   $('menu-players').onclick = () => {
     $('menu-player-list').innerHTML = playerListHTML(false);

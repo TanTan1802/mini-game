@@ -79,37 +79,8 @@
     setTimeout(() => UI.sfx('coin'), (o.delay || 0) + 500);
   }
 
-  // ---------- Pháo giấy ----------
-  function confetti(o = {}) {
-    if (reduced()) return;
-    const L = layer();
-    const n = o.count || (document.body.classList.contains('lite') ? 40 : 140);
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const ox = o.x ?? W / 2;
-    const oy = o.y ?? H * 0.45;
-    const colors = o.colors || ['#f6e27a', '#d4a63a', '#fff4c7', '#c0392b', '#e8e1cf', '#2ecc71', '#b88a2a'];
-    for (let i = 0; i < n; i++) {
-      const p = document.createElement('i');
-      p.className = 'confetto' + (i % 5 === 0 ? ' round' : '');
-      p.style.background = colors[i % colors.length];
-      L.appendChild(p);
-      const ang = Math.random() * Math.PI * 2;
-      const sp = 220 + Math.random() * 520;
-      const vx = Math.cos(ang) * sp;
-      const vy = Math.sin(ang) * sp - 420;
-      const dur = 1600 + Math.random() * 1400;
-      const rot = (Math.random() - 0.5) * 1440;
-      const frames = [];
-      for (let k = 0; k <= 8; k++) {
-        const t = (k / 8) * (dur / 1000);
-        const x = ox + vx * t * 0.9;
-        const y = oy + vy * t + 900 * t * t;
-        frames.push({ transform: `translate(${x}px, ${y}px) rotate(${rot * (k / 8)}deg) rotateY(${k * 120}deg)`, opacity: k > 6 ? 1 - (k - 6) / 2 : 1 });
-      }
-      p.animate(frames, { duration: dur, easing: 'linear', delay: Math.random() * 120 }).onfinish = () => p.remove();
-    }
-  }
+  // ---------- Pháo giấy: vẽ trên canvas (particles.js) ----------
+  function confetti(o = {}) { Particles.confetti(o); }
 
   // ---------- Banner lớn giữa màn hình ----------
   function banner(text, o = {}) {
@@ -129,28 +100,22 @@
     ], { duration: d, easing: 'ease-out', delay: o.delay || 0, fill: 'both' }).onfinish = () => b.remove();
   }
 
-  function shake(el, strength = 8) {
+  /** Rung có kiểm soát: biên độ tối đa 6px, tắt khi giảm chuyển động */
+  function shake(el, strength = 6) {
     if (!el || reduced()) return;
-    el.animate([0, 1, 2, 3, 4, 5, 6].map((k) => ({ transform: `translate(${k === 6 ? 0 : (Math.random() - 0.5) * strength * 2}px, ${k === 6 ? 0 : (Math.random() - 0.5) * strength}px)` })), { duration: 420 });
+    const A = Math.min(6, strength);
+    const seq = [1, -0.8, 0.6, -0.4, 0.2, 0];
+    el.animate(seq.map((k, i) => ({ transform: `translate(${k * A}px, ${(i % 2 ? -1 : 1) * k * A * 0.4}px)` })), { duration: 380, easing: 'ease-out' });
   }
 
-  function sparkle(el, n = 10) {
-    if (document.body.classList.contains('lite')) n = Math.ceil(n / 3);
-    const r = rectOf(el);
-    if (!r || reduced()) return;
-    const L = layer();
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement('i');
-      s.className = 'sparkle';
-      L.appendChild(s);
-      const x = r.left + Math.random() * r.width;
-      const y = r.top + Math.random() * r.height;
-      s.animate([
-        { transform: `translate(${x}px, ${y}px) scale(0) rotate(0)`, opacity: 1 },
-        { transform: `translate(${x}px, ${y - 20}px) scale(1.2) rotate(90deg)`, opacity: 1, offset: 0.4 },
-        { transform: `translate(${x}px, ${y - 34}px) scale(0) rotate(180deg)`, opacity: 0 },
-      ], { duration: 800 + Math.random() * 400, delay: Math.random() * 300, fill: 'both' }).onfinish = () => s.remove();
-    }
+  function sparkle(el, n = 10) { Particles.sparkle(rectOf(el), n); }
+  function dust(el, n) { Particles.dust(rectOf(el), n); }
+  function ring(el, o) { Particles.ring(rectOf(el), o); }
+
+  /** Khoảnh khắc lớn: zoom nhẹ 1.03 vào giữa bàn trong 600ms rồi trả về */
+  function zoom(el) {
+    if (!el || reduced() || document.body.classList.contains('lite')) return;
+    el.animate([{ scale: '1' }, { scale: '1.03', offset: 0.35 }, { scale: '1' }], { duration: 600, easing: 'cubic-bezier(.3,.7,.3,1)' });
   }
 
   // ---------- Xúc xắc 3D ----------
@@ -225,5 +190,5 @@
   }
 
   window.FX = {
-    deckStack, fly, chips, chipStack, coins, confetti, banner, shake, sparkle, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
+    deckStack, fly, chips, chipStack, coins, confetti, banner, shake, sparkle, dust, ring, zoom, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
 })();

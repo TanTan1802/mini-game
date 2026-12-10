@@ -102,6 +102,9 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🎰 Bàn chơi có chiều sâu: mặt bàn nghiêng theo phối cảnh, viền gỗ dày có đệm da, vân nỉ, đèn rọi, ô đặt bài in trên nỉ (ghế và bài trên tay giữ phẳng để dễ đọc).
 - 🃏 Lá bài 3D: có độ dày, bóng đổ theo độ cao, lật thật (chia bài úp rồi lật lên, bài đối thủ lật giữa không trung), đáp xuống bàn có nảy.
 - 😄 Nhân vật sống động: 5 biểu cảm (vui, hồi hộp, buồn, đắc ý, suy nghĩ) đổi theo diễn biến ván (chặt heo, bị đá ngựa, trả tiền thuê, còn 1 lá, all-in…), chớp mắt và thở nhẹ khi ngồi chờ, ngồi ghế da có đèn rọi người đang tới lượt, chat và emoji bay lên thành bong bóng từ nhân vật.
+- 🔊 Âm thanh theo chất liệu: lá bài lướt và đập xuống nỉ, chip đất sét va nhau, xúc xắc nảy trên gỗ, xu kim loại ngân; mỗi lần phát cao độ lệch nhẹ để không nhàm. Rung theo sự kiện (tới lượt, chặt heo / đá ngựa, thắng) và có nút tắt rung riêng trong menu ☰.
+- 💥 Khoảnh khắc lớn có điểm nhấn: chặt heo thì bộ chặt đập xuống nảy 2 lần, sóng lan trên nỉ, bụi bay; về Nhất / thắng pot thì bàn zoom nhẹ. Pháo giấy, lấp lánh, bụi vẽ trên một canvas duy nhất (tự tắt khi hết hạt).
+- 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
 
@@ -117,6 +120,8 @@ public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)
   js/emotions.js    Suy ra cảm xúc nhân vật từ diễn biến game, chớp mắt
+  js/sound.js       Âm thanh tổng hợp theo chất liệu + bảng rung
+  js/particles.js   Hạt hiệu ứng trên canvas (pháo giấy, lấp lánh, bụi, sóng)
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
   js/app.js         Sảnh, phòng chờ, chat

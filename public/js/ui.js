@@ -102,7 +102,7 @@ const UI = {
   lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; },
 
   /** Rung nhẹ trên điện thoại khi tới lượt */
-  buzz() { try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* bỏ qua */ } },
+  buzz(kind = 'turn') { Sound.haptic(kind); },
 
   reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 
@@ -142,7 +142,7 @@ const UI = {
     const P = window.__perf; let t0 = P ? performance.now() : 0; const mark = (k) => { if (P) { const t = performance.now(); P.push([k, t - t0]); t0 = t; } };
     const before = new Map();
     // Lá trong quạt bài được đặt bằng transform → lấy vị trí thật (kể cả transform)
-    if (!UI.reducedMotion) root.querySelectorAll('[data-flip]').forEach((el) => before.set(el.dataset.flip, el.closest('.hand-fan') ? el.getBoundingClientRect() : UI.layoutRect(el)));
+    if (!UI.reducedMotion) root.querySelectorAll('[data-flip]').forEach((el) => before.set(el.dataset.flip, UI.rectIn(el) || (el.closest('.hand-fan') ? el.getBoundingClientRect() : UI.layoutRect(el))));
     mark('đo-trước');
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
@@ -158,10 +158,12 @@ const UI = {
       let fromAnchor = false;
       if (!from && el.dataset.flipFrom) {
         const anchor = root.querySelector(`[data-anchor="${el.dataset.flipFrom}"]`);
-        if (anchor) { from = UI.layoutRect(anchor); fromAnchor = true; }
+        if (anchor) { from = UI.rectIn(anchor) || UI.layoutRect(anchor); fromAnchor = true; }
       }
       if (!from) return;
-      jobs.push({ el, from, fromAnchor, to: UI.layoutRect(el) });
+      const to = UI.rectIn(el);
+      if (!!to !== !!from.local) return; // khác hệ toạ độ (trong/ngoài bàn nghiêng) → bỏ qua cho an toàn
+      jobs.push({ el, from, fromAnchor, to: to || UI.layoutRect(el) });
     });
     mark('đo-sau');
     // Bước 2: rồi mới chạy animation (chỉ ghi)
@@ -213,6 +215,24 @@ const UI = {
         { transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.2 }, { transform: 'rotateY(0deg)' },
       ], { duration: dur * 0.8, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' });
     }
+  },
+
+  /**
+   * Vị trí trong "không gian bàn" (phần tử tổ tiên có data-space, ví dụ bàn cờ nghiêng 3D):
+   * cộng dồn offsetLeft/Top nên không bị phép chiếu phối cảnh làm lệch. Ngoài bàn → null.
+   */
+  rectIn(el) {
+    const sp = el.closest('[data-space]');
+    if (!sp) return null;
+    let x = 0, y = 0, n = el;
+    while (n && n !== sp) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    if (n !== sp) return null;
+    return { left: x, top: y, width: el.offsetWidth, height: el.offsetHeight, local: true };
+  },
+  /** Tâm phần tử: trong bàn nghiêng thì theo toạ độ bàn, ngoài thì theo màn hình */
+  centerIn(el) {
+    const r = UI.rectIn(el) || el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   },
 
   /** Vị trí bố cục (bỏ qua transform đang áp dụng, để lá bài đang "nhô lên" không bị tính là di chuyển). */
@@ -294,9 +314,7 @@ const UI = {
   walk(el, points, { stepMs = 140, delay = 0 } = {}) {
     if (UI.reducedMotion || !el || points.length < 2) return 0;
     el.getAnimations().forEach((a) => a.cancel());
-    const end = el.getBoundingClientRect();
-    const ex = end.left + end.width / 2;
-    const ey = end.top + end.height / 2;
+    const { x: ex, y: ey } = UI.centerIn(el);
     const frames = points.map((p, k) => ({
       transform: `translate(${p.x - ex}px, ${p.y - ey}px)`,
       offset: k / (points.length - 1),
@@ -306,6 +324,13 @@ const UI = {
     el.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'backwards' });
     el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
       { duration: stepMs, iterations: points.length - 1, delay, composite: 'add' });
+    // Bóng nằm lại trên mặt bàn: co nhỏ, nhạt đi khi quân nhấc lên
+    if (el.dataset.shadow !== undefined) {
+      try {
+        el.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(7px) scale(.7)', opacity: 0.5 }, { transform: 'translateY(0) scale(1)', opacity: 1 }],
+          { duration: stepMs, iterations: points.length - 1, delay, pseudoElement: '::before' });
+      } catch (e) { /* */ }
+    }
     return dur + delay;
   },
 
@@ -347,63 +372,8 @@ const UI = {
     });
   },
 
-  // ================= Âm thanh (tự tổng hợp, không cần file) =================
-  audio: null,
-  muted: (() => { try { return localStorage.getItem('vct-muted') === '1'; } catch (e) { return false; } })(),
-  setMuted(m) { UI.muted = m; try { localStorage.setItem('vct-muted', m ? '1' : '0'); } catch (e) { /* */ } },
-  sfx(type) {
-    if (UI.muted) return;
-    try {
-      if (!UI.audio) UI.audio = new (window.AudioContext || window.webkitAudioContext)();
-      const ac = UI.audio;
-      if (ac.state === 'suspended') ac.resume();
-      const now = ac.currentTime;
-      const tone = (freq, start, dur, vol = 0.12, wave = 'sine') => {
-        const o = ac.createOscillator();
-        const g = ac.createGain();
-        o.type = wave;
-        o.frequency.setValueAtTime(freq, now + start);
-        g.gain.setValueAtTime(0, now + start);
-        g.gain.linearRampToValueAtTime(vol, now + start + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
-        o.connect(g).connect(ac.destination);
-        o.start(now + start);
-        o.stop(now + start + dur + 0.02);
-      };
-      const noise = (start, dur, vol = 0.15, freq = 2000) => {
-        const len = Math.floor(ac.sampleRate * dur);
-        const buf = ac.createBuffer(1, len, ac.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
-        const src = ac.createBufferSource();
-        src.buffer = buf;
-        const f = ac.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = freq;
-        const g = ac.createGain();
-        g.gain.value = vol;
-        src.connect(f).connect(g).connect(ac.destination);
-        src.start(now + start);
-      };
-      switch (type) {
-        case 'card': noise(0, 0.08, 0.35, 3000); break;
-        case 'deal': for (let k = 0; k < 4; k++) noise(k * 0.07, 0.06, 0.25, 3200); break;
-        case 'dice': for (let k = 0; k < 6; k++) noise(k * 0.08 + Math.random() * 0.03, 0.05, 0.4, 1200 + Math.random() * 800); break;
-        case 'step': tone(660, 0, 0.06, 0.05, 'triangle'); break;
-        case 'chip': tone(1800, 0, 0.05, 0.06, 'square'); tone(2400, 0.04, 0.05, 0.04, 'square'); break;
-        case 'turn': tone(660, 0, 0.15); tone(880, 0.12, 0.25); break;
-        case 'kick': tone(220, 0, 0.2, 0.15, 'sawtooth'); tone(140, 0.1, 0.25, 0.12, 'sawtooth'); break;
-        case 'buy': tone(523, 0, 0.1); tone(659, 0.08, 0.1); tone(784, 0.16, 0.2); break;
-        case 'win': [523, 659, 784, 1047].forEach((f, k) => tone(f, k * 0.12, 0.35, 0.12, 'triangle')); break;
-        case 'bad': tone(300, 0, 0.15, 0.1, 'square'); tone(200, 0.12, 0.25, 0.1, 'square'); break;
-        case 'chips': for (let k = 0; k < 5; k++) { tone(2600 + Math.random() * 900, k * 0.045, 0.04, 0.05, 'square'); noise(k * 0.045, 0.03, 0.2, 5000); } break;
-        case 'coin': [1568, 2093, 2637].forEach((f, k) => tone(f, k * 0.07, 0.18, 0.07, 'triangle')); break;
-        case 'shuffle': for (let k = 0; k < 14; k++) noise(k * 0.035, 0.03, 0.22, 2600 + Math.random() * 1500); break;
-        case 'whoosh': noise(0, 0.25, 0.25, 900); break;
-        case 'fanfare': [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.52], [1047, 0.64]].forEach(([f, t]) => { tone(f, t, 0.3, 0.1, 'triangle'); tone(f / 2, t, 0.3, 0.05, 'sine'); }); break;
-        case 'boom': tone(90, 0, 0.5, 0.25, 'sawtooth'); noise(0, 0.35, 0.5, 300); break;
-        default:
-      }
-    } catch (e) { /* trình duyệt chặn âm thanh — bỏ qua */ }
-  },
+  // ================= Âm thanh: chuyển cho sound.js =================
+  get muted() { return Sound.muted; },
+  setMuted(m) { Sound.setMuted(m); },
+  sfx(type) { Sound.play(type); },
 };

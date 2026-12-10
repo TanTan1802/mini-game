@@ -273,9 +273,6 @@ details.log-box summary { cursor: pointer; font-size: 13px; color: var(--muted);
 #fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 180; overflow: hidden; }
 .fx-ghost { position: fixed; left: 0; top: 0; will-change: transform; }
 .fx-ghost .playing-card { --w: 56px; }
-.confetto { position: fixed; left: 0; top: 0; width: 9px; height: 14px; border-radius: 2px; will-change: transform; }
-.confetto.round { width: 9px; height: 9px; border-radius: 50%; }
-.sparkle { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px; background: radial-gradient(circle, #fff, var(--gold-hi) 30%, transparent 70%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 .fx-banner { position: fixed; left: 50%; top: 42%; z-index: 190; pointer-events: none; }
 .fb-ribbon {
   position: relative; padding: 14px 48px 16px; text-align: center; white-space: nowrap;
@@ -391,8 +388,6 @@ details.log-box summary { cursor: pointer; font-size: 13px; color: var(--muted);
 .pk-board { display: flex; gap: 6px; align-items: center; }
 .pk-board .playing-card { --w: clamp(40px, 5.4vw, 66px); }
 .pk-board .slot { width: clamp(40px, 5.4vw, 66px); aspect-ratio: 1 / 1.4; border-radius: 7px; border: 1.5px dashed rgba(246, 226, 122, .25); }
-.pk-board .playing-card { animation: flipIn .5s ease-out backwards; }
-@keyframes flipIn { from { transform: perspective(500px) rotateY(100deg); filter: brightness(.4); } }
 .pk-pot { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, .45); padding: 4px 14px 4px 8px; border-radius: 99px; border: 1px solid var(--line); }
 .pk-pot b { font-size: clamp(14px, 2vw, 20px); color: var(--gold-hi); font-family: var(--serif); }
 .pk-pot small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }

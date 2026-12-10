@@ -61,7 +61,7 @@
     const board = [];
     for (let i = 0; i < 5; i++) {
       board.push(s.community[i]
-        ? UI.card(s.community[i], { highlight: highlight.has(s.community[i]), key: `cc${s.handNo}-${s.community[i]}`, style: `animation-delay:${i < 3 ? i * 180 : 0}ms` })
+        ? UI.card(s.community[i], { highlight: highlight.has(s.community[i]), key: `cc${s.handNo}-${s.community[i]}` })
         : `<div class="slot" data-key="slot${i}"></div>`);
     }
 
@@ -185,7 +185,21 @@
           collected.forEach((id, k) => FX.fly(FX.chipStack(prev.bets[id] || 1, 5), oldBets[id], pot, { duration: 500, delay: k * 60, arc: -20 }));
           setTimeout(() => UI.sfx('chips'), 380);
         }
-        if (s.community.length > prev.community) UI.sfx('card');
+        if (s.community.length > prev.community && s.handNo === prev.handNo) {
+          // Bài chung: bay úp từ bộ bài, lật ngửa giữa không trung, lần lượt từng lá
+          const deck = root.querySelector('[data-anchor="deck"]');
+          const els = root.querySelectorAll('.pk-board .playing-card');
+          const dr = deck && deck.getBoundingClientRect();
+          for (let i = prev.community; i < s.community.length; i++) {
+            const el = els[i];
+            if (!el || !dr) continue;
+            const r = el.getBoundingClientRect();
+            const k = i - prev.community;
+            UI.throwCard(el, { dx: dr.left - r.left - r.width / 2, dy: dr.top - r.top - r.height / 2, sc: 0.7, rot: -12, delay: k * 200, flipOver: true, duration: 560 });
+            setTimeout(() => UI.sfx('land'), k * 200 + 470);
+          }
+          UI.sfx('card');
+        }
       }
       // Kết thúc ván: pot bay về người thắng
       if (s.result && !prev.result) {
@@ -198,10 +212,14 @@
         (s.result.bonus || []).forEach((bn, k) => setTimeout(() => {
           FX.banner(`THƯỞNG ${UI.esc(bn.hand.toUpperCase())}!`, { sub: `${UI.esc(bn.name)} +${UI.money(bn.total)}`, duration: 1800 });
           UI.sfx('coin');
+          const bp = s.players.find((q) => q.name === bn.name);
+          if (bp) { FX.sparkle(seatAv(bp.id), 18); const r = FX.rectOf(seatAv(bp.id)); if (r) FX.confetti({ x: r.left + r.width / 2, y: r.top, count: 50 }); }
         }, delay + 2200 + k * 1900));
         setTimeout(() => {
           if (iWon) {
             FX.banner('THẮNG!', { sub: `+${UI.money(potShown)}${top.hand ? ' · ' + UI.esc(top.hand) : ''}` });
+            FX.zoom(root.querySelector('#ct-table'));
+            UI.buzz('win');
             FX.confetti();
             UI.sfx('fanfare');
           } else {

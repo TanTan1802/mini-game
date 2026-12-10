@@ -75,14 +75,19 @@
     if (kicked.size) {
       setTimeout(() => {
         UI.sfx('kick');
+        UI.buzz('hit');
         FX.banner('ĐÁ NGỰA!', { kind: 'red', duration: 1200 });
-        FX.shake(root.querySelector('#cn-board'), 10);
+        const board = root.querySelector('#cn-board');
+        FX.ring(board, { radius: Math.min(200, window.innerWidth * 0.3), flat: 0.85, color: 'rgba(255, 140, 110, 1)' });
+        FX.shake(board, 6);
       }, walkMs);
     }
     if (lastPhase && lastPhase !== 'ended' && s.phase === 'ended') {
       const w = s.players.find((p) => p.id === s.winner);
       setTimeout(() => {
         FX.banner('CHIẾN THẮNG', { sub: `${UI.esc(w.name)} đưa đủ 4 ngựa về chuồng` , duration: 2600 });
+        FX.zoom(root.querySelector('#cn-board'));
+        if (w.id === ctx.me) UI.buzz('win');
         FX.confetti();
         UI.sfx('fanfare');
       }, walkMs + 200);
@@ -102,7 +107,7 @@
       const isLast = lm && lm.player === p.id && lm.h === i;
       const canMove = p.id === ctx.me && movable.has(i);
       const delay = kicked.has(id) ? walkMs : walk && walk.key === `horse-${id}` ? 0 : (rolled ? ROLL_MS : 0);
-      const el = `<div class="horse c${p.color} ${canMove ? 'movable' : ''} ${isLast ? 'last' : ''}" data-key="horse-${id}" data-flip="horse-${id}" data-flip-delay="${delay}"
+      const el = `<div class="horse c${p.color} ${canMove ? 'movable' : ''} ${isLast ? 'last' : ''}" data-key="horse-${id}" data-flip="horse-${id}" data-flip-delay="${delay}" data-shadow
         ${canMove ? `data-h="${i}" title="${UI.esc(movable.get(i).label)}"` : ''}>${HORSE_SVG}<small>${i + 1}</small></div>`;
       if (h.state === 'track') onTrack[h.abs] = el;
       else if (h.state === 'home') onHome[`${p.color}-${h.step}`] = el;
@@ -150,7 +155,7 @@
     UI.render(root, `
       <div class="status-banner ${myTurn ? 'my-turn' : ''}">${status}</div>
       <div class="cn-layout">
-        <div class="cn-board" id="cn-board">${cells.join('')}</div>
+        <div class="cn-board" id="cn-board" data-space>${cells.join('')}</div>
         <div class="cn-side">
           <div class="cn-dice-wrap">
             ${FX.diceHTML(s.dice || 6, 'cn-dice')}
@@ -179,15 +184,28 @@
     const dice = root.querySelector('[data-key="cn-dice"]');
     if (rolled && s.dice) FX.rollDie(dice, s.dice, { duration: ROLL_MS });
     else FX.syncDice(root);
-    // Ngựa bị đá: xoay vòng khi bay về chuồng
+    // Ngựa bị đá: văng lên theo đường parabol, xoáy tròn, rơi về chuồng
     kicked.forEach((id) => {
       const el = root.querySelector(`[data-key="horse-${id}"]`);
-      if (el && !UI.reducedMotion) el.animate([{ transform: 'rotate(0) scale(1.4)' }, { transform: 'rotate(720deg) scale(1)' }], { duration: 600, delay: walkMs, composite: 'add', fill: 'backwards' });
+      const fromCell = root.querySelector(`[data-cell="t${prevHorses[id].abs}"]`);
+      if (!el || !fromCell || UI.reducedMotion) return;
+      el.getAnimations().forEach((a) => a.cancel());
+      const a = UI.centerIn(fromCell), b = UI.centerIn(el);
+      const dx = a.x - b.x, dy = a.y - b.y;
+      const lift = -Math.min(160, 60 + Math.hypot(dx, dy) * 0.35);
+      const N = 8, frames = [];
+      for (let k = 0; k <= N; k++) {
+        const t = k / N, e = 1 - t;
+        frames.push({ transform: `translate(${dx * e}px, ${dy * e + 4 * lift * t * e}px) rotate(${t * 720}deg) scale(${1 + 0.5 * Math.sin(t * Math.PI)})` });
+      }
+      frames[N].transform = 'translate(0, 0) rotate(720deg) scale(1)';
+      el.animate(frames, { duration: 720, delay: walkMs, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' });
+      setTimeout(() => { UI.sfx('land'); FX.dust(el, 6); }, walkMs + 720);
     });
 
     if (walk) {
       const horse = root.querySelector(`[data-key="${walk.key}"]`);
-      const pts = walk.cells.map((id) => root.querySelector(`[data-cell="${id}"]`)).filter(Boolean).map(UI.center);
+      const pts = walk.cells.map((id) => root.querySelector(`[data-cell="${id}"]`)).filter(Boolean).map(UI.centerIn);
       if (horse && pts.length >= 2) {
         UI.walk(horse, pts, { stepMs: STEP_MS, delay: walk.delay });
         for (let k = 1; k < pts.length; k++) setTimeout(() => UI.sfx('step'), walk.delay + k * STEP_MS);

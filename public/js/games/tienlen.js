@@ -152,6 +152,8 @@
     if (newGame || (!prev && s.log.length < 4)) {
       UI.sfx('shuffle');
       setTimeout(() => UI.sfx('deal'), 400);
+      // Chia xong: lấp lánh nhẹ trên bài của mình
+      setTimeout(() => FX.sparkle(root.querySelector('#tl-hand'), 8), 1900);
       const deck = root.querySelector('.deck');
       FX.deckStack(deck, 1700);
       // Chia vòng quanh: mỗi vòng mỗi người 1 lá (hiển thị 4 vòng cho gọn)
@@ -167,15 +169,28 @@
       }
     }
     if (newPlay) {
-      setTimeout(() => UI.sfx('card'), 480); // lá chạm bàn
       const lastLog = s.log[s.log.length - 1] || '';
-      if (/CHẶT/.test(lastLog)) {
+      const isChop = /CHẶT/.test(lastLog);
+      if (!isChop) setTimeout(() => UI.sfx('land'), 480); // lá chạm nỉ
+      if (isChop) {
+        // Bộ chặt đập xuống mạnh, nảy 2 lần, sóng lan trên nỉ, bụi bay
+        setTimeout(() => {
+          const cur = root.querySelector('.pile-cur');
+          if (cur && !UI.reducedMotion) cur.animate([
+            { translate: '0 0', scale: '1' }, { translate: '0 5px', scale: '1.06 .94', offset: 0.18 },
+            { translate: '0 -7px', scale: '1', offset: 0.42 }, { translate: '0 2px', scale: '1.02 .98', offset: 0.62 },
+            { translate: '0 -2px', offset: 0.8 }, { translate: '0 0', scale: '1' },
+          ], { duration: 520, easing: 'ease-out' });
+          FX.ring(cur, { radius: Math.min(220, window.innerWidth * 0.35) });
+          FX.dust(cur, 10);
+          UI.sfx('chop');
+          UI.buzz('hit');
+        }, 460);
         setTimeout(() => {
           const paid = (s.log.slice().reverse().find((l) => /đền \d+ điểm/.test(l)) || '').match(/đền (\d+) điểm/);
           FX.banner('CHẶT!', { kind: 'red', sub: `${UI.esc(s.lastPlay.byName)} chặt bằng ${UI.esc(s.lastPlay.label)}${paid ? ` · +${paid[1]} điểm` : ''}` });
-          FX.shake(table, 12);
-          UI.sfx('boom');
-        }, 350);
+          FX.shake(table, 6);
+        }, 520);
       }
     }
     if (prev) {
@@ -184,12 +199,14 @@
         if (p.place === 1 && !before) {
           setTimeout(() => {
             FX.banner('VỀ NHẤT', { sub: UI.esc(p.name) });
-            if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); } else UI.sfx('win');
+            FX.zoom(table);
+            if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); UI.buzz('win'); } else UI.sfx('win');
           }, 500);
         }
       });
       if (prev.phase === 'playing' && s.phase === 'ended' && s.result && s.result.instantWin) {
         FX.banner('TỚI TRẮNG!', { sub: `${UI.esc(s.result.instantWin.player)} · ${UI.esc(s.result.instantWin.why)}` });
+        FX.zoom(table);
         FX.confetti();
         UI.sfx('fanfare');
       }
@@ -234,7 +251,7 @@
         if (!selected.size) return UI.toast('Chạm vào lá bài để chọn trước nhé.', 'error');
         const res = await ctx.act({ type: 'play', cards: [...selected] });
         if (res.ok) selected.clear();
-        else { UI.sfx('bad'); FX.shake(root.querySelector('#tl-hand'), 6); }
+        else { UI.sfx('bad'); UI.buzz('error'); FX.shake(root.querySelector('#tl-hand'), 5); }
       } else if (act === 'pass') {
         selected.clear();
         await ctx.act({ type: 'pass' });

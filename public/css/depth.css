@@ -245,3 +245,55 @@ body.lite .seat::before { box-shadow: inset 0 0 0 2px rgba(246, 226, 122, .45); 
   .seat-av .avatar-svg, .pill-av .avatar-svg { animation: none; }
   .fx-bubble { animation-duration: .01s; animation-delay: 2.5s; }
 }
+
+/* ================= Phase 4: game feel ================= */
+/* Canvas hạt: dưới banner (fx-layer 180), trên bàn chơi */
+#fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 179; }
+
+/* ================= Phase 5: đồng bộ Poker, Cá Ngựa, Tỷ Phú ================= */
+/* --- Poker: lá thắng nhấc khỏi bàn + ánh vàng chạy qua (2 lần rồi dừng) --- */
+.ct-table.pk .playing-card.highlight, .hole .playing-card.highlight { translate: 0 -9px; transition: translate .35s cubic-bezier(.2, .9, .3, 1.3); }
+.ct-table.pk .playing-card.highlight::before, .hole .playing-card.highlight::before { transform: translate(5px, 13px) scale(1.04); opacity: .55; }
+.playing-card.highlight .pc-front::after {
+  background: linear-gradient(110deg, transparent 0 35%, rgba(255, 236, 150, .85) 48%, rgba(255, 255, 255, .9) 50%, rgba(255, 236, 150, .85) 52%, transparent 65% 100%);
+  background-size: 300% 100%; animation: goldSheen 1.3s ease-in-out .5s 2 both;
+}
+@keyframes goldSheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* --- Chip: cạnh dày theo màu chip + bóng đổ xuống phải --- */
+.chip {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--cc) 65%, #000), 0 2.5px 0 color-mix(in srgb, var(--cc) 45%, #000),
+    var(--sh-x, 2px) 4px 4px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .3), inset 0 1px 1px rgba(255, 255, 255, .35);
+}
+.chip-stack::before {
+  content: ''; position: absolute; left: 2px; right: -4px; bottom: -4px; height: 10px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .5), transparent 70%); transform: translateX(3px);
+}
+body.lite .playing-card.highlight .pc-front::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .playing-card.highlight .pc-front::after { animation: none; } }
+
+/* --- Cá Ngựa: bàn nghiêng nhẹ 14°, quân ngựa có đế + bóng đổ trên mặt bàn --- */
+.cn-board { transform: perspective(1500px) rotateX(14deg); transform-origin: 50% 60%; }
+@media (max-width: 760px) { .cn-board { transform: perspective(1500px) rotateX(10deg) scale(.92); transform-origin: 50% 50%; } }
+.cn-board { box-shadow: 0 0 0 8px #3b2210, 0 3px 0 8px #24140a, 0 6px 0 8px #1a0f06, 0 0 0 10px var(--gold), 0 0 0 14px #1a0f06, var(--sh-x, 10px) 40px 60px rgba(0, 0, 0, .7); }
+.horse, .horse.c0, .horse.c1, .horse.c2, .horse.c3 { background: none; box-shadow: none; }
+/* thân quân: mặt trên bóng + cạnh đế dày */
+.horse::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 32%), var(--hc, #888);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9), 0 0 0 3px rgba(0, 0, 0, .3), 0 2px 0 2px color-mix(in srgb, var(--hc, #888) 55%, #000);
+}
+.horse svg { position: relative; z-index: 1; }
+.horse small { z-index: 2; }
+/* bóng đổ xuống-phải, nằm lại trên mặt bàn khi ngựa nhảy */
+.horse::before {
+  content: ''; position: absolute; left: 8%; right: -12%; top: 40%; bottom: -22%; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(40, 25, 5, .55), rgba(40, 25, 5, 0) 68%);
+}
+.horse.movable { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gold), 0 0 16px 4px rgba(246, 226, 122, .9); }
+.horse.last { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--gold-hi); }
+body.lite .cn-board { transform: none; }
+body.lite .horse::before { display: none; }
+
+/* --- Cờ Tỷ Phú: dùng chung hướng đèn (bóng đổ xuống-phải) --- */
+.pawn-shadow { transform: translate(calc(-50% + 4px), calc(-50% + 3px)); }
+.pawn-head .avatar-svg { filter: drop-shadow(var(--sh-x, 3px) var(--sh-y, 4px) 3px rgba(0, 0, 0, .45)); }

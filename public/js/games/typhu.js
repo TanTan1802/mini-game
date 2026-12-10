@@ -310,6 +310,10 @@
         const body = pawn.querySelector('.pawn-body');
         body.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }],
           { duration: step, iterations: path.length - 1, delay, composite: 'add', easing: 'ease-out' });
+        // Bóng trên mặt bàn co lại, nhạt đi khi quân nhấc lên
+        const shadow = pawn.querySelector('.pawn-shadow');
+        if (shadow) shadow.animate([{ scale: '1', opacity: 1 }, { scale: '.6', opacity: 0.45 }, { scale: '1', opacity: 1 }],
+          { duration: step, iterations: path.length - 1, delay, easing: 'ease-out' });
         for (let k = 1; k < path.length; k++) setTimeout(() => UI.sfx('step'), delay + k * step);
       });
     }
@@ -332,8 +336,12 @@
       s.board.forEach((q, i) => {
         const old = prevState.board[i];
         if ((q.owner && !old.owner) || q.houses > old.houses) {
-          setTimeout(() => FX.sparkle(root.querySelector(`[data-sq="${i}"]`), 12), q.houses > old.houses ? 100 : walkEnd);
-          if (q.houses > old.houses) UI.sfx('coin');
+          const sq = () => root.querySelector(`[data-sq="${i}"]`);
+          if (q.houses > old.houses) {
+            // Nhà mọc lên: bụi nhỏ ở chân nhà + lấp lánh
+            setTimeout(() => { FX.dust(sq(), 8); FX.sparkle(sq(), 8); UI.sfx('land'); }, 380);
+            UI.sfx('coin');
+          } else setTimeout(() => FX.sparkle(sq(), 12), walkEnd);
         }
       });
       s.players.forEach((p) => {
@@ -344,7 +352,7 @@
       });
       if (prevState.phase !== 'ended' && s.phase === 'ended') {
         const w = s.players.find((p) => p.id === s.winner);
-        setTimeout(() => { FX.banner('TỶ PHÚ!', { sub: UI.esc(w.name), duration: 2800 }); FX.confetti(); UI.sfx('fanfare'); }, walkEnd);
+        setTimeout(() => { FX.banner('TỶ PHÚ!', { sub: UI.esc(w.name), duration: 2800 }); FX.confetti(); UI.sfx('fanfare'); if (w.id === ctx.me) UI.buzz('win'); }, walkEnd);
       }
     }
     prevState = { board: s.board.map((q) => ({ owner: q.owner, houses: q.houses })), players: s.players.map((p) => ({ id: p.id, inJail: p.inJail, bankrupt: p.bankrupt })), phase: s.phase };
