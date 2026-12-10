@@ -91,6 +91,14 @@ async function autoPlay(page, game, ms) {
           const b = page.locator(`.tp-dock [data-act="${act}"]:not([disabled])`);
           if (await b.count()) { await b.click(); break; }
         }
+      } else if (game === 'baucua') {
+        if (await has('.bc-controls')) {
+          const syms = ['bau', 'cua', 'tom', 'ca', 'ga', 'nai'];
+          await page.click(`.bc-tile[data-sym="${syms[Math.floor(Math.random() * 6)]}"]`);
+          await page.waitForTimeout(150);
+          await page.click('[data-act="ready"]');
+        } else if (await has('[data-act="open"]')) await page.click('[data-act="open"]', { force: true });
+        else if (await has('[data-act="next"]')) { await page.waitForTimeout(1200); await page.click('[data-act="next"]'); }
       }
     } catch (e) { /* phần tử vừa đổi — thử lại vòng sau */ }
     await page.waitForTimeout(300);

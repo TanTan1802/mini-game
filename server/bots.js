@@ -10,6 +10,7 @@ const TL = require('./games/tienlen');
 const PK = require('./games/poker');
 const CN = require('./games/cangua');
 const TP = require('./games/typhu');
+const BC = require('./games/baucua');
 const { newDeck } = require('./games/cards');
 
 const LEVELS = {
@@ -487,8 +488,32 @@ function typhuBot(game, id, level) {
   return null;
 }
 
+// ============================ BẦU CUA ============================
+// Trò may rủi thuần tuý: không có cách đặt nào lời hơn về lâu dài (người đặt chịu thiệt ~8%).
+// Khác nhau ở khẩu vị: Dễ đặt nhiều, rải khắp; Vừa vừa phải; Khó đặt ít, dồn 1–2 con (thua ít nhất).
+const BC_STYLE = { easy: { min: 5, max: 10, spread: 4 }, medium: { min: 3, max: 6, spread: 2 }, hard: { min: 2, max: 4, spread: 2 } };
+
+function baucuaBot(game, id, level) {
+  const s = game.getState(id);
+  const me = s.players.find((p) => p.id === id);
+  if (!me) return null;
+  if (s.phase === 'open' && s.dealer === id) return { type: 'open' };
+  if (s.phase !== 'bet' || me.dealer || me.ready) return null;
+  const st = BC_STYLE[level];
+  let left = st.min + Math.floor(rnd() * (st.max - st.min + 1));
+  const syms = BC.SYMS.slice().sort(() => rnd() - 0.5).slice(0, 1 + Math.floor(rnd() * st.spread));
+  const bets = {};
+  for (let i = 0; left > 0; i++) {
+    const sym = syms[i % syms.length];
+    const amt = Math.min(left, [1, 2, 5][Math.floor(rnd() * 3)]);
+    bets[sym] = (bets[sym] || 0) + amt;
+    left -= amt;
+  }
+  return { type: 'ready', bets };
+}
+
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot };
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {

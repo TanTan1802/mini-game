@@ -4,6 +4,7 @@ const { Poker } = require('./games/poker');
 const { TienLen } = require('./games/tienlen');
 const { CaNgua } = require('./games/cangua');
 const { TyPhu } = require('./games/typhu');
+const { BauCua } = require('./games/baucua');
 const Bots = require('./bots');
 
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
@@ -14,7 +15,7 @@ const randomBotAvatar = () => ({
 });
 const isHuman = (p) => !p.bot;
 
-const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu };
+const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, baucua: BauCua };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -32,6 +33,13 @@ const cleanId = (s) => String(s || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 4
 /** Nước đi tự động cho người đã rời phòng, để ván không bị kẹt. */
 function autoAction(game, playerId) {
   const s = game.getState(playerId);
+  if (s.game === 'baucua') {
+    // Đặt cược diễn ra cùng lúc: người rời bàn coi như không đặt; nhà cái rời bàn thì tự mở bát
+    const me = s.players.find((p) => p.id === playerId);
+    if (s.phase === 'bet' && me && !me.dealer && !me.ready) return { type: 'ready' };
+    if (s.phase === 'open' && s.dealer === playerId) return { type: 'open' };
+    return null;
+  }
   if (s.turn !== playerId) return null;
   switch (s.game) {
     case 'tienlen': {
@@ -403,6 +411,7 @@ class RoomManager {
         else if (t === 'roll') d = 800 + jitter;
         else d = 700 + jitter / 2;
         break;
+      case 'baucua': d = t === 'open' ? 1500 + jitter : 1100 + jitter * 2; break; // để kịp thấy bát lắc
       default: d = 900;
     }
     // Người thật đã về đích / đã úp bài: máy đánh nhanh cho xong ván, đỡ phải ngồi chờ

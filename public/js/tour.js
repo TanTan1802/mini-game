@@ -22,6 +22,11 @@
       { el: '#tp-board', text: 'Dừng ở <b>đất trống</b> thì được mua. Người khác dừng ở đất của bạn phải trả <b>tiền thuê</b>. Đủ bộ màu thì xây nhà để thuê cao hơn.' },
       { el: '.tp-hud', text: 'Tiền và tài sản của mọi người ở đây. Hết tiền mà không bán được gì là <b>phá sản</b>.' },
     ],
+    baucua: [
+      { el: '.bc-controls, .bc-board', text: 'Chọn mệnh giá <b>1 · 2 · 5</b>, rồi <b>chạm vào linh vật</b> để đặt. Mỗi ván tối đa 10 điểm.' },
+      { el: '.bc-plate-wrap', text: 'Ai cũng chốt cược thì nhà cái lắc bát. Linh vật ra <b>mấy mặt</b> thì bạn thắng <b>gấp bấy nhiêu</b>; không ra thì nhà cái ăn.' },
+      { el: '.bc-dealer', text: 'Nhà cái <b>đổi người mỗi ván</b>. Tới lượt bạn làm nhà cái thì chỉ cần chạm vào bát để mở.' },
+    ],
   };
   const KEY = (g) => 'vct-tour-' + g;
   const seen = (g) => { try { return localStorage.getItem(KEY(g)) === '1'; } catch (e) { return true; } };

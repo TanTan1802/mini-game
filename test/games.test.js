@@ -397,7 +397,7 @@ test('Cá ngựa: 40 ván máy chơi liên tiếp, tổng điểm luôn bằng 0
   }
 });
 
-test('Phòng: snapshot/restore giữ nguyên ván đang chơi của cả 4 game', () => {
+test('Phòng: snapshot/restore giữ nguyên ván đang chơi của mọi game', () => {
   const { RoomManager, GAMES } = require('../server/rooms');
   const stubIO = () => ({ on() {}, to: () => ({ emit() {} }), sockets: { sockets: new Map() } });
   for (const gameId of Object.keys(GAMES)) {
@@ -443,4 +443,64 @@ test('Tiến lên: tap — lá dùng được và bộ chọn nhanh đều đán
       } catch (e) { assert.fail('Bộ chọn nhanh bị từ chối: ' + e.message); }
     }
   }
+});
+
+test('Bầu cua: trả thưởng theo số mặt, nhà cái xoay vòng, tổng điểm luôn bằng 0', () => {
+  const { BauCua } = require('../server/games/baucua');
+  const seq = [0, 0, 5 / 6 + 0.01]; // bầu, bầu, nai
+  let k = 0;
+  const g = new BauCua([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], { rng: () => 0 });
+  assert.strictEqual(g.getState('a').dealer, 'a');
+  assert.throws(() => g.action('a', { type: 'bet', sym: 'cua', amount: 1 }), /Nhà cái/);
+  g.action('b', { type: 'bet', sym: 'bau', amount: 2 });
+  g.action('b', { type: 'bet', sym: 'ga', amount: 5 });
+  assert.throws(() => g.action('b', { type: 'bet', sym: 'ga', amount: 5 }), /tối đa/);
+  assert.throws(() => g.action('b', { type: 'bet', sym: 'rong', amount: 1 }), /không hợp lệ/);
+  g.action('b', { type: 'ready' });
+  assert.strictEqual(g.phase, 'bet');
+  g.rng = () => seq[k++];
+  g.action('c', { type: 'ready', bets: { nai: 1 } });
+  assert.strictEqual(g.phase, 'open');
+  assert.strictEqual(g.getState('b').dice, null, 'kết quả úp kín');
+  assert.throws(() => g.action('b', { type: 'open' }), /nhà cái/);
+  g.action('a', { type: 'open' });
+  const st = g.getState('b');
+  assert.deepStrictEqual(st.dice, ['bau', 'bau', 'nai']);
+  const pl = Object.fromEntries(st.players.map((p) => [p.id, p.score]));
+  assert.deepStrictEqual(pl, { a: 0, b: -1, c: 1 }); // b: +4 bầu −5 gà; c: +1 nai
+  g.action('c', { type: 'next' });
+  assert.strictEqual(g.getState('a').dealer, 'b');
+  assert.ok(g.getState('c').canRepeat);
+  g.action('c', { type: 'repeat' });
+  assert.deepStrictEqual(g.players[2].bets, { nai: 1 });
+
+  // Máy chơi đủ 3 mức, nhiều ván: luôn hợp lệ, tổng bằng 0
+  const Bots = require('../server/bots');
+  const ids = ['p', 'q', 'r', 's'];
+  const lv = ['easy', 'medium', 'hard', 'medium'];
+  const h = new BauCua(ids.map((id) => ({ id, name: id })));
+  for (let round = 0; round < 60; round++) {
+    for (let i = 0; i < 20 && h.phase !== 'result'; i++) {
+      for (const [n, id] of ids.entries()) { const a = Bots.decide('baucua', h, id, lv[n]); if (a) h.action(id, a); }
+    }
+    assert.strictEqual(h.phase, 'result');
+    assert.strictEqual(h.players.reduce((x, p) => x + p.score, 0), 0);
+    for (const p of h.players) assert.ok(Object.values(p.bets).reduce((x, v) => x + v, 0) <= 10);
+    h.action('p', { type: 'next' });
+  }
+});
+
+test('PWA: service worker lưu đủ mọi file trang cần, manifest hợp lệ', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const pub = path.join(__dirname, '..', 'public');
+  const sw = fs.readFileSync(path.join(pub, 'sw.js'), 'utf8');
+  const core = [...sw.match(/const CORE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  for (const f of core) if (f !== './') assert.ok(fs.existsSync(path.join(pub, f)), 'thiếu ' + f);
+  const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+  const refs = [...html.matchAll(/(?:src|href)="((?:js|css|icons)\/[^"]+)"/g)].map((m) => m[1]);
+  for (const r of refs) assert.ok(core.includes(r), 'sw.js chưa lưu ' + r);
+  const man = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.webmanifest'), 'utf8'));
+  assert.strictEqual(man.display, 'standalone');
+  for (const ic of man.icons) assert.ok(fs.existsSync(path.join(pub, ic.src)), 'thiếu ' + ic.src);
 });

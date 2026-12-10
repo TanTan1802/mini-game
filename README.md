@@ -8,6 +8,7 @@ Bộ game chơi cùng bạn bè **trong cùng mạng Wi-Fi / LAN**: một máy c
 | ♠️ **Poker Texas Hold'em** | 2–8 | [docs/luat-choi/poker.md](docs/luat-choi/poker.md) |
 | 🐴 **Cá Ngựa** | 2–4 | [docs/luat-choi/ca-ngua.md](docs/luat-choi/ca-ngua.md) |
 | 🏠 **Cờ Tỷ Phú** | 2–6 | [docs/luat-choi/co-ty-phu.md](docs/luat-choi/co-ty-phu.md) |
+| 🦀 **Bầu Cua Tôm Cá** | 2–6 | [docs/luat-choi/bau-cua.md](docs/luat-choi/bau-cua.md) |
 
 Luật chơi cũng xem được ngay trong game qua nút **📖 Luật**.
 
@@ -19,7 +20,11 @@ Không cần cài gì, mở link trên điện thoại hoặc máy tính là ch�
 2. Gửi mã (hoặc chạm vào mã để chép **link mời**) cho bạn bè. Họ mở link, nhập tên rồi bấm **Vào**.
 3. Chủ phòng chọn game và bấm **Bắt đầu**.
 
-> **Chủ phòng giữ tab mở trong lúc chơi.** Bản online chạy kiểu ngang hàng (P2P): máy chủ phòng chạy luật chơi, các máy khác kết nối thẳng tới đó qua WebRTC. Chủ phòng đóng tab thì phòng kết thúc. Khách lỡ tải lại trang thì tự vào lại đúng ván.
+> **Chủ phòng giữ tab mở trong lúc chơi.** Bản online chạy kiểu ngang hàng (P2P): máy chủ phòng chạy luật chơi, các máy khác kết nối thẳng tới đó qua WebRTC. Chủ phòng lỡ tải lại trang hay mất mạng một lúc thì ván được khôi phục (khách chờ tối đa 3 phút); chủ phòng bấm Rời phòng thì phòng kết thúc. Khách lỡ tải lại trang thì tự vào lại đúng ván.
+
+### 📲 Cài lên màn hình chính
+
+Mở link trên rồi bấm nút **📲 Cài lên màn hình chính** ở cuối trang chủ (Android / máy tính, trình duyệt Chrome hoặc Edge). Trên iPhone/iPad: trong Safari bấm nút **Chia sẻ** → **Thêm vào MH chính**. Sau khi cài, game mở toàn màn hình như ứng dụng, và **chơi với máy được cả khi không có mạng** (máy đã từng mở trang khi có mạng). Chơi cùng bạn bè thì vẫn cần mạng.
 >
 > Một số mạng chặn kết nối ngang hàng (mạng công ty, vài mạng 4G). Nếu không vào được phòng, thử đổi sang Wi-Fi khác, hoặc dùng cách chạy server bên dưới.
 
@@ -104,6 +109,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 😄 Nhân vật phong cách anime, chuyển động kiểu Live2D: vẽ thành nhiều lớp (tóc sau, thân, đầu, nét mặt, mái tóc) nên đầu khẽ nghiêng và quay, tóc đung đưa lệch nhịp, thân thở nhẹ. 5 biểu cảm (vui, hồi hộp, buồn, đắc ý, suy nghĩ) đổi theo diễn biến ván (chặt heo, bị đá ngựa, trả tiền thuê, còn 1 lá, all-in…), mỗi biểu cảm có cử động đầu riêng (vui nhún, buồn cúi, suy nghĩ nghiêng đầu…), chớp mắt mềm, ngồi ghế da có đèn rọi người đang tới lượt, chat và emoji bay lên thành bong bóng từ nhân vật.
 - 🔊 Âm thanh theo chất liệu: lá bài lướt và đập xuống nỉ, chip đất sét va nhau, xúc xắc nảy trên gỗ, xu kim loại ngân; mỗi lần phát cao độ lệch nhẹ để không nhàm. Rung theo sự kiện (tới lượt, chặt heo / đá ngựa, thắng) và có nút tắt rung riêng trong menu ☰.
 - 💥 Khoảnh khắc lớn có điểm nhấn: chặt heo thì bộ chặt đập xuống nảy 2 lần, sóng lan trên nỉ, bụi bay; về Nhất / thắng pot thì bàn zoom nhẹ. Pháo giấy, lấp lánh, bụi vẽ trên một canvas duy nhất (tự tắt khi hết hạt).
+- 🦀 Bầu Cua Tôm Cá: nhà cái xoay vòng mỗi ván, chạm linh vật để đặt chip 1/2/5 (tối đa 10 điểm mỗi ván), nút **↺ Như ván trước** để đặt lại bằng một chạm; nhà cái lắc bát sứ rồi chạm để mở, linh vật trúng sáng lên, xu bay giữa nhà cái và người chơi.
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
@@ -115,7 +121,7 @@ server/
   index.js          Server HTTP + Socket.io, in địa chỉ LAN
   rooms.js          Phòng chơi, chat, chuyển hành động tới game, tự đi thay người đã rời
   games/            Logic từng game (chạy hoàn toàn ở server, người chơi không gian lận được)
-    tienlen.js  poker.js  cangua.js  typhu.js  cards.js
+    tienlen.js  poker.js  cangua.js  typhu.js  baucua.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật anime nhiều lớp bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)
@@ -124,12 +130,14 @@ public/
   js/particles.js   Hạt hiệu ứng trên canvas (pháo giấy, lấp lánh, bụi, sóng)
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
-  js/app.js         Sảnh, phòng chờ, chat
+  js/app.js         Sảnh, phòng chờ, chat, nút cài ứng dụng
+  js/tour.js        Hướng dẫn chơi thử lần đầu từng game
+  sw.js  manifest.webmanifest  icons/   Cài lên màn hình chính, chạy offline
   js/games/         Giao diện từng game
 docs/luat-choi/     Luật chơi chi tiết (Markdown)
 render.yaml         Cấu hình triển khai lên Render (chơi online)
 scripts/build-pages.js  Tạo bản web tĩnh P2P cho GitHub Pages
-server/bots.js      Máy chơi (AI) 3 chế độ cho cả 4 game
+server/bots.js      Máy chơi (AI) 3 chế độ cho cả 5 game
 test/bot-sim.js     Cho máy đấu với nhau để đo độ khó
 tools/              npm run perf (đo FPS) · npm run shots (chụp màn hình)
 public/js/net.js    Lớp kết nối: Socket.io (server) hoặc P2P (PeerJS, chủ phòng chạy luật chơi)
@@ -148,7 +156,7 @@ Cần Playwright (chỉ cho công cụ, không ảnh hưởng game): `npm i -D p
 npm run perf
 ```
 
-Tự bật server, chơi 4 game với máy trên điện thoại giả lập (CPU chậm 4 lần), in FPS và thời gian cập nhật. Ngân sách: FPS ≥ 55 (Tỷ Phú ≥ 50), cập nhật trung vị ≤ 16 ms. Chỉ đo vài game: `GAMES=tienlen,poker npm run perf`.
+Tự bật server, chơi 5 game với máy trên điện thoại giả lập (CPU chậm 4 lần), in FPS và thời gian cập nhật. Ngân sách: FPS ≥ 55 (Tỷ Phú ≥ 50), cập nhật trung vị ≤ 16 ms. Chỉ đo vài game: `GAMES=tienlen,poker npm run perf`.
 
 ```bash
 npm run shots -- truoc-thay-doi

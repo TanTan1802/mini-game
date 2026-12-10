@@ -29,7 +29,7 @@ fs.mkdirSync(path.join(OUT, 'js', 'vendor'), { recursive: true });
 fs.copyFileSync(peerSrc, path.join(OUT, 'js', 'vendor', 'peerjs.min.js'));
 
 // 3. Bộ máy luật chơi: gói server/rooms.js + server/games/*.js (CommonJS) thành 1 file cho trình duyệt
-const modules = ['rooms', 'bots', 'games/cards', 'games/tienlen', 'games/poker', 'games/cangua', 'games/typhu'];
+const modules = ['rooms', 'bots', 'games/cards', 'games/tienlen', 'games/poker', 'games/cangua', 'games/typhu', 'games/baucua'];
 let bundle = `// Tự động tạo từ server/rooms.js và server/games/*.js — đừng sửa tay\n(function () {
   var defs = {}, cache = {};
   function norm(from, req) {
@@ -52,7 +52,7 @@ bundle += `  window.Engine = load('rooms');\n})();\n`;
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), bundle);
 
 // 4. Luật chơi
-const RULES = { poker: 'poker.md', tienlen: 'tien-len.md', cangua: 'ca-ngua.md', typhu: 'co-ty-phu.md' };
+const RULES = { poker: 'poker.md', tienlen: 'tien-len.md', cangua: 'ca-ngua.md', typhu: 'co-ty-phu.md', baucua: 'bau-cua.md' };
 fs.mkdirSync(path.join(OUT, 'rules'), { recursive: true });
 for (const [id, f] of Object.entries(RULES)) {
   fs.copyFileSync(path.join(ROOT, 'docs', 'luat-choi', f), path.join(OUT, 'rules', id + '.md'));
@@ -66,7 +66,24 @@ if (!html.includes(ioTag)) throw new Error('Không tìm thấy thẻ socket.io t
 html = html.replace(ioTag, '<script src="js/vendor/peerjs.min.js"></script>\n  <script src="js/engine.js"></script>');
 fs.writeFileSync(indexPath, html);
 
-// 6. GitHub Pages: không xử lý Jekyll
+// 6. Service worker: lưu thêm bộ máy luật chơi + luật, đổi phiên bản theo nội dung để máy khách cập nhật
+const swPath = path.join(OUT, 'sw.js');
+let sw = fs.readFileSync(swPath, 'utf8');
+const extra = ['js/vendor/peerjs.min.js', 'js/engine.js', ...Object.keys(RULES).map((id) => `rules/${id}.md`)];
+if (!sw.includes('/* EXTRA */') || !sw.includes("const VERSION = 'dev';")) throw new Error('sw.js thiếu chỗ đánh dấu EXTRA/VERSION');
+sw = sw.replace('/* EXTRA */', extra.map((f) => `'${f}',`).join(' '));
+const hash = require('crypto').createHash('sha1');
+(function walk(dir) {
+  for (const f of fs.readdirSync(dir).sort()) {
+    const p = path.join(dir, f);
+    if (fs.statSync(p).isDirectory()) walk(p);
+    else if (f !== 'sw.js') hash.update(f).update(fs.readFileSync(p));
+  }
+})(OUT);
+sw = sw.replace("const VERSION = 'dev';", `const VERSION = '${hash.digest('hex').slice(0, 10)}';`);
+fs.writeFileSync(swPath, sw);
+
+// 7. GitHub Pages: không xử lý Jekyll
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 console.log('✅ Đã tạo bản web tĩnh tại', path.relative(process.cwd(), OUT) || '.');

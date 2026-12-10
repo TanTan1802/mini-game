@@ -7,10 +7,10 @@
 const { chromium, startServer, openPage, soloStart, autoPlay, startRecording, stopRecording } = require('./lib');
 
 const SECONDS = Number(process.argv[2]) || 20;
-const ALL = [['tienlen', 'Tiến Lên', 3], ['poker', 'Poker', 4], ['cangua', 'Cá Ngựa', 3], ['typhu', 'Tỷ Phú', 3]];
+const ALL = [['tienlen', 'Tiến Lên', 3], ['poker', 'Poker', 4], ['cangua', 'Cá Ngựa', 3], ['typhu', 'Tỷ Phú', 3], ['baucua', 'Bầu Cua', 3]];
 // GAMES=tienlen,poker npm run perf  → chỉ đo vài game
 const GAMES = process.env.GAMES ? ALL.filter(([id]) => process.env.GAMES.split(',').includes(id)) : ALL;
-const BUDGET = { tienlen: 55, poker: 55, cangua: 55, typhu: 50 };
+const BUDGET = { tienlen: 55, poker: 55, cangua: 55, typhu: 50, baucua: 55 };
 
 (async () => {
   const server = await startServer(Number(process.env.PERF_PORT) || 4789);

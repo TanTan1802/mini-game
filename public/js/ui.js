@@ -75,12 +75,12 @@ const UI = {
   },
 
   toastTimer: null,
-  toast(msg, type = 'info') {
+  toast(msg, type = 'info', ms = 2600) {
     const el = document.getElementById('toast');
     el.textContent = msg;
     el.className = `toast ${type}`;
     clearTimeout(UI.toastTimer);
-    UI.toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    UI.toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
   },
 
   money(n) { return Number(n).toLocaleString('vi-VN'); },

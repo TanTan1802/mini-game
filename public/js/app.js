@@ -11,9 +11,10 @@
     poker: { icon: '♠️', desc: "Texas Hold'em, 2–8 người" },
     cangua: { icon: '🐴', desc: 'Đua ngựa về chuồng, 2–4 người' },
     typhu: { icon: '🏠', desc: 'Mua đất xây nhà, 2–6 người' },
+    baucua: { icon: '🦀', desc: 'Lắc bát đoán linh vật, 2–6 người' },
   };
-  const GAME_ORDER = ['tienlen', 'poker', 'cangua', 'typhu'];
-  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú' };
+  const GAME_ORDER = ['tienlen', 'poker', 'cangua', 'typhu', 'baucua'];
+  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú', baucua: 'Bầu Cua Tôm Cá' };
 
   let playerId = store.get('vct-player-id');
   if (!playerId) {
@@ -99,6 +100,30 @@
     } catch (e) { /* trình duyệt không cho: bỏ qua */ } finally { wakePending = false; }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wantAwake) setAwake(true); });
+
+  // ---------- Cài lên màn hình chính (PWA) ----------
+  // Service worker chỉ chạy trên https hoặc localhost (link GitHub Pages); mạng LAN http thì bỏ qua.
+  if ('serviceWorker' in navigator && window.isSecureContext && !/[?&]nosw\b/.test(location.search)) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* không sao */ }));
+  }
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let installEvt = null;
+  const installBtn = $('btn-install');
+  const showInstall = (on) => installBtn.classList.toggle('hidden', !on || standalone());
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; showInstall(true); });
+  window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); UI.toast('Đã cài xong! Mở "Vui Cuối Tuần" từ màn hình chính nhé.', 'success'); });
+  if (isIOS && window.isSecureContext) showInstall(true); // Safari không có nút cài tự động: hướng dẫn tay
+  installBtn.onclick = async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const r = await installEvt.userChoice.catch(() => null);
+      if (r && r.outcome === 'accepted') showInstall(false);
+      installEvt = null;
+    } else {
+      UI.toast('Trên iPhone/iPad: bấm nút Chia sẻ ⬆️ ở thanh Safari → chọn "Thêm vào MH chính".', 'info', 7000);
+    }
+  };
   socket.on('host-gone', () => {
     $('conn-status').classList.add('hidden');
     if (room) UI.toast('Chủ phòng đã đóng phòng hoặc mất kết nối.', 'error');
@@ -172,8 +197,8 @@
     { id: 'hard', icon: '🔴', name: 'Khó', tag: 'Cao thủ', desc: 'Đếm bài, tính trước nhiều nước, canh từng sơ hở và dồn vốn rất khôn.' },
   ];
   const LEVEL_NAME = Object.fromEntries(LEVELS.map((l) => [l.id, l.name]));
-  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6 };
-  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3 };
+  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6, baucua: 6 };
+  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3, baucua: 3 };
   let soloLevel = store.get('vct-level') || 'medium';
   const botCountFor = (g) => {
     const v = Number(store.get('vct-bots-' + g)) || DEFAULT_BOTS[g];
@@ -382,7 +407,7 @@
   });
 
   function renderGame() {
-    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú' };
+    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua' };
     $('game-title').textContent = window.innerWidth < 600 ? SHORT[gameState.game] : GAME_NAMES[gameState.game];
     $('game-room-code').textContent = room.code;
     const spectator = !room.gamePlayers.includes(playerId);

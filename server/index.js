@@ -15,7 +15,7 @@ const io = new Server(server);
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Luật chơi (markdown) để client hiển thị
-const RULE_FILES = { poker: 'poker.md', tienlen: 'tien-len.md', cangua: 'ca-ngua.md', typhu: 'co-ty-phu.md' };
+const RULE_FILES = { poker: 'poker.md', tienlen: 'tien-len.md', cangua: 'ca-ngua.md', typhu: 'co-ty-phu.md', baucua: 'bau-cua.md' };
 app.get('/rules/:game', (req, res) => {
   const f = RULE_FILES[req.params.game];
   if (!f) return res.status(404).send('Không có luật cho game này');
