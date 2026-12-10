@@ -101,7 +101,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - ✨ Ngựa và quân cờ đi từng ô. Nếu thiết bị bật chế độ giảm chuyển động thì animation tự tắt.
 - 🎰 Bàn chơi có chiều sâu: mặt bàn nghiêng theo phối cảnh, viền gỗ dày có đệm da, vân nỉ, đèn rọi, ô đặt bài in trên nỉ (ghế và bài trên tay giữ phẳng để dễ đọc).
 - 🃏 Lá bài 3D: có độ dày, bóng đổ theo độ cao, lật thật (chia bài úp rồi lật lên, bài đối thủ lật giữa không trung), đáp xuống bàn có nảy.
-- 😄 Nhân vật sống động: 5 biểu cảm (vui, hồi hộp, buồn, đắc ý, suy nghĩ) đổi theo diễn biến ván (chặt heo, bị đá ngựa, trả tiền thuê, còn 1 lá, all-in…), chớp mắt và thở nhẹ khi ngồi chờ, ngồi ghế da có đèn rọi người đang tới lượt, chat và emoji bay lên thành bong bóng từ nhân vật.
+- 😄 Nhân vật phong cách anime, chuyển động kiểu Live2D: vẽ thành nhiều lớp (tóc sau, thân, đầu, nét mặt, mái tóc) nên đầu khẽ nghiêng và quay, tóc đung đưa lệch nhịp, thân thở nhẹ. 5 biểu cảm (vui, hồi hộp, buồn, đắc ý, suy nghĩ) đổi theo diễn biến ván (chặt heo, bị đá ngựa, trả tiền thuê, còn 1 lá, all-in…), mỗi biểu cảm có cử động đầu riêng (vui nhún, buồn cúi, suy nghĩ nghiêng đầu…), chớp mắt mềm, ngồi ghế da có đèn rọi người đang tới lượt, chat và emoji bay lên thành bong bóng từ nhân vật.
 - 🔊 Âm thanh theo chất liệu: lá bài lướt và đập xuống nỉ, chip đất sét va nhau, xúc xắc nảy trên gỗ, xu kim loại ngân; mỗi lần phát cao độ lệch nhẹ để không nhàm. Rung theo sự kiện (tới lượt, chặt heo / đá ngựa, thắng) và có nút tắt rung riêng trong menu ☰.
 - 💥 Khoảnh khắc lớn có điểm nhấn: chặt heo thì bộ chặt đập xuống nảy 2 lần, sóng lan trên nỉ, bụi bay; về Nhất / thắng pot thì bàn zoom nhẹ. Pháo giấy, lấp lánh, bụi vẽ trên một canvas duy nhất (tự tắt khi hết hạt).
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
@@ -118,7 +118,7 @@ server/
     tienlen.js  poker.js  cangua.js  typhu.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
-  js/avatar.js      Vẽ nhân vật bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)
+  js/avatar.js      Vẽ nhân vật anime nhiều lớp bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)
   js/emotions.js    Suy ra cảm xúc nhân vật từ diễn biến game, chớp mắt
   js/sound.js       Âm thanh tổng hợp theo chất liệu + bảng rung
   js/particles.js   Hạt hiệu ứng trên canvas (pháo giấy, lấp lánh, bụi, sóng)
@@ -161,6 +161,7 @@ Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shot
 ### Vì sao giao diện nhẹ
 
 - **Vẽ lại tối thiểu:** mỗi lần trạng thái đổi, view sinh HTML rồi `UI.render` chỉ sửa phần khác bản cũ. Nhánh nào giống hệt thì bỏ qua bằng `isEqualNode` (so sánh gốc trong trình duyệt).
+- **Nhân vật cử động tiết kiệm:** trên điện thoại chỉ người đang tới lượt cử động, chia bước khoảng 6 lần vẽ/giây trên một lớp riêng; hình nhỏ (quân cờ, danh sách) dùng bản ít nét và đứng yên.
 - **Nhân vật "lười":** trong game, nhân vật chỉ là thẻ `<svg data-av>` rỗng; `Avatar.hydrate` gắn bản sao SVG đã dựng sẵn, nên trình duyệt không phải phân tích lại vài KB đường vẽ mỗi lần.
 - **Bàn nghiêng 3D:** vị trí trong bàn đo bằng toạ độ của chính bàn (`data-space`), không bị phép chiếu làm lệch.
 - **Animation chỉ chạy khi cần:** không có animation lặp vô hạn trên bàn; chỉ báo lượt nhún vài nhịp rồi đứng yên; canvas hạt tự ẩn khi hết hạt.

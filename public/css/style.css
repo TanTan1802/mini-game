@@ -176,6 +176,7 @@ input::placeholder { color: #6d6658; }
   border: 3px solid var(--gold); box-shadow: 0 0 0 5px rgba(212, 175, 55, .15), 0 10px 24px rgba(0, 0, 0, .6); transition: transform .2s;
 }
 .profile-avatar:hover { transform: scale(1.05) rotate(-3deg); }
+.profile-avatar .avatar-svg { width: 100%; height: 100%; }
 .profile-avatar::after {
   content: '✎'; position: absolute; right: -2px; bottom: -2px; background: var(--gold-grad); color: #2a1d00; border-radius: 50%;
   width: 32px; height: 32px; display: grid; place-items: center; font-size: 17px; font-weight: 900; box-shadow: 0 3px 8px rgba(0, 0, 0, .5);

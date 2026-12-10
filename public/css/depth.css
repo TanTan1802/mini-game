@@ -191,16 +191,68 @@ body.lite .ct-felt::before { display: none; }
 
 /* ================= Phase 3: nhân vật sống động ================= */
 /* Chớp mắt: emotions.js gắn class .blink vài trăm ms */
-.avatar-svg .av-eyes { transform-box: fill-box; transform-origin: center; transition: transform .07s ease-in; }
+.avatar-svg .av-eyes { transform-box: fill-box; transform-origin: center; transition: transform .085s cubic-bezier(.45, 0, .6, 1); }
 .avatar-svg.blink .av-eyes { transform: scaleY(.12); }
-/* Thở: nhún rất nhẹ theo trục dọc, lệch nhịp giữa các ghế.
-   Chỉ bật trên máy tính: trên điện thoại hiệu ứng liên tục này làm Poker tụt ~3-4 FPS. */
-@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.035) translateY(-.5px); } }
+/* ===== Nhân vật "2.5D" kiểu Live2D =====
+   SVG tách lớp: tóc sau (.av-hb), thân (.av-body), đầu (.av-head) chứa mặt (.av-face) và mái (.av-bangs).
+   Đầu nghiêng quanh cổ; nét mặt trượt cùng chiều nhiều hơn viền đầu (thị sai -> cảm giác quay đầu);
+   tóc sau đung đưa lệch nhịp; thân thở theo chu kỳ khác. Toạ độ theo hình vẽ (transform-box: view-box). */
+.avatar-svg .av-head, .avatar-svg .av-react { transform-box: view-box; transform-origin: 60px 90px; }
+.avatar-svg .av-hb { transform-box: view-box; transform-origin: 60px 28px; }
+.avatar-svg .av-body { transform-box: view-box; transform-origin: 60px 118px; }
+.avatar-svg .av-face, .avatar-svg .av-bangs { transform-box: view-box; }
+@keyframes avHead { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg) translateY(-.6px); } }
+@keyframes avFace { 0%, 100% { transform: translate(-1.2px, .2px); } 50% { transform: translate(1.2px, -.3px); } }
+@keyframes avBangs { 0%, 100% { transform: translateX(-.4px); } 50% { transform: translateX(.7px); } }
+@keyframes avHair { 0%, 100% { transform: rotate(1.8deg) translateX(.4px); } 50% { transform: rotate(-1.8deg) translateX(-.4px); } }
+@keyframes avBody { 0%, 100% { transform: none; } 50% { transform: scale(1.012, 1.022); } }
+/* Máy tính: mọi nhân vật trên bàn đều "sống"; điện thoại: chỉ người đang tới lượt + khung tạo nhân vật
+   (hiệu ứng liên tục trên nhiều SVG làm máy yếu tụt FPS). */
 @media (hover: hover) and (pointer: fine) {
-  .seat-av .avatar-svg, .pill-av .avatar-svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
-  .seat:nth-child(2n) .seat-av .avatar-svg, .tp-pill:nth-child(2n) .pill-av .avatar-svg { animation-duration: 4.1s; animation-delay: -1.3s; }
-  .seat:nth-child(3n) .seat-av .avatar-svg, .tp-pill:nth-child(3n) .pill-av .avatar-svg { animation-duration: 3.2s; animation-delay: -2.2s; }
+  .seat-av, .pill-av, .cn-av { --avd: 0s; }
+  .seat:nth-child(2n) .seat-av, .tp-pill:nth-child(2n) .pill-av, .cn-player:nth-child(2n) .cn-av { --avd: -1.6s; }
+  .seat:nth-child(3n) .seat-av, .tp-pill:nth-child(3n) .pill-av, .cn-player:nth-child(3n) .cn-av { --avd: -2.9s; }
+  .seat-av .av-head, .pill-av .av-head, .cn-av .av-head { animation: avHead 4.4s ease-in-out var(--avd) infinite; }
+  .seat-av .av-face, .pill-av .av-face, .cn-av .av-face { animation: avFace 4.4s ease-in-out var(--avd) infinite; }
+  .seat-av .av-bangs, .pill-av .av-bangs, .cn-av .av-bangs { animation: avBangs 4.4s ease-in-out calc(var(--avd) - .35s) infinite; }
+  .seat-av .av-hb, .pill-av .av-hb, .cn-av .av-hb { animation: avHair 4.4s ease-in-out calc(var(--avd) - .7s) infinite; }
+  .seat-av .av-body, .pill-av .av-body, .cn-av .av-body { animation: avBody 3.3s ease-in-out var(--avd) infinite; }
 }
+.seat.turn .seat-av, .tp-pill.turn .pill-av, .cn-player.turn .cn-av, .ae-preview { --avd: 0s; }
+.seat.turn .seat-av .av-head, .tp-pill.turn .pill-av .av-head, .cn-player.turn .cn-av .av-head, .ae-preview .av-head { animation: avHead 4.4s ease-in-out infinite; }
+.seat.turn .seat-av .av-face, .tp-pill.turn .pill-av .av-face, .cn-player.turn .cn-av .av-face, .ae-preview .av-face { animation: avFace 4.4s ease-in-out infinite; }
+.seat.turn .seat-av .av-bangs, .tp-pill.turn .pill-av .av-bangs, .cn-player.turn .cn-av .av-bangs, .ae-preview .av-bangs { animation: avBangs 4.4s ease-in-out -.35s infinite; }
+.seat.turn .seat-av .av-hb, .tp-pill.turn .pill-av .av-hb, .cn-player.turn .cn-av .av-hb, .ae-preview .av-hb { animation: avHair 4.4s ease-in-out -.7s infinite; }
+.seat.turn .seat-av .av-body, .tp-pill.turn .pill-av .av-body, .cn-player.turn .cn-av .av-body, .ae-preview .av-body { animation: avBody 3.3s ease-in-out infinite; }
+
+/* Điện thoại: chuyển động lắc lư chậm nên chia bước (~6 lần vẽ/giây, mỗi bước <0.3°: mắt không thấy giật)
+   thay vì vẽ lại 60 lần/giây — tiết kiệm pin và giữ FPS cho bàn chơi. */
+@media (hover: none), (pointer: coarse) {
+  .seat.turn .seat-av .avatar-svg g, .tp-pill.turn .pill-av .avatar-svg g, .cn-player.turn .cn-av .avatar-svg g { animation-timing-function: steps(14); }
+  .avatar-svg .av-react { animation-timing-function: ease-out !important; }
+}
+
+/* Nhân vật đang cử động được đặt trên lớp riêng: mỗi khung hình chỉ vẽ lại ô nhân vật,
+   không kéo theo ghế (đổ bóng, đèn rọi) xung quanh. */
+.seat.turn .seat-av .avatar-svg, .tp-pill.turn .pill-av .avatar-svg, .cn-player.turn .cn-av .avatar-svg, .ae-preview .avatar-svg { will-change: transform; }
+@media (hover: hover) and (pointer: fine) { .seat-av .avatar-svg, .pill-av .avatar-svg, .cn-av .avatar-svg { will-change: transform; } }
+
+/* Quân cờ Tỷ Phú (có đổ bóng, nhảy liên tục) và hình nhỏ trong thẻ đất: đứng yên */
+.pawn-head .avatar-svg g, .deed-owner .avatar-svg g { animation: none !important; }
+
+/* Biểu cảm chuyển dần: mỗi cảm xúc có một cử động đầu riêng (chạy 1 lần), nét mặt mới hiện mờ dần */
+@keyframes avFaceIn { from { opacity: .35; } }
+.avatar-svg .av-eyes { animation: avFaceIn .3s ease-out; }
+@keyframes avHop { 0%, 100% { transform: none; } 25% { transform: translateY(-3.2px) rotate(1deg); } 45% { transform: none; } 65% { transform: translateY(-1.6px); } }
+@keyframes avDroop { to { transform: rotate(-3deg) translateY(1.6px); } }
+@keyframes avSmug { to { transform: rotate(4deg) translateY(-.4px); } }
+@keyframes avThink { to { transform: rotate(-5deg); } }
+@keyframes avShiver { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-.8px); } 40%, 80% { transform: translateX(.8px); } }
+.avatar-svg[data-emo="happy"] .av-react { animation: avHop .75s ease-out; }
+.avatar-svg[data-emo="sad"] .av-react { animation: avDroop .7s cubic-bezier(.3, .7, .4, 1) forwards; }
+.avatar-svg[data-emo="smug"] .av-react { animation: avSmug .5s cubic-bezier(.3, 1.5, .5, 1) forwards; }
+.avatar-svg[data-emo="thinking"] .av-react { animation: avThink .8s cubic-bezier(.3, .8, .4, 1) forwards; }
+.avatar-svg[data-emo="nervous"] .av-react { animation: avShiver .45s linear 3; }
 
 /* Ghế 2.5D: lưng ghế da sau nhân vật, viền vàng, đổ bóng xuống phải */
 .seat::before {
@@ -239,10 +291,10 @@ body.lite .ct-felt::before { display: none; }
 }
 
 /* Nhẹ / giảm chuyển động: tắt thở, chớp mắt, đèn rọi tĩnh */
-body.lite .seat-av .avatar-svg, body.lite .pill-av .avatar-svg { animation: none; }
+body.lite .avatar-svg g { animation: none !important; }
 body.lite .seat::before { box-shadow: inset 0 0 0 2px rgba(246, 226, 122, .45); }
 @media (prefers-reduced-motion: reduce) {
-  .seat-av .avatar-svg, .pill-av .avatar-svg { animation: none; }
+  .avatar-svg g { animation: none !important; }
   .fx-bubble { animation-duration: .01s; animation-delay: 2.5s; }
 }
 
