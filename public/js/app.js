@@ -663,6 +663,62 @@
     document.addEventListener('click', (e) => { if (e.target.closest('[data-net]')) showNet(); });
   }
 
+  // ---------- Lì xì Tết (mỗi người mỗi ngày một bao, trong tuần giáp Tết tới hết mùng 15) ----------
+  function renderLixi() {
+    const box = $('lixi-box');
+    const info = Season.tetInfo();
+    if (!info || !info.active) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const name = $('inp-name').value.trim();
+    const today = Season.vnDay();
+    const got = name ? Stats.lixiOf(name, today) : 0;
+    const board = '<button class="btn btn-ghost btn-small" data-tetboard>🏆 Bảng Tết</button>';
+    if (!info.lixi) {
+      box.className = 'lixi-box wait';
+      box.innerHTML = `<span class="lx-mini">🧧</span><div class="grow"><b>Tết ${info.name} ${info.icon}</b><small>${Season.tetDayName(info.day)} · lì xì mở từ tuần giáp Tết</small></div>${board}`;
+    } else if (got) {
+      box.className = 'lixi-box done';
+      box.innerHTML = `<span class="lx-mini">🧧</span><div class="grow"><b>Hôm nay ${UI.esc(name)} đã nhận lì xì +${got}</b><small>${Season.tetDayName(info.day)} · mai quay lại nhận tiếp nhé</small></div>${board}`;
+    } else {
+      box.className = 'lixi-box ready';
+      box.innerHTML = `<button class="lx-open" data-lixi><span class="lx-env-mini"><i>福</i></span><span class="grow"><b>Lì xì hôm nay — chạm để mở!</b><small>${Season.tetDayName(info.day)}${info.day === 0 ? ' · mùng 1 được gấp đôi 🎉' : ''}</small></span></button>${board}`;
+    }
+  }
+  function openLixi() {
+    const name = $('inp-name').value.trim();
+    if (!name) { UI.toast('Nhập tên nhân vật trước — lì xì ghi theo tên nhé!', 'error'); $('inp-name').focus(); return; }
+    const info = Season.tetInfo();
+    if (!info || !info.lixi) return;
+    const today = Season.vnDay();
+    if (Stats.lixiOf(name, today)) { renderLixi(); return; }
+    const roll = Season.lixiRoll(Math.random, info.day);
+    store.set('vct-name', name);
+    Stats.addLixi(name, today, roll.amt, myAvatar);
+    $('lixi-stage').innerHTML = `
+      <div class="lx-env" data-key="env"><div class="lx-card"><small>Lộc của ${UI.esc(name)}</small><b>+${roll.amt}</b><span>điểm may mắn${roll.bonus > 1 ? ' (mùng 1 ×2)' : ''}</span></div>
+        <div class="lx-front"><i>福</i></div><div class="lx-flap"></div></div>
+      <p class="lx-wish">“${UI.esc(roll.wish)}”</p>
+      <p class="muted lx-note">Lì xì được cộng vào <b>🏆 Bảng Tết</b> (danh hiệu 🧧 Lộc nhất nhà). Mai quay lại nhận bao mới!</p>
+      <button class="btn btn-primary" data-tetboard>🏆 Xem Bảng Tết</button>`;
+    openModal('lixi-modal');
+    const env = $('lixi-stage').querySelector('.lx-env');
+    UI.sfx('chip');
+    setTimeout(() => {
+      env.classList.add('open');
+      UI.sfx(roll.base >= 8 ? 'fanfare' : 'coin');
+      UI.buzz('win');
+      if (window.FX) { FX.confetti(); if (roll.base >= 18) FX.banner('LỘC LỚN!', { sub: `+${roll.amt} điểm may mắn`, duration: 1600 }); }
+    }, 650);
+    renderLixi();
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-lixi]')) openLixi();
+    else if (e.target.closest('[data-tetboard]')) { closeModals(); showBoard('tet'); }
+  });
+  $('inp-name').addEventListener('input', () => renderLixi());
+  renderLixi();
+  setInterval(renderLixi, 60 * 1000); // qua nửa đêm: bao lì xì mới
+
   function showBoard(game) {
     if (game) lbGame = game;
     $('board-body').innerHTML = Stats.html(lbGame);
@@ -672,7 +728,7 @@
     const t = e.target.closest('[data-lb]');
     if (t) showBoard(t.dataset.lb);
   });
-  $('btn-board').onclick = () => showBoard('all');
+  $('btn-board').onclick = () => { const t = Season.tetInfo(); showBoard(t && t.active ? 'tet' : 'all'); };
   $('menu-board').onclick = () => { closeModals(); showBoard(gameState ? gameState.game : 'all'); };
   $('board-clear').onclick = () => {
     if (!confirm('Xoá toàn bộ bảng xếp hạng? Máy của mọi người khi vào chung phòng với bạn cũng sẽ xoá theo.')) return;

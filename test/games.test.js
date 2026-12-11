@@ -733,3 +733,80 @@ test('Kết nối online: cấu hình TURN hợp lệ, link mời mang theo đư
   assert.equal(ICE.classify([host, s1, s2]).level, 'symmetric');
   assert.equal(ICE.classify([host, s1, s2, c('candidate:4 1 udp 41885439 5.6.7.8 49152 typ relay raddr 113.22.1.9 rport 50000')]).level, 'relay');
 });
+
+test('Tết: năm can chi, khoảng ngày lì xì, số lì xì hợp lệ', () => {
+  const S = require('../public/js/season');
+  assert.equal(S.canChi(2026), 'Bính Ngọ');
+  assert.equal(S.canChi(2027), 'Đinh Mùi');
+  const at = (d) => S.tetInfo(new Date(d + 'T12:00:00+07:00'));
+  assert.equal(at('2026-12-11').active, false);
+  assert.equal(at('2026-12-29').active, true);
+  assert.equal(at('2026-12-29').lixi, false); // còn hơn 1 tuần: chưa phát lì xì
+  assert.equal(at('2027-01-31').lixi, true);
+  assert.equal(at('2027-02-06').day, 0);
+  assert.equal(S.tetDayName(0), 'mùng 1 Tết');
+  assert.equal(at('2027-02-21').active, false);
+  assert.equal(at('2027-02-21').recent, true); // vẫn xem lại được bảng Tết
+  assert.equal(S.vnDay(Date.parse('2027-02-05T18:00:00Z')), '2027-02-06'); // 1 giờ sáng mùng 1 giờ Việt Nam
+  for (let i = 0; i < 2000; i++) {
+    const r = S.lixiRoll(Math.random, i % 3 === 0 ? 0 : 3);
+    assert.ok(r.amt >= 1 && r.amt <= 176 && S.WISHES.includes(r.wish));
+  }
+  assert.equal(S.lixiRoll(() => 0, 0).amt, 2); // mùng 1 gấp đôi
+});
+
+test('Tết: lì xì mỗi người mỗi ngày một lần (kể cả nhận ở 2 máy), bảng Tết + danh hiệu, chặn dữ liệu lì xì giả', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'stats.js'), 'utf8');
+  const Season = require('../public/js/season');
+  const NOW = Date.parse('2027-02-07T10:00:00+07:00');
+  const device = () => {
+    const store = {};
+    const win = {};
+    const RealDate = Date;
+    const FakeDate = class extends RealDate { static now() { return NOW; } };
+    vm.runInNewContext(src, {
+      window: win, Date: FakeDate, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+      UI: { esc: (x) => x, money: String }, Avatar: { svg: () => '' },
+    });
+    win.Season = { ...Season, tetInfo: () => Season.tetInfo(new Date(NOW)) };
+    return win.Stats;
+  };
+  const A = device();
+  const B = device();
+  assert.equal(A.addLixi('Bà Nội', '2027-02-07', 8), true);
+  assert.equal(A.addLixi('bà  nội', '2027-02-07', 9), false); // cùng người, cùng ngày
+  assert.equal(B.addLixi('Bà Nội', '2027-02-07', 5), true); // nhận ở máy khác
+  assert.equal(B.addLixi('Bà Nội', '2027-02-06', 6), true);
+  assert.equal(A.merge(B.exportData()), 1); // chỉ thêm ngày 06, ngày 07 không cộng trùng
+  assert.equal(A.lixiOf('Bà Nội', '2027-02-07'), 8);
+  // Ván chơi trong dịp Tết
+  const { XiDach } = require('../server/games/xidach');
+  const Bots = require('../server/bots');
+  const players = [{ id: 'a', name: 'Bà Nội' }, { id: 'b', name: 'Cháu Na' }];
+  const g = new XiDach(players);
+  for (let r = 0; r < 12; r++) {
+    while (g.phase !== 'result') { const p = g.players.find((q) => Bots.decide('xidach', g, q.id, 'medium')); g.action(p.id, Bots.decide('xidach', g, p.id, 'medium')); }
+    A.record(g.getState('a'), { code: 'TET1', players });
+    g.action('a', { type: 'next' });
+  }
+  const info = Season.tetInfo(new Date(NOW));
+  const rows = A.table('all', [info.start, info.end]);
+  const ba = rows.find((r) => r.name === 'Bà Nội');
+  assert.equal(ba.lixi, 14);
+  assert.equal(ba.played, 12);
+  assert.equal(A.table('all').find((r) => r.name === 'Bà Nội').played, 12); // lì xì không tính là ván
+  const ts = A.titles(rows);
+  assert.ok(ts.some((t) => t.title === 'Lộc nhất nhà' && t.name === 'Bà Nội'));
+  assert.ok(ts.some((t) => t.title === 'Chăm chơi nhất'));
+  assert.ok(/Tết Đinh Mùi/.test(A.html('tet')) && /Lộc nhất nhà/.test(A.html('tet')));
+  // Dữ liệu lì xì giả từ máy khác bị bỏ qua
+  const bad = { v: 2, cleared: 0, avatars: {}, events: {
+    'lixi|2027-02-07|ong': { t: NOW, g: 'lixi', r: [['Ông', 5000, 0, 1]] },
+    'gia-mao': { t: NOW, g: 'lixi', r: [['Ông', 5, 0, 1]] },
+    'lixi|2027-02-07|chu': { t: NOW, g: 'lixi', r: [['Chú', 5, 0, 1], ['Thím', 5, 0, 1]] },
+  } };
+  assert.equal(A.merge(bad), 0);
+});

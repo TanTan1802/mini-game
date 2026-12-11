@@ -1189,3 +1189,58 @@ html.big-mode .tl-actions .btn-icon { min-width: 54px; font-size: 22px; }
   html.big-mode .seat-name { font-size: 14px; }
   html.big-mode .seat-sub { font-size: 13px; }
 }
+
+/* =========================================================
+   Sự kiện Tết: lì xì + bảng Tết
+   ========================================================= */
+.lixi-box { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; color: #fff6dc;
+  background: linear-gradient(135deg, #b3122a, #7c0a1c); border: 1px solid #f0c95a; box-shadow: 0 6px 18px rgba(120, 0, 20, .45); }
+.lixi-box .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lixi-box small { opacity: .85; font-size: 13px; }
+.lixi-box .btn { flex-shrink: 0; color: #fff3c4; border-color: rgba(255, 220, 130, .6); }
+.lx-mini { font-size: 30px; }
+.lx-open { flex: 1; display: flex; align-items: center; gap: 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; min-width: 0; }
+.lx-open b { font-size: 17px; white-space: normal; }
+.lx-open .grow { display: flex; flex-direction: column; white-space: normal; }
+.lx-env-mini { width: 40px; height: 54px; border-radius: 6px; background: linear-gradient(180deg, #e0283f, #a50f24); border: 2px solid #f6d36b; display: grid; place-items: center; flex-shrink: 0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .4); animation: lxWiggle 1.8s ease-in-out infinite; }
+.lx-env-mini i, .lx-front i { font-style: normal; color: #ffd75e; font-weight: 900; font-family: serif; }
+.lx-env-mini i { font-size: 20px; }
+@keyframes lxWiggle { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-9deg); } 85% { transform: rotate(8deg); } 92% { transform: rotate(-4deg); } }
+.lixi-box.ready { animation: lxGlow 2.4s ease-in-out infinite; }
+@keyframes lxGlow { 50% { box-shadow: 0 0 0 4px rgba(246, 211, 107, .25), 0 6px 22px rgba(200, 20, 40, .6); } }
+
+.lx-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.lx-env { position: relative; width: 170px; height: 230px; margin: 96px auto 6px; perspective: 600px; }
+.lx-front, .lx-flap, .lx-card { position: absolute; left: 0; right: 0; border-radius: 12px; }
+.lx-front { inset: 0; background: linear-gradient(180deg, #e0283f, #9d0d22); border: 3px solid #f6d36b; display: grid; place-items: center; z-index: 2; box-shadow: 0 10px 24px rgba(0, 0, 0, .5); }
+.lx-front i { font-size: 64px; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; border: 3px solid #f6d36b; background: rgba(0, 0, 0, .12); }
+.lx-flap { top: 0; height: 80px; z-index: 3; background: linear-gradient(180deg, #c81c33, #a3132a); border: 3px solid #f6d36b; border-bottom-left-radius: 50% 60%; border-bottom-right-radius: 50% 60%;
+  transform-origin: top center; transition: transform .5s ease-in; }
+.lx-card { top: 12px; bottom: 12px; left: 12px; right: 12px; z-index: 1; background: linear-gradient(180deg, #fffbea, #f7e3a3); color: #6a0a18; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: transform .6s cubic-bezier(.2, .9, .3, 1.3) .35s; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.lx-card b { font-size: 54px; line-height: 1; font-family: var(--serif); }
+.lx-card small, .lx-card span { font-size: 13px; font-weight: 700; }
+.lx-env.open .lx-flap { transform: rotateX(180deg); z-index: 0; }
+.lx-env.open .lx-card { transform: translateY(-96px) scale(1.06); z-index: 4; }
+.lx-env:not(.open) .lx-front { animation: lxWiggle 1s ease-in-out infinite; }
+.lx-wish { font-family: var(--serif); font-size: 19px; color: var(--gold-hi); margin: 0; }
+.lx-note { font-size: 13px; margin: 0; }
+
+.lb-tab.tet { border-color: #f0c95a; background: linear-gradient(135deg, #b3122a, #7c0a1c); color: #fff3c4; }
+.lb-tab.tet.on { background: linear-gradient(135deg, #e0283f, #a50f24); box-shadow: 0 0 0 2px #f6d36b; color: #fff; }
+.tet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tet-head b { display: block; font-family: var(--serif); font-size: 19px; color: var(--gold-hi); }
+.tet-head small { color: var(--muted); font-size: 12px; }
+.tet-year { font-size: 34px; }
+.tet-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.tet-title { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: linear-gradient(135deg, rgba(179, 18, 42, .55), rgba(60, 5, 15, .55)); border: 1px solid rgba(240, 201, 90, .55); min-width: 0; }
+.tet-title > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.tet-title small { color: #ffd98a; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+.tet-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tet-title i { font-style: normal; font-size: 11px; color: var(--muted); }
+.tt-icon { font-size: 22px; }
+.tet-list { max-height: 40vh; }
+html.big-mode .lixi-box small, html.big-mode .tet-title i { font-size: 15px; }
+html.big-mode .lx-open b { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { .lx-env-mini, .lixi-box.ready, .lx-env:not(.open) .lx-front { animation: none; } }
