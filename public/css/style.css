@@ -1100,3 +1100,25 @@ body.lite .season-tet .season-deco { display: none; }
   .xd-controls .btn-big { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .xd-hand .playing-card, .xd-check { animation: none; } }
+
+/* =========================================================
+   Kiểm tra kết nối (chơi online)
+   ========================================================= */
+.net-open { width: 100%; margin-top: 8px; }
+.net-box { width: min(520px, 100%); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.net-result { display: flex; flex-direction: column; gap: 8px; }
+.net-verdict { border-radius: 12px; padding: 10px 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+.net-verdict p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.net-verdict.lv-open, .net-verdict.lv-relay { border-color: rgba(76, 208, 125, .6); }
+.net-verdict.lv-symmetric { border-color: rgba(240, 190, 60, .7); }
+.net-verdict.lv-blocked { border-color: rgba(230, 80, 80, .7); }
+.net-note { background: rgba(179, 32, 47, .25); border: 1px solid rgba(230, 80, 80, .5); border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.4; }
+.net-facts { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.net-turn { border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 8px; }
+.net-turn summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.net-turn p { font-size: 13px; line-height: 1.45; }
+.net-turn .field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; font-size: 13px; }
+.net-turn input { width: 100%; }
+.net-turn-btns { display: flex; gap: 8px; }
+.net-warn { display: block; margin-top: 6px; color: #ffd27a; }
+.net-warn .btn { margin-left: 4px; }

@@ -117,6 +117,22 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
 
+## Chơi với người ở nhà khác (khác mạng)
+
+Bản online (GitHub Pages) nối thẳng các máy với nhau qua WebRTC. Đa số Wi-Fi gia đình nối được với nhau;
+riêng một số mạng **4G / mạng công ty** (NAT đối xứng) thì không nối thẳng được. Khi đó:
+
+1. Ở trang chủ bấm **🌐 Kiểm tra kết nối** để xem mạng của mình thuộc loại nào (🟢 tốt / 🟡 khó / 🔴 bị chặn).
+2. Nếu khách không vào được, game báo rõ "đã tìm thấy phòng nhưng không nối thẳng được" (khác với "sai mã phòng").
+3. Cách khắc phục chắc chắn nhất: dùng **máy chủ chuyển tiếp (TURN)**. Đăng ký một gói TURN miễn phí
+   (ví dụ Metered, ExpressTURN), rồi một trong hai cách:
+   - **Chủ phòng nhập** trong 🌐 Kiểm tra kết nối → "Máy chủ chuyển tiếp". Link mời (chạm mã phòng để chép) tự mang theo cho khách.
+   - **Gắn sẵn cho cả nhà**: thêm secret `VCT_TURN` trong GitHub (Settings → Secrets and variables → Actions) với nội dung
+     `{"urls":"turn:địa-chỉ:3478","username":"…","credential":"…"}` rồi chạy lại workflow Pages.
+     Lưu ý: trang web công khai nên ai mở trang cũng đọc được thông tin này — chỉ dùng tài khoản TURN miễn phí, riêng cho game.
+
+Thử máy chủ chuyển tiếp: thêm `&relay=1` vào địa chỉ để ép đi qua TURN (giống khi hai mạng không nối thẳng được).
+
 ## Cấu trúc
 
 ```

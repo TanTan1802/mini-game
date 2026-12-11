@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node scripts/build-pages.js dist-pages
+        env:
+          VCT_TURN: ${{ secrets.VCT_TURN }} # tuỳ chọn: máy chủ chuyển tiếp cho mạng khó (xem README)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages

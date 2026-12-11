@@ -712,3 +712,24 @@ test('Xì dách: bài người khác úp kín tới khi lật; máy 3 mức chơ
     assert.equal(g.dealer, (d + 1) % 5);
   }
 });
+
+test('Kết nối online: cấu hình TURN hợp lệ, link mời mang theo được, nhận ra NAT đối xứng', () => {
+  const ICE = require('../public/js/ice');
+  assert.equal(ICE.clean({ urls: 'http://x', username: 'a', credential: 'b' }), null);
+  assert.equal(ICE.clean({ urls: 'turn:a.b:3478', username: '', credential: 'b' }), null);
+  const t = ICE.clean({ urls: 'turn:a.example:3478, turns:a.example:5349?transport=tcp', username: 'nhà', credential: 'p@ss' });
+  assert.deepEqual(t.urls, ['turn:a.example:3478', 'turns:a.example:5349?transport=tcp']);
+  assert.equal(JSON.stringify(ICE.decode(ICE.encode(t))), JSON.stringify(t));
+  assert.equal(ICE.decode('rác!!'), null);
+  assert.ok(ICE.servers().length >= 2 && ICE.servers().every((s) => /^stun:/.test(s.urls)));
+  const c = (x) => ICE.parse(x);
+  const host = c('candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host generation 0');
+  assert.equal(host.type, 'host');
+  const s1 = c('candidate:2 1 udp 1686052607 113.22.1.9 50000 typ srflx raddr 192.168.1.5 rport 50000');
+  const s2 = c('candidate:3 1 udp 1686052607 113.22.1.9 61234 typ srflx raddr 192.168.1.5 rport 50000');
+  assert.equal(s1.relPort, 50000);
+  assert.equal(ICE.classify([host]).level, 'blocked');
+  assert.equal(ICE.classify([host, s1]).level, 'open');
+  assert.equal(ICE.classify([host, s1, s2]).level, 'symmetric');
+  assert.equal(ICE.classify([host, s1, s2, c('candidate:4 1 udp 41885439 5.6.7.8 49152 typ relay raddr 113.22.1.9 rport 50000')]).level, 'relay');
+});

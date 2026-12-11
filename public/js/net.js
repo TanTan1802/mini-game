@@ -79,17 +79,56 @@
   function peerOptions() {
     // ?peer=localhost:9000 để thử với máy chủ PeerJS riêng (mặc định dùng máy chủ công khai miễn phí của PeerJS)
     const custom = new URLSearchParams(location.search).get('peer');
-    const base = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+    if (window.ICE) { const t = ICE.decode(new URLSearchParams(location.search).get('t') || ''); if (t) ICE.useForSession(t); } // TURN đi kèm link mời
+    const q = new URLSearchParams(location.search);
+    // ?relay=1: chỉ đi qua máy chủ chuyển tiếp (để thử TURN như khi hai mạng không nối thẳng được)
+    const config = { iceServers: window.ICE ? ICE.servers() : [{ urls: 'stun:stun.l.google.com:19302' }] };
+    if (q.get('relay') === '1') config.iceTransportPolicy = 'relay';
+    const base = { debug: 0, config };
     if (!custom) return base;
     const [host, port] = custom.split(':');
     return { ...base, host, port: Number(port) || 443, path: '/', secure: location.protocol === 'https:' && !/^(localhost|127\.)/.test(host) };
   }
+  /** Lỗi của PeerJS → câu dễ hiểu. */
+  function friendly(e) {
+    const m = {
+      network: 'Mất kết nối tới máy chủ trung gian. Kiểm tra mạng rồi thử lại.',
+      'server-error': 'Máy chủ trung gian đang lỗi, thử lại sau ít phút.',
+      'socket-error': 'Mất kết nối tới máy chủ trung gian. Kiểm tra mạng rồi thử lại.',
+      'socket-closed': 'Mất kết nối tới máy chủ trung gian. Kiểm tra mạng rồi thử lại.',
+      'browser-incompatible': 'Trình duyệt này không hỗ trợ chơi online. Dùng Chrome, Safari hoặc Edge bản mới.',
+      webrtc: 'Hai máy không nối được với nhau. Bấm "🌐 Kiểm tra kết nối" ở trang chủ để xem cách khắc phục.',
+    }[e && e.type];
+    return m ? Object.assign(new Error(m), { type: e.type }) : e;
+  }
+
+  /** Thử mạng: hỏi các máy chủ STUN/TURN, xem có nối thẳng được không. */
+  async function checkNetwork(ms = 7000) {
+    if (!window.RTCPeerConnection || !window.ICE) return { level: 'blocked', relay: false, srflx: 0, unsupported: true };
+    const pc = new RTCPeerConnection({ iceServers: ICE.servers() });
+    const cands = [];
+    try {
+      pc.createDataChannel('check');
+      await new Promise(async (resolve) => {
+        const t = setTimeout(resolve, ms);
+        pc.onicecandidate = (e) => { if (e.candidate && e.candidate.candidate) cands.push(ICE.parse(e.candidate.candidate)); else { clearTimeout(t); resolve(); } };
+        pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); } };
+        try { await pc.setLocalDescription(await pc.createOffer()); } catch (e) { clearTimeout(t); resolve(); }
+      });
+    } finally { pc.close(); }
+    const r = ICE.classify(cands);
+    r.turnTried = ICE.turns().length > 0;
+    lastCheck = r;
+    return r;
+  }
+  let lastCheck = null;
+
   function openPeer(id) {
     return new Promise((resolve, reject) => {
       const p = id ? new window.Peer(id, peerOptions()) : new window.Peer(peerOptions());
       const t = setTimeout(() => { p.destroy(); reject(Object.assign(new Error('Không kết nối được máy chủ trung gian. Kiểm tra mạng rồi thử lại.'), { type: 'timeout' })); }, 15000);
       p.on('open', () => { clearTimeout(t); resolve(p); });
-      p.on('error', (e) => { clearTimeout(t); p.destroy(); reject(e); });
+      p.on('error', (e) => { clearTimeout(t); p.destroy(); reject(e.type === 'unavailable-id' ? e : friendly(e)); });
     });
   }
   const randomCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
@@ -202,13 +241,25 @@
     if (!peer || peer.destroyed) peer = await openPeer();
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
     await new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error(`Không kết nối được tới phòng ${code}. Kiểm tra lại mã phòng, hoặc chủ phòng đã thoát.`)), 15000);
-      conn.on('open', () => { clearTimeout(t); resolve(); });
-      conn.on('error', (e) => { clearTimeout(t); reject(e); });
-      peer.on('error', (e) => {
-        clearTimeout(t);
-        reject(e.type === 'peer-unavailable' ? new Error(`Không tìm thấy phòng ${code}. Có thể chủ phòng đã thoát hoặc mã sai.`) : e);
-      });
+      let done = false;
+      const fail = (e) => { if (done) return; done = true; clearTimeout(t); reject(e); };
+      // Tìm thấy phòng (máy chủ trung gian đã chuyển lời mời) nhưng hai máy không nối thẳng được với nhau
+      const iceFail = () => fail(Object.assign(new Error(`Đã tìm thấy phòng ${code} nhưng máy bạn và máy chủ phòng không nối thẳng được với nhau (thường gặp khi một bên dùng 4G hoặc mạng công ty). Cách khắc phục: một trong hai bên chuyển sang Wi-Fi, hoặc dùng máy chủ chuyển tiếp — chủ phòng thêm ở mục "🌐 Kiểm tra kết nối" rồi gửi lại link mời.`), { type: 'ice' }));
+      const pcState = () => { const pc = conn.peerConnection; return pc ? pc.iceConnectionState : 'none'; };
+      const t = setTimeout(() => {
+        // Chủ phòng đã trả lời (có remoteDescription) mà vẫn chưa thông → lỗi đường truyền, không phải sai mã
+        const pc = conn.peerConnection;
+        if ((pc && pc.remoteDescription) || ['checking', 'failed', 'disconnected'].includes(pcState())) iceFail();
+        else fail(new Error(`Không kết nối được tới phòng ${code}. Kiểm tra lại mã phòng, hoặc chủ phòng đã thoát.`));
+      }, 20000);
+      const watch = setInterval(() => {
+        if (done) return clearInterval(watch);
+        const pc = conn.peerConnection;
+        if (pc && !pc.__vctWatch) { pc.__vctWatch = true; pc.addEventListener('iceconnectionstatechange', () => { if (pc.iceConnectionState === 'failed') iceFail(); }); }
+      }, 200);
+      conn.on('open', () => { if (done) return; done = true; clearTimeout(t); resolve(); });
+      conn.on('error', (e) => fail(e));
+      peer.on('error', (e) => fail(e.type === 'peer-unavailable' ? new Error(`Không tìm thấy phòng ${code}. Có thể chủ phòng đã thoát hoặc mã sai.`) : friendly(e)));
     });
     conn.on('data', (m) => {
       if (m && m.t === 'ev' && m.ev === 'host-away') { client.fire('host-wait', { left: WAIT_MS }); return; }
@@ -300,6 +351,8 @@
     savedRoom: () => store.get('vct-p2p-room'),
     savedHost,
     hostInfo: () => hostState && { code: hostState.code, restored: hostState.restored, codeChanged: hostState.codeChanged },
+    checkNetwork,
+    lastCheck: () => lastCheck,
     _debugHost: () => hostState, // dùng cho test tự động
   };
 })();

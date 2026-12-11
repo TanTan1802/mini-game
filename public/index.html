@@ -67,6 +67,7 @@
 
       <button id="btn-board" class="btn btn-secondary lb-open">🏆 Bảng xếp hạng gia đình</button>
       <div id="lan-info" class="lan-info"></div>
+      <button id="btn-net" class="btn btn-ghost net-open hidden">🌐 Kiểm tra kết nối · chơi với người ở nhà khác</button>
       <button id="btn-install" class="btn btn-ghost install-btn hidden">📲 Cài lên màn hình chính — mở như ứng dụng, chơi với máy không cần mạng</button>
     </div>
   </section>
@@ -168,6 +169,25 @@
     </div>
   </div>
 
+  <!-- ============ KIỂM TRA KẾT NỐI ============ -->
+  <div id="net-modal" class="modal hidden">
+    <div class="modal-box net-box">
+      <div class="modal-head"><h3>🌐 Kết nối chơi online</h3><button class="btn btn-ghost btn-small" data-close>✕</button></div>
+      <div id="net-result" class="net-result"></div>
+      <button id="net-recheck" class="btn btn-secondary btn-small">↻ Kiểm tra lại</button>
+      <details id="net-turn" class="net-turn">
+        <summary>🛰 Máy chủ chuyển tiếp (TURN) — cho mạng khó</summary>
+        <p class="muted">Khi hai nhà không nối thẳng được (hay gặp với 4G), dữ liệu ván chơi có thể đi vòng qua một máy chủ chuyển tiếp.
+          Đăng ký miễn phí một máy chủ TURN (ví dụ gói miễn phí của Metered, ExpressTURN…), rồi dán thông tin vào đây.
+          <b>Chỉ chủ phòng cần nhập</b> — link mời sẽ tự mang theo cho khách.</p>
+        <label class="field"><span>Địa chỉ (turn:… hoặc turns:…, nhiều địa chỉ cách nhau dấu phẩy)</span><input id="turn-urls" placeholder="turn:ten-may-chu:3478" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Tên đăng nhập</span><input id="turn-user" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Mật khẩu</span><input id="turn-pass" type="password" autocomplete="off"></label>
+        <div class="net-turn-btns"><button id="turn-save" class="btn btn-primary btn-small">Lưu &amp; kiểm tra</button><button id="turn-clear" class="btn btn-ghost btn-small">Xoá</button></div>
+      </details>
+    </div>
+  </div>
+
   <!-- ============ TẠO HÌNH NHÂN VẬT ============ -->
   <div id="avatar-modal" class="modal hidden">
     <div class="modal-box avatar-editor">
@@ -190,6 +210,7 @@
   <div id="conn-status" class="conn-status hidden"><span id="conn-text">Mất kết nối — đang thử kết nối lại…</span> <button id="conn-leave" class="btn btn-ghost btn-small hidden">Về trang chủ</button></div>
 
   <script src="socket.io/socket.io.js"></script>
+  <script src="js/ice.js"></script>
   <script src="js/net.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/particles.js"></script>

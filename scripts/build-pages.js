@@ -52,6 +52,19 @@ for (const id of modules) {
 bundle += `  window.Engine = load('rooms');\n})();\n`;
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), bundle);
 
+// 3b. Máy chủ chuyển tiếp (TURN) gắn sẵn: biến môi trường VCT_TURN = {"urls":"turn:…","username":"…","credential":"…"}
+//     (trên GitHub: Settings → Secrets → Actions → VCT_TURN). Lưu ý: bản web công khai nên ai mở trang cũng đọc được.
+if (process.env.VCT_TURN) {
+  let turn;
+  try { turn = require(path.join(ROOT, 'public', 'js', 'ice.js')).clean(JSON.parse(process.env.VCT_TURN)); } catch (e) { turn = null; }
+  if (!turn) throw new Error('VCT_TURN không hợp lệ — cần JSON {"urls":"turn:…","username":"…","credential":"…"}');
+  const icePath = path.join(OUT, 'js', 'ice.js');
+  const ice = fs.readFileSync(icePath, 'utf8');
+  if (!ice.includes('/* BUILD_TURN */ null')) throw new Error('ice.js thiếu chỗ đánh dấu BUILD_TURN');
+  fs.writeFileSync(icePath, ice.replace('/* BUILD_TURN */ null', JSON.stringify(turn)));
+  console.log('  + gắn sẵn máy chủ chuyển tiếp TURN');
+}
+
 // 4. Luật chơi
 const RULES = { poker: 'poker.md', tienlen: 'tien-len.md', cangua: 'ca-ngua.md', typhu: 'co-ty-phu.md', baucua: 'bau-cua.md', xidach: 'xi-dach.md' };
 fs.mkdirSync(path.join(OUT, 'rules'), { recursive: true });

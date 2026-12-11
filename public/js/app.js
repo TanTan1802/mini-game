@@ -41,7 +41,9 @@
   const P2P = Net.mode === 'p2p';
   // Link mời bạn bè: trang đang mở + ?room=MÃ
   const pageBase = () => location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
-  const inviteLink = (code) => (P2P ? `${pageBase()}?room=${code}` : `${window.__lanUrl || location.origin}/?room=${code}`);
+  // Chủ phòng có máy chủ chuyển tiếp tự thêm → gửi kèm trong link để khách ở mạng khó cũng vào được
+  const turnParam = () => (P2P && window.ICE && ICE.shareable() ? `&t=${ICE.encode(ICE.shareable())}` : '');
+  const inviteLink = (code) => (P2P ? `${pageBase()}?room=${code}${turnParam()}` : `${window.__lanUrl || location.origin}/?room=${code}`);
   function busy(btn, on, text) {
     if (!btn) return;
     if (on) { btn.dataset.label = btn.textContent; btn.textContent = text || 'Đang kết nối…'; btn.disabled = true; }
@@ -307,7 +309,9 @@
     if (!name) return;
     if (P2P) {
       busy($('btn-create'), true, 'Đang mở bàn…');
-      try { await Net.host(); } catch (e) { UI.toast(e.message || 'Không mở được bàn chơi.', 'error'); return; } finally { busy($('btn-create'), false); }
+      try { await Net.host(); } catch (e) { UI.toast(e.message || 'Không mở được bàn chơi.', 'error', 7000); return; } finally { busy($('btn-create'), false); }
+      // Thử mạng ngầm: mạng khó thì nhắc ngay ở phòng chờ, trước khi bạn bè loay hoay không vào được
+      Net.checkNetwork().then(() => { if (room) renderRoom(); }).catch(() => {});
     }
     await emit('room:create', { name, game: selectedGame, avatar: myAvatar });
   };
@@ -318,7 +322,10 @@
     if (code.length !== 4) return UI.toast('Mã phòng gồm 4 ký tự.', 'error');
     if (P2P) {
       busy($('btn-join'), true, '…');
-      try { await Net.join(code); } catch (e) { UI.toast(e.message || 'Không vào được phòng.', 'error'); return; } finally { busy($('btn-join'), false); }
+      try { await Net.join(code); } catch (e) {
+        if (e.type === 'ice') showNet(e.message); else UI.toast(e.message || 'Không vào được phòng.', 'error', 7000);
+        return;
+      } finally { busy($('btn-join'), false); }
     }
     await emit('room:join', { name, code, avatar: myAvatar });
   };
@@ -377,7 +384,7 @@
     const offline = P2P && Net.isOffline();
     $('share-hint').innerHTML = offline
       ? '🔒 Bàn chơi một mình với máy (không cần mạng). Muốn mời bạn bè: rời phòng rồi bấm <b>♠ Mở bàn chơi</b>.'
-      : `Bạn bè mở <b id="share-url">${UI.esc(shareUrl)}</b> rồi nhập mã phòng ở trên để vào.`;
+      : `Bạn bè mở <b id="share-url">${UI.esc(shareUrl.split('&t=')[0])}</b> rồi nhập mã phòng ở trên để vào.${turnParam() ? ' <span class="muted">(chạm mã phòng để chép link mời — có kèm máy chủ chuyển tiếp 🛰)</span>' : ''}${netWarnHTML()}`;
     $('add-bot-row').classList.toggle('hidden', !isHost() || room.playing);
     $('room-game-picker').innerHTML = pickerHTML(room.gameId, !isHost());
     const active = room.players.filter((p) => !p.left).length;
@@ -590,6 +597,54 @@
 
   // ---------- Bảng xếp hạng gia đình ----------
   let lbGame = 'all';
+  // ---------- Kiểm tra kết nối (chơi online P2P) ----------
+  function netWarnHTML() {
+    const r = P2P && Net.lastCheck && Net.lastCheck();
+    if (!r || Net.isOffline() || r.level === 'open' || r.level === 'relay') return '';
+    return `<span class="net-warn">${ICE.ADVICE[r.level].icon} ${ICE.ADVICE[r.level].title}: người ở mạng khác có thể không vào được. <button class="btn btn-ghost btn-small" data-net>Xem cách khắc phục</button></span>`;
+  }
+  function netResultHTML(r, note) {
+    const a = ICE.ADVICE[r.level];
+    const turnBad = r.turnTried && !r.relay;
+    return `${note ? `<div class="net-note">${UI.esc(note)}</div>` : ''}
+      <div class="net-verdict lv-${r.level}"><b>${a.icon} ${a.title}</b><p>${a.text}</p></div>
+      ${turnBad ? '<div class="net-note">⚠️ Đã có máy chủ chuyển tiếp nhưng không dùng được — kiểm tra lại địa chỉ, tên đăng nhập và mật khẩu.</div>' : ''}
+      <ul class="net-facts muted">
+        <li>Hỏi đường qua Internet (STUN): ${r.srflx ? '✓ được' : '✗ không được'}${r.symmetric ? ' — cổng thay đổi (NAT đối xứng)' : ''}</li>
+        <li>Máy chủ chuyển tiếp (TURN): ${r.relay ? '✓ hoạt động' : r.turnTried ? '✗ không kết nối được' : 'chưa có'}</li>
+        <li>Chung Wi-Fi với nhau: luôn chơi được</li>
+      </ul>`;
+  }
+  async function runNetCheck(note) {
+    $('net-result').innerHTML = `${note ? `<div class="net-note">${UI.esc(note)}</div>` : ''}<div class="net-verdict"><b>⏳ Đang kiểm tra mạng…</b><p>Mất khoảng 5 giây.</p></div>`;
+    $('net-recheck').disabled = true;
+    try { $('net-result').innerHTML = netResultHTML(await Net.checkNetwork(), note); } catch (e) { $('net-result').innerHTML = '<div class="net-verdict"><b>Không kiểm tra được</b></div>'; }
+    $('net-recheck').disabled = false;
+    if (room) renderRoom();
+  }
+  function showNet(note) {
+    const t = ICE.saved();
+    $('turn-urls').value = t ? [].concat(t.urls).join(', ') : '';
+    $('turn-user').value = t ? t.username : '';
+    $('turn-pass').value = t ? t.credential : '';
+    if (note) $('net-turn').open = true;
+    openModal('net-modal');
+    runNetCheck(note);
+  }
+  if (P2P) {
+    $('btn-net').classList.remove('hidden');
+    $('btn-net').onclick = () => showNet();
+    $('net-recheck').onclick = () => runNetCheck();
+    $('turn-save').onclick = () => {
+      const t = ICE.save({ urls: $('turn-urls').value, username: $('turn-user').value.trim(), credential: $('turn-pass').value });
+      if (!t) { UI.toast('Thông tin chưa đúng: địa chỉ phải bắt đầu bằng turn: hoặc turns:, và cần cả tên đăng nhập lẫn mật khẩu.', 'error', 6000); return; }
+      UI.toast('Đã lưu máy chủ chuyển tiếp — đang kiểm tra…');
+      runNetCheck();
+    };
+    $('turn-clear').onclick = () => { ICE.save(null); ['turn-urls', 'turn-user', 'turn-pass'].forEach((id) => ($(id).value = '')); runNetCheck(); };
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-net]')) showNet(); });
+  }
+
   function showBoard(game) {
     if (game) lbGame = game;
     $('board-body').innerHTML = Stats.html(lbGame);
