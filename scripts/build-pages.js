@@ -29,7 +29,7 @@ fs.mkdirSync(path.join(OUT, 'js', 'vendor'), { recursive: true });
 fs.copyFileSync(peerSrc, path.join(OUT, 'js', 'vendor', 'peerjs.min.js'));
 
 // 3. Bộ máy luật chơi: gói server/rooms.js + server/games/*.js (CommonJS) thành 1 file cho trình duyệt
-const modules = ['rooms', 'bots', 'games/cards', 'games/tienlen', 'games/poker', 'games/cangua', 'games/typhu', 'games/baucua'];
+const modules = ['public/js/season', 'rooms', 'bots', 'games/cards', 'games/tienlen', 'games/poker', 'games/cangua', 'games/typhu', 'games/baucua'];
 let bundle = `// Tự động tạo từ server/rooms.js và server/games/*.js — đừng sửa tay\n(function () {
   var defs = {}, cache = {};
   function norm(from, req) {
@@ -45,7 +45,8 @@ let bundle = `// Tự động tạo từ server/rooms.js và server/games/*.js �
     return m.exports;
   }\n`;
 for (const id of modules) {
-  const src = fs.readFileSync(path.join(ROOT, 'server', id + '.js'), 'utf8');
+  const file = id.startsWith('public/') ? path.join(ROOT, id + '.js') : path.join(ROOT, 'server', id + '.js');
+  const src = fs.readFileSync(file, 'utf8');
   bundle += `  defs[${JSON.stringify(id)}] = function (module, exports, require) {\n${src}\n};\n`;
 }
 bundle += `  window.Engine = load('rooms');\n})();\n`;

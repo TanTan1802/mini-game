@@ -6,14 +6,21 @@ const { CaNgua } = require('./games/cangua');
 const { TyPhu } = require('./games/typhu');
 const { BauCua } = require('./games/baucua');
 const Bots = require('./bots');
+const Season = require('../public/js/season');
 
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
-const randomBotAvatar = () => ({
-  skin: Math.floor(Math.random() * 5), hair: Math.floor(Math.random() * 8), hairColor: Math.floor(Math.random() * 8),
-  eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: Math.floor(Math.random() * 7),
-  outfitColor: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 10), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
-  prop: Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 4),
-});
+const randomBotAvatar = () => {
+  const av = {
+    skin: Math.floor(Math.random() * 5), hair: Math.floor(Math.random() * 8), hairColor: Math.floor(Math.random() * 8),
+    eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: Math.floor(Math.random() * 8),
+    outfitColor: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 13), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
+    prop: Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 8),
+  };
+  // Dịp Tết / Trung thu: phần lớn máy chơi diện đồ theo mùa
+  const season = Season.current();
+  if (season && Math.random() < 0.65) Object.assign(av, Season.outfitFor(season));
+  return av;
+};
 const isHuman = (p) => !p.bot;
 
 const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, baucua: BauCua };

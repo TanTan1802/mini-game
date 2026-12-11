@@ -11,14 +11,14 @@
     hairColor: { label: 'Màu tóc', count: HAIR_COLORS.length, colors: HAIR_COLORS },
     eyes: { label: 'Mắt', count: 5, names: ['Tròn', 'Cười', 'Nháy mắt', 'Long lanh', 'Lim dim'] },
     mouth: { label: 'Miệng', count: 5, names: ['Mỉm cười', 'Cười tươi', 'Ngạc nhiên', 'Lè lưỡi', 'Nghiêm túc'] },
-    outfit: { label: 'Trang phục', count: 7, names: ['Áo thun', 'Áo hoodie', 'Sơ mi cà vạt', 'Áo sọc', 'Áo dài', 'Váy dạ hội', 'Đầu bếp'] },
+    outfit: { label: 'Trang phục', count: 8, names: ['Áo thun', 'Áo hoodie', 'Sơ mi cà vạt', 'Áo sọc', 'Áo dài', 'Váy dạ hội', 'Đầu bếp', 'Áo gấm Tết'] },
     outfitColor: { label: 'Màu áo', count: OUTFIT_COLORS.length, colors: OUTFIT_COLORS },
-    acc: { label: 'Phụ kiện', count: 10, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ', 'Mũ đầu bếp'] },
+    acc: { label: 'Phụ kiện', count: 13, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ', 'Mũ đầu bếp', 'Khăn đóng', 'Hoa mai cài tóc', 'Tai Thỏ Ngọc'] },
     bg: { label: 'Màu nền', count: BG.length, colors: BG },
     pose: { label: 'Tư thế', count: 5, names: ['Đứng', 'Chống hông', 'Vẫy tay', 'Khoanh tay', 'Like'] },
-    prop: { label: 'Đạo cụ', count: 5, names: ['Không', 'Micro', 'Trà sữa', 'Bao lì xì', 'Quạt giấy'] },
+    prop: { label: 'Đạo cụ', count: 9, names: ['Không', 'Micro', 'Trà sữa', 'Bao lì xì', 'Quạt giấy', 'Cành mai', 'Đèn ông sao', 'Lồng đèn cá chép', 'Bánh trung thu'] },
   };
-  const HATS = [3, 4, 7, 9]; // phụ kiện che tóc
+  const HATS = [3, 4, 7, 9, 10]; // phụ kiện che tóc
   const KEYS = Object.keys(OPTIONS);
 
   function normalize(cfg) {
@@ -241,6 +241,10 @@
         <path d="M57.4 97 L62.6 97 L61.6 100.5 L58.4 100.5Z" fill="#a8222f"/><path d="M58.4 100.5 L61.6 100.5 L64 117 L60 121 L56 117Z" fill="#c62f3c" stroke="#8e1b26" stroke-width="1"/>
         <path d="M57.2 106 L62.8 104 M56.6 112 L63.4 110" stroke="#f2c94c" stroke-width="1.4" opacity=".8"/>
         <circle cx="60" cy="116" r="0" /><circle cx="52" cy="117" r="1.2" fill="${o}"/>`;
+      case 7: return `${body}
+        <g fill="none" stroke="#f2c94c" stroke-width="1.2" opacity=".9"><circle cx="27" cy="110" r="4"/><circle cx="27" cy="110" r="1.6"/><circle cx="93" cy="113" r="4"/><circle cx="93" cy="113" r="1.6"/><circle cx="40" cy="117" r="3"/><circle cx="82" cy="102" r="3"/></g>
+        <path d="M64 95 Q74 98 84 104" stroke="#f2c94c" stroke-width="2.6" fill="none"/><circle cx="70" cy="96.6" r="1.4" fill="#fff3c4"/><circle cx="77" cy="99.6" r="1.4" fill="#fff3c4"/>
+        <path d="M51 86 H69 L69.5 94 Q60 97.5 50.5 94Z" fill="${o}" stroke="#f2c94c" stroke-width="1.5" stroke-linejoin="round"/>`;
       case 4: return `${body}
         <path d="M24 108 a3 3 0 1 0 .1 0 M92 112 a3 3 0 1 0 .1 0 M35 116 a2.4 2.4 0 1 0 .1 0 M84 101 a2.2 2.2 0 1 0 .1 0" fill="${hi}" opacity=".7"/>
         <path d="M64 95 Q74 98 84 104" stroke="${o}" stroke-width="1.6" fill="none"/><circle cx="70" cy="96.6" r="1.4" fill="#f2c94c"/><circle cx="77" cy="99.6" r="1.4" fill="#f2c94c"/>
@@ -297,6 +301,17 @@
         <path d="M38 39 H82 L81 48 C68 50 52 50 39 48Z" fill="#f1eee6" stroke="#b9b2a2" stroke-width="1.5" stroke-linejoin="round"/>
         <path d="M50 22 Q53 30 52 39 M66 19 Q67 29 66 39" stroke="#d8d3c6" stroke-width="1.3" fill="none"/>
         <path d="M37 27 Q42 20 50 19" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      case 10: return `<path d="M33 47 C31 36 34 27 41 24 C52 20 68 20 79 24 C86 27 89 36 87 47 C78 44 42 44 33 47Z" fill="#1d3a6b" stroke="#0e1d38" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M34 41 C46 37 74 37 86 41 M35 34 C47 30 73 30 85 34 M38 28 C50 25 70 25 82 28" stroke="#3a62a8" stroke-width="2.4" fill="none"/>
+        <path d="M40 46 L52 26 M52 45 L63 24 M64 45 L74 25 M76 46 L83 30" stroke="#0e1d38" stroke-width="1" opacity=".55"/>
+        <path d="M38 30 Q46 24 56 23" stroke="#7d9bd6" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/>`;
+      case 11: return `<g transform="translate(78 33)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5.2" rx="3.6" ry="5" fill="#ffd23f" stroke="#c99a0e" stroke-width=".9" transform="rotate(${a})"/>`).join('')}
+        <circle r="2.6" fill="#e8742a"/><path d="M-1 -1 l-1.4 -1.6 M1 -1 l1.4 -1.6 M0 1.4 v1.8" stroke="#a8401a" stroke-width=".7"/></g>
+        <g transform="translate(88 42) scale(.62)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5.2" rx="3.6" ry="5" fill="#ffd23f" stroke="#c99a0e" stroke-width="1.2" transform="rotate(${a})"/>`).join('')}<circle r="2.6" fill="#e8742a"/></g>
+        <path d="M69 37 q3 -3 4 -1 M83 25 q2 -3 4 -1" stroke="#5a8a2e" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      case 12: return `<path d="M33 46 C35 30 46 25 60 25 C74 25 85 30 87 46" stroke="#f3eee6" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M44 33 C36 18 37 2 44 0 C51 1 53 16 51 31Z" fill="#fbf8f2" stroke="#bdb3a6" stroke-width="1.4"/><path d="M45 29 C41 18 42 7 45 5 C48 7 49 18 48.5 29Z" fill="#ffc3d0"/>
+        <path d="M69 31 C67 16 69 1 76 0 C83 2 84 18 76 33Z" fill="#fbf8f2" stroke="#bdb3a6" stroke-width="1.4"/><path d="M71.5 29 C71 18 72 7 75 5 C78 7 79 18 75 29Z" fill="#ffc3d0"/>`;
       default: return '';
     }
   }
@@ -316,6 +331,19 @@
       case 4: return `<g transform="translate(${x} ${y})"><path d="M0 0 L-15 -12 A19 19 0 0 1 9 -18 Z" fill="#e85d3a" stroke="#9e3520" stroke-width="1"/>
         <path d="M0 0 L-11 -15 M0 0 L-6 -17.6 M0 0 L0 -18.6 M0 0 L5 -18.4" stroke="#ffd2a0" stroke-width=".8"/>
         <path d="M-12 -12 Q-4 -16 4 -15" stroke="#fff3c4" stroke-width="1.4" fill="none" opacity=".8"/><circle cx="0" cy="0" r="1.6" fill="#9e3520"/></g>`;
+      case 5: return `<g transform="translate(${x} ${y})"><path d="M0 4 L-3 -26 M-2 -14 L-11 -22 M-2.6 -20 L5 -30" stroke="#6b4423" stroke-width="2" fill="none" stroke-linecap="round"/>
+        ${[[-3, -27], [5, -31], [-11, -23], [-6, -18], [2, -22], [-2, -13]].map(([px, py], k) => `<g transform="translate(${px} ${py}) scale(${k % 2 ? 0.75 : 0.95})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-2.6" rx="1.9" ry="2.6" fill="#ffd23f" stroke="#c99a0e" stroke-width=".5" transform="rotate(${a})"/>`).join('')}<circle r="1.2" fill="#e8742a"/></g>`).join('')}</g>`;
+      case 6: return `<g transform="translate(${x} ${y})"><path d="M0 2 L6 -22" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round"/>
+        <g transform="translate(8 -31) rotate(12)"><path d="M0 -12 L3.5 -3.8 L12 -3.6 L5.4 1.8 L7.6 10 L0 5.2 L-7.6 10 L-5.4 1.8 L-12 -3.6 L-3.5 -3.8Z" fill="#e8343f" stroke="#a51d33" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M0 -12 L0 5.2 M-12 -3.6 L5.4 1.8 M12 -3.6 L-5.4 1.8" stroke="#ffd23f" stroke-width=".8" opacity=".85"/><circle r="2.6" fill="#ffe27a" opacity=".9"/>
+        <path d="M-6 10 l-1.5 5 M6 10 l1.5 5" stroke="#ffd23f" stroke-width="1.2" stroke-linecap="round"/></g></g>`;
+      case 7: return `<g transform="translate(${x} ${y})"><path d="M0 2 L4 -20" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round"/><path d="M4 -20 L6 -24" stroke="#555" stroke-width="1"/>
+        <g transform="translate(7 -31)"><path d="M-11 0 C-8 -7 4 -8 9 -2 L14 -6 L13 2 L14 9 L9 4 C4 9 -8 8 -11 0Z" fill="#ff8a2a" stroke="#b8501a" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M-5 -4 q2 3 0 7 M0 -5 q2 4 0 9 M5 -4 q2 3 0 7" stroke="#ffd23f" stroke-width=".9" fill="none"/><circle cx="-7.4" cy="-1" r="1.3" fill="#2b1d14"/>
+        <path d="M-2 6 l-1 5 M3 6 l1 5" stroke="#e8343f" stroke-width="1.2" stroke-linecap="round"/></g></g>`;
+      case 8: return `<g transform="translate(${x} ${y - 3})"><ellipse cx="0" cy="3" rx="8.6" ry="3" fill="#7a4a1c"/><rect x="-8.6" y="-4" width="17.2" height="7" fill="#c98a3a"/>
+        <ellipse cx="0" cy="-4" rx="8.6" ry="3.4" fill="#e3a752" stroke="#9a5f1f" stroke-width=".9"/><ellipse cx="0" cy="-4" rx="5" ry="1.9" fill="none" stroke="#9a5f1f" stroke-width=".8"/>
+        <path d="M-2 -4 h4 M0 -5.4 v2.8" stroke="#9a5f1f" stroke-width=".8"/><path d="M-8.6 -3 V3 M8.6 -3 V3" stroke="#9a5f1f" stroke-width=".9"/></g>`;
       default: return '';
     }
   }
@@ -416,7 +444,7 @@
   }
 
   // ---------- Nhân vật toàn thân: đầu to, thân nhỏ (kiểu tượng hoạt hình) ----------
-  const PANTS = ['#3b5a8a', '#3a3f4a', null, '#4a5a7a', '#f4f1ea', null, '#2f3742'];
+  const PANTS = ['#3b5a8a', '#3a3f4a', null, '#4a5a7a', '#f4f1ea', null, '#2f3742', '#f4f1ea'];
   /** Một cánh tay: tay áo (dài/ngắn), cẳng tay, bàn tay. pts: vai → khuỷu → cổ tay */
   function arm(pts, sleeve, so, skin, longSleeve, cuff) {
     const [a, b, w] = pts;
@@ -440,7 +468,8 @@
     const fabric = OUTFIT_COLORS[c.outfitColor];
     const chef = c.outfit === 6;
     const gown = c.outfit === 5;
-    const aodai = c.outfit === 4;
+    const gam = c.outfit === 7; // áo gấm Tết: dáng áo dài, hoa văn vàng
+    const aodai = c.outfit === 4 || gam;
     const col = chef ? '#f7f5ef' : fabric; // áo đầu bếp luôn trắng, màu áo thành khăn quàng
     const o = shade(col, 0.62);
     const d = shade(col, 0.8);
@@ -466,6 +495,8 @@
         <path d="M46 140 L74 140 L72.5 178 Q60 180.5 47.5 178Z" fill="${col}" stroke="${o}" stroke-width="1.2" stroke-linejoin="round"/>
         <path d="M55 150 a2.6 2.6 0 1 0 .1 0 M65 162 a2.2 2.2 0 1 0 .1 0 M56 170 a1.8 1.8 0 1 0 .1 0" fill="${lighten(col, 1.3)}" opacity=".7"/>
         <path d="M64 142 C66 155 66 166 65 177" stroke="#000" stroke-width="3" opacity=".08" fill="none"/>`;
+      if (gam) g += `<g fill="none" stroke="#f2c94c" stroke-width="1"><circle cx="54" cy="155" r="3.4"/><circle cx="54" cy="155" r="1.3"/><circle cx="66" cy="168" r="3"/><circle cx="66" cy="168" r="1.1"/></g>
+        <path d="M47.5 176.5 Q60 179 72.5 176.5" stroke="#f2c94c" stroke-width="2" fill="none"/>`;
     }
     if (gown) { // váy xoè dài che chân
       g += `<path d="M44 124 L76 124 C80 146 88 166 93 183 Q60 189 27 183 C32 166 40 146 44 124Z" fill="${col}" stroke="${o}" stroke-width="1.3" stroke-linejoin="round"/>
@@ -522,6 +553,11 @@
       case 3: // áo sọc
         g += `<path d="M41.4 108 Q60 105.5 78.6 108 M41.8 119 Q60 116.5 78.2 119 M42.1 130 Q60 127.5 77.9 130" stroke="#f4ecd8" stroke-width="3.6" fill="none" opacity=".85"/>
           <path d="M51 91.5 Q60 99 69 91.5" fill="${skin}" stroke="${o}" stroke-width="1.1"/>`;
+        break;
+      case 7: // áo gấm Tết: hoa văn tròn vàng, cổ và đường cài viền vàng
+        g += `<g fill="none" stroke="#f2c94c" stroke-width="1"><circle cx="51" cy="104" r="3.4"/><circle cx="51" cy="104" r="1.3"/><circle cx="70" cy="120" r="3.2"/><circle cx="70" cy="120" r="1.2"/><circle cx="52" cy="132" r="3"/></g>
+          <path d="M64 95 Q71 98 78 104" stroke="#f2c94c" stroke-width="2" fill="none"/>
+          <path d="M53.5 85.5 H66.5 L67 93 Q60 96 53 93Z" fill="${o}" stroke="#f2c94c" stroke-width="1.2" stroke-linejoin="round"/>`;
         break;
       case 4: // áo dài: cổ đứng, đường cài chéo, hoa văn
         g += `<path d="M64 95 Q71 98 78 104" stroke="${o}" stroke-width="1.3" fill="none"/><circle cx="68.5" cy="96.8" r="1.2" fill="#f2c94c"/><circle cx="74" cy="100" r="1.2" fill="#f2c94c"/>

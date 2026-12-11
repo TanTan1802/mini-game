@@ -87,7 +87,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 
 ## Cách chơi
 
-0. **Tạo hình nhân vật:** chạm vào ảnh đại diện ở trang chủ để đặt tên và chọn màu da, kiểu tóc, mắt, miệng, trang phục (áo thun, hoodie, vest, áo sọc, **áo dài**, **váy dạ hội**, **đồ đầu bếp**), tư thế (đứng, chống hông, vẫy tay, khoanh tay, like), **đạo cụ cầm tay** (micro, trà sữa, bao lì xì, quạt giấy), phụ kiện (kính, mũ, nón lá, vương miện, mũ đầu bếp…). Nhân vật toàn thân đầu to thân nhỏ đứng thành hàng ở phòng chờ. Nhân vật được lưu trên máy bạn và hiện trong mọi game. Ở Cờ Tỷ Phú, nhân vật toàn thân chính là quân cờ của bạn.
+0. **Tạo hình nhân vật:** chạm vào ảnh đại diện ở trang chủ để đặt tên và chọn màu da, kiểu tóc, mắt, miệng, trang phục (áo thun, hoodie, vest, áo sọc, **áo dài**, **váy dạ hội**, **đồ đầu bếp**), tư thế (đứng, chống hông, vẫy tay, khoanh tay, like), **đạo cụ cầm tay** (micro, trà sữa, bao lì xì, quạt giấy), phụ kiện (kính, mũ, nón lá, vương miện, mũ đầu bếp…). **Bộ đồ theo mùa:** Tết (áo gấm, khăn đóng, hoa mai cài tóc, cành mai) và Trung thu (tai Thỏ Ngọc, đèn ông sao, lồng đèn cá chép, bánh trung thu) — mặc cả bộ bằng một chạm. Gần Tết / Trung thu trang chủ tự trang trí (hoa mai rơi, lồng đèn) và máy chơi cũng diện đồ theo mùa; thử trước bằng cách thêm `?season=tet` hoặc `?season=trungthu` vào địa chỉ. Nhân vật toàn thân đầu to thân nhỏ đứng thành hàng ở phòng chờ. Nhân vật được lưu trên máy bạn và hiện trong mọi game. Ở Cờ Tỷ Phú, nhân vật toàn thân chính là quân cờ của bạn.
 1. Nhập tên → chọn game → **Tạo phòng**. Bạn sẽ nhận một **mã phòng 4 ký tự**.
 2. Bạn bè nhập tên + mã phòng → **Vào**. (Chạm vào mã phòng để chép link mời.)
 3. Chủ phòng 👑 bấm **Bắt đầu**. Có thể đổi game khác trong cùng phòng, không cần tạo lại.

@@ -233,6 +233,21 @@
     return Math.max(1, Math.min(MAX_PLAYERS[g] - 1, v));
   };
 
+  // ---------- Trang trí theo mùa (Tết: hoa mai rơi; Trung thu: lồng đèn) ----------
+  const SEASON = Season.current();
+  if (SEASON) {
+    document.body.classList.add('season-' + SEASON);
+    const deco = document.createElement('div');
+    deco.className = 'season-deco';
+    deco.setAttribute('aria-hidden', 'true');
+    deco.innerHTML = SEASON === 'tet'
+      ? Array.from({ length: 9 }, (_, i) => `<i style="--x:${(i * 11 + 4) % 100}%;--d:${7 + (i % 4) * 2}s;--w:${-i * 1.7}s">🌼</i>`).join('')
+      : Array.from({ length: 5 }, (_, i) => `<i style="--x:${8 + i * 21}%;--w:${-i * 0.7}s">🏮</i>`).join('');
+    document.body.appendChild(deco);
+    const tag = document.querySelector('.brand .tagline');
+    if (tag) tag.insertAdjacentHTML('afterend', `<p class="season-greet">${SEASON === 'tet' ? '🧧 Xuân về — chúc cả nhà năm mới an khang, chơi gì cũng thắng!' : '🏮 Trung thu đoàn viên — rước đèn, phá cỗ, chơi cùng cả nhà!'}</p>`);
+  }
+
   function renderHome() {
     $('game-picker').innerHTML = pickerHTML(selectedGame);
     $('btn-avatar').innerHTML = Avatar.svg(myAvatar, { size: 96 });
@@ -460,6 +475,10 @@
   }
   function renderEditor() {
     $('ae-preview').innerHTML = Avatar.svg(draft, { size: 120, full: true });
+    // Bộ đồ theo mùa: một chạm mặc cả bộ (bộ của mùa đang tới xếp trước)
+    const now = Season.current();
+    const sets = Object.entries(Season.SETS).sort((a, b) => (b[0] === now) - (a[0] === now));
+    $('ae-sets').innerHTML = sets.map(([id, s]) => `<button class="ae-set ${id === now ? 'now' : ''}" data-set="${id}">${s.label}${id === now ? '<i>Đang tới mùa</i>' : ''}</button>`).join('');
     $('ae-tabs').innerHTML = TAB_ORDER.map((k) => `<button class="ae-tab ${k === aeTab ? 'active' : ''}" data-tab="${k}">${Avatar.OPTIONS[k].label}</button>`).join('');
     const opt = Avatar.OPTIONS[aeTab];
     let html = '';
@@ -488,6 +507,14 @@
     UI.sfx('step');
     renderEditor();
     $('ae-preview').firstElementChild.animate([{ transform: 'scale(.9) rotate(-4deg)' }, { transform: 'scale(1.05) rotate(2deg)' }, { transform: 'none' }], { duration: 300 });
+  });
+  $('ae-sets').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-set]');
+    if (!b) return;
+    draft = { ...draft, ...Season.outfitFor(b.dataset.set) };
+    UI.sfx('buy');
+    renderEditor();
+    $('ae-preview').firstElementChild.animate([{ transform: 'scale(.85) rotate(-6deg)' }, { transform: 'scale(1.08) rotate(3deg)' }, { transform: 'none' }], { duration: 380 });
   });
   $('ae-random').onclick = () => { draft = Avatar.random(); renderEditor(); UI.sfx('dice'); };
   $('ae-save').onclick = async () => {

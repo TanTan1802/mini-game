@@ -626,3 +626,25 @@ test('Bảng xếp hạng: hai máy cùng chơi một ván gộp không trùng, 
   assert.strictEqual(ba.played, 4);
   assert.strictEqual(ba.wins, 3);
 });
+
+test('Mùa lễ: nhận đúng dịp Tết / Trung thu, bộ đồ theo mùa hợp lệ, máy chơi mặc theo mùa', () => {
+  const Season = require('../public/js/season');
+  const d = (s) => new Date(s + 'T12:00:00+07:00');
+  assert.strictEqual(Season.current(d('2027-02-06')), 'tet');
+  assert.strictEqual(Season.current(d('2027-01-10')), 'tet');
+  assert.strictEqual(Season.current(d('2027-02-25')), null);
+  assert.strictEqual(Season.current(d('2027-09-15')), 'trungthu');
+  assert.strictEqual(Season.current(d('2027-06-01')), null);
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const win = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'avatar.js'), 'utf8'), { window: win, document: {} });
+  const A = win.Avatar;
+  for (const id of Object.keys(Season.SETS)) {
+    for (let i = 0; i < 20; i++) {
+      const o = Season.outfitFor(id);
+      for (const [k, v] of Object.entries(o)) assert.ok(v >= 0 && v < A.OPTIONS[k].count, `${id}.${k}=${v}`);
+    }
+  }
+});

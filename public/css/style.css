@@ -1032,3 +1032,19 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .lb-empty { text-align: center; color: var(--muted); padding: 24px 8px; line-height: 1.6; }
 .lb-note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
 .lb-clear { display: block; width: auto; margin: 10px auto 0; }
+
+/* ---------- Bộ đồ theo mùa & trang trí mùa lễ ---------- */
+.ae-sets { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 8px; }
+.ae-set { position: relative; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .05); color: var(--ivory); border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 14px; cursor: pointer; }
+.ae-set.now { background: linear-gradient(180deg, #c62f3c, #7a1022); border-color: #f2c94c; color: #fff3c4; }
+.ae-set i { font-style: normal; font-size: 10px; margin-left: 6px; background: #f2c94c; color: #4a0812; border-radius: 999px; padding: 1px 6px; vertical-align: 2px; }
+.season-greet { margin: 8px auto 0; max-width: 520px; text-align: center; font-weight: 700; color: #ffe08a; background: linear-gradient(90deg, transparent, rgba(198, 47, 60, .35), transparent); padding: 6px 12px; border-radius: 999px; }
+.season-deco { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+body:not([data-screen="home"]) .season-deco { display: none; }
+.season-tet .season-deco i { position: absolute; top: -8%; left: var(--x); font-size: 20px; font-style: normal; opacity: .75; animation: maiFall var(--d) linear var(--w) infinite; will-change: transform; }
+@keyframes maiFall { from { transform: translate(0, 0) rotate(0); } to { transform: translate(60px, 115vh) rotate(540deg); } }
+.season-trungthu .season-deco i { position: absolute; top: -6px; left: var(--x); font-size: 30px; font-style: normal; transform-origin: 50% -20px; animation: lanternSwing 3.2s ease-in-out var(--w) infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 120, 60, .7)); }
+.season-trungthu .season-deco i::before { content: ''; position: absolute; left: 50%; top: -40px; height: 42px; border-left: 1px solid rgba(242, 201, 76, .6); }
+@keyframes lanternSwing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .season-deco i { animation: none !important; } .season-tet .season-deco i { top: auto; bottom: 4%; } }
+body.lite .season-tet .season-deco { display: none; }
