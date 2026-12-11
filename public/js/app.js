@@ -132,9 +132,36 @@
     showScreen();
   });
 
+  // ---------- Đồng bộ bảng xếp hạng với các máy trong phòng ----------
+  let shareTimer = 0;
+  let lastMembers = '';
+  function maybeShareStats(r) {
+    const humans = r.players.filter((p) => !p.bot && !p.left && p.connected !== false);
+    const members = r.code + ':' + humans.map((p) => p.id).sort().join();
+    if (members === lastMembers) return;
+    lastMembers = members;
+    if (humans.length < 2) return;
+    // Có người mới vào: mọi máy gửi bảng của mình (lệch nhau một chút cho đỡ dồn)
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => {
+      if (!room) return;
+      try { socket.emit('stats:share', Stats.exportData()); } catch (e) { /* bỏ qua */ }
+    }, 1200 + Math.random() * 1500);
+  }
+  socket.on('stats:share', (m) => {
+    if (!m || m.from === playerId) return;
+    let n = 0;
+    try { n = Stats.merge(m.data); } catch (e) { return; }
+    if (!n) return;
+    const who = room && room.players.find((p) => p.id === m.from);
+    UI.toast(`🏆 Đã gộp bảng xếp hạng với máy của ${who ? who.name : 'một người'} (+${n} ván)`, 'success', 3500);
+    if (!$('board-modal').classList.contains('hidden')) showBoard();
+  });
+
   socket.on('room:state', (r) => {
     const wasPlaying = room && room.playing;
     room = r;
+    maybeShareStats(r);
     chat = r.chat || [];
     if (!r.playing) gameState = null;
     if (wasPlaying && !r.playing) closeModals();
@@ -547,7 +574,7 @@
   $('btn-board').onclick = () => showBoard('all');
   $('menu-board').onclick = () => { closeModals(); showBoard(gameState ? gameState.game : 'all'); };
   $('board-clear').onclick = () => {
-    if (!confirm('Xoá toàn bộ bảng xếp hạng trên máy này?')) return;
+    if (!confirm('Xoá toàn bộ bảng xếp hạng? Máy của mọi người khi vào chung phòng với bạn cũng sẽ xoá theo.')) return;
     Stats.clear();
     showBoard();
   };

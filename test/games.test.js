@@ -565,3 +565,64 @@ test('Nhân vật: mọi trang phục, phụ kiện, tư thế, đạo cụ đ�
   }
   assert.strictEqual(seen.size, A.OPTIONS.outfit.count * A.OPTIONS.pose.count * A.OPTIONS.prop.count, 'mỗi cấu hình một hình khác nhau');
 });
+
+test('Bảng xếp hạng: hai máy cùng chơi một ván gộp không trùng, máy khác góp thêm ván, xoá lan sang máy khác', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'stats.js'), 'utf8');
+  const device = (seed = {}) => {
+    const store = { ...seed };
+    const win = {};
+    vm.runInNewContext(src, { window: win, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, UI: { esc: (x) => x, money: String } });
+    return { S: win.Stats, store };
+  };
+  const { BauCua } = require('../server/games/baucua');
+  const players = [{ id: 'a', name: 'Bố' }, { id: 'b', name: 'Mẹ' }, { id: 'c', name: 'Máy', bot: 'easy' }];
+  const play = (code, rounds) => {
+    const g = new BauCua(players);
+    const states = [];
+    for (let r = 0; r < rounds; r++) {
+      for (const p of g.players) if (!p.ready && g.phase === 'bet' && p !== g.dealerP) g.action(p.id, { type: 'ready', bets: { cua: 2 } });
+      g.action(g.dealerP.id, { type: 'open' });
+      states.push(g.getState('a'));
+      g.action('a', { type: 'next' });
+    }
+    return { states, room: { code, players } };
+  };
+  const A = device();
+  const B = device();
+  const C = device();
+  const shared = play('NHA1', 3); // Bố (máy A) và Mẹ (máy B) chơi chung 3 ván
+  for (const st of shared.states) { A.S.record(st, shared.room); B.S.record(st, shared.room); }
+  const solo = play('MAYC', 2); // máy C chơi riêng 2 ván
+  for (const st of solo.states) C.S.record(st, solo.room);
+
+  assert.strictEqual(B.S.merge(JSON.parse(JSON.stringify(A.S.exportData()))), 0, 'cùng ván → không thêm');
+  assert.strictEqual(A.S.merge(JSON.parse(JSON.stringify(C.S.exportData()))), 2, 'máy C góp 2 ván');
+  B.S.merge(JSON.parse(JSON.stringify(A.S.exportData())));
+  const bo = B.S.table('baucua').find((r) => r.name === 'Bố');
+  assert.strictEqual(bo.played, 5, 'B thấy đủ 5 ván của Bố');
+  assert.strictEqual(B.S.table('all').length, 2);
+
+  // Dữ liệu xấu không làm hỏng bảng
+  assert.strictEqual(B.S.merge({ v: 2, events: { x: { t: 1, g: 'hack', r: [['A', 1, 1, 1]] }, y: { t: 'z', g: 'poker', r: 'no' } } }), 0);
+  assert.strictEqual(B.S.merge(null), 0);
+
+  // A xoá bảng → B gộp với A cũng xoá; chơi tiếp sau đó vẫn được ghi
+  A.S.clear();
+  assert.strictEqual(A.S.table('all').length, 0);
+  assert.strictEqual(A.S.merge(JSON.parse(JSON.stringify(B.S.exportData()))), 0, 'ván cũ không hồi sinh');
+  B.S.merge(JSON.parse(JSON.stringify(A.S.exportData())));
+  assert.strictEqual(B.S.table('all').length, 0);
+  const later = play('NHA2', 1);
+  assert.ok(B.S.record(later.states[0], later.room));
+  assert.strictEqual(B.S.table('baucua').length, 2);
+
+  // Chuyển dữ liệu bảng cũ (bản trước) sang bản mới
+  const old = device({ 'vct-stats-v1': JSON.stringify({ people: { 'bà': { name: 'Bà', last: 5, games: { tienlen: { played: 4, wins: 3, pts: 9 } } } } }) });
+  const ba = old.S.table('tienlen')[0];
+  assert.strictEqual(ba.name, 'Bà');
+  assert.strictEqual(ba.played, 4);
+  assert.strictEqual(ba.wins, 3);
+});

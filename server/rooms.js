@@ -240,6 +240,13 @@ class RoomManager {
       this.pushChat(room, { from: socket.data.name, text: t });
     }));
 
+    // Bảng xếp hạng gia đình: chuyển tiếp dữ liệu của một máy cho cả phòng để các máy tự gộp
+    socket.on('stats:share', guard((data) => {
+      const room = this.myRoom(socket);
+      if (!data || typeof data !== 'object' || JSON.stringify(data).length > 300000) return;
+      this.io.to(room.code).emit('stats:share', { from: socket.data.playerId, data });
+    }));
+
     socket.on('game:action', guard((action, ack) => {
       const room = this.myRoom(socket);
       if (!room.game) throw new Error('Chưa bắt đầu ván.');

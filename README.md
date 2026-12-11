@@ -94,7 +94,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 
 **Tính năng:**
 
-- 🏆 **Bảng xếp hạng gia đình** (trang chủ, hoặc menu ☰ trong ván): mỗi ván xong tự ghi số ván, số lần thắng, tỉ lệ thắng và tổng điểm của từng người, xem chung hoặc theo từng game. Lưu trên máy, nhận người chơi theo tên; máy không được xếp hạng.
+- 🏆 **Bảng xếp hạng gia đình** (trang chủ, hoặc menu ☰ trong ván): mỗi ván xong tự ghi số ván, số lần thắng, tỉ lệ thắng và tổng điểm của từng người, xem chung hoặc theo từng game. Bảng **tự gộp giữa các máy** khi mọi người vào cùng một phòng (mỗi ván chỉ tính một lần dù nhiều máy cùng ghi), nên ai chơi ở máy nào cũng được tính chung; xoá bảng ở một máy thì các máy khác xoá theo ở lần gặp sau. Người chơi được nhận theo tên; máy không được xếp hạng.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
 - 🤖 Người **rời phòng** giữa ván thì máy tự đi thay, để ván không bị kẹt.
@@ -133,7 +133,7 @@ public/
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
   js/app.js         Sảnh, phòng chờ, chat, nút cài ứng dụng
   js/tour.js        Hướng dẫn chơi thử lần đầu từng game
-  js/stats.js       Bảng xếp hạng gia đình (lưu trên máy)
+  js/stats.js       Bảng xếp hạng gia đình (lưu trên máy, tự gộp giữa các máy trong phòng)
   sw.js  manifest.webmanifest  icons/   Cài lên màn hình chính, chạy offline
   js/games/         Giao diện từng game
 docs/luat-choi/     Luật chơi chi tiết (Markdown)
