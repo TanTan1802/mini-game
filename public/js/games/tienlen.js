@@ -107,7 +107,7 @@
       const playable = tap ? new Set(tap.playable) : null;
       const nCards = s.myHand.length;
       const W = Math.min(root.clientWidth || 360, 1240) - 30;
-      const cw = W < 560 ? 58 : 78;
+      const cw = W < 560 ? (UI.big ? 66 : 58) : (UI.big ? 88 : 78);
       const spread = Math.min(W < 560 ? 30 : 44, nCards * 3.6);
       // Lá xoay quanh tâm nằm dưới (transform-origin 160%) nên 2 lá ngoài cùng dạt ra thêm một đoạn → trừ trước
       const swing = cw * 1.4 * 1.6 * Math.sin(((spread / 2) * Math.PI) / 180);

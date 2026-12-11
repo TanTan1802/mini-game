@@ -116,6 +116,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
+- 👓 **Chữ to cho ông bà** (nút ngay trên trang chủ, hoặc menu ☰ trong game): chữ, lá bài, nút to hơn; dòng hướng dẫn to rõ; ẩn nhật ký ván và chữ phụ cho đỡ rối; tự dùng hiệu ứng Nhẹ.
 
 ## Chơi với người ở nhà khác (khác mạng)
 

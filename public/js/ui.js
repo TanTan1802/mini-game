@@ -115,8 +115,18 @@ const UI = {
     try { localStorage.setItem('vct-quality', q); } catch (e) { /* bỏ qua */ }
     UI.applyQuality();
   },
+  // ================= Chế độ chữ to ("ông bà"): chữ, lá bài, nút to hơn; bớt chữ phụ; hiệu ứng nhẹ =================
+  big: (() => { try { return localStorage.getItem('vct-big') === '1'; } catch (e) { return false; } })(),
+  setBig(on) {
+    UI.big = !!on;
+    try { localStorage.setItem('vct-big', on ? '1' : '0'); } catch (e) { /* bỏ qua */ }
+    document.documentElement.classList.toggle('big-mode', UI.big);
+    UI.applyQuality();
+  },
   applyQuality() {
-    const lite = UI.qualityPref === 'lite' || (UI.qualityPref === 'auto' && (UI.autoLite || UI.reducedMotion));
+    document.documentElement.classList.toggle('big-mode', UI.big);
+    // Chữ to + "Tự động" → dùng hiệu ứng Nhẹ cho dễ nhìn, máy cũ chạy mượt (chọn "Đẹp" thì vẫn giữ Đẹp)
+    const lite = UI.qualityPref === 'lite' || (UI.qualityPref === 'auto' && (UI.autoLite || UI.reducedMotion || UI.big));
     document.body.classList.toggle('lite', lite);
   },
   /** Tự động: đo FPS ~2 giây sau khi mở trang; dưới 45 FPS thì chuyển sang chế độ Nhẹ. */

@@ -1122,3 +1122,70 @@ body.lite .season-tet .season-deco { display: none; }
 .net-turn-btns { display: flex; gap: 8px; }
 .net-warn { display: block; margin-top: 6px; color: #ffd27a; }
 .net-warn .btn { margin-left: 4px; }
+
+/* =========================================================
+   Chữ to cho ông bà (html.big-mode)
+   ========================================================= */
+.big-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 12px 16px; border-radius: 16px; cursor: pointer;
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--line-strong); color: var(--ivory); font: inherit; font-size: 17px; font-weight: 700; text-align: left;
+}
+.big-toggle .bt-icon { font-size: 26px; }
+.big-toggle .bt-text { flex: 1; }
+.big-toggle .bt-state { padding: 3px 12px; border-radius: 99px; background: rgba(255, 255, 255, .12); font-size: 15px; }
+.big-toggle.on { border-color: var(--gold); background: rgba(212, 175, 55, .16); }
+.big-toggle.on .bt-state { background: var(--gold-grad); color: #2a1d00; }
+
+html.big-mode { --muted: #d2c9b2; }
+html.big-mode body { font-size: 18px; }
+html.big-mode .btn { font-size: 19px; }
+html.big-mode .btn-big { font-size: 23px; padding: 18px; }
+html.big-mode .btn-small { font-size: 17px; padding: 10px 14px; }
+html.big-mode button, html.big-mode input { font-size: 19px; }
+html.big-mode .field span { font-size: 15px; }
+html.big-mode .tagline, html.big-mode .solo-hint, html.big-mode .lan-info, html.big-mode .share-hint { font-size: 17px; }
+html.big-mode .go-name { font-size: 18px; } html.big-mode .go-desc { font-size: 15px; }
+html.big-mode .panel-title { font-size: 23px; }
+html.big-mode .big-toggle { font-size: 20px; }
+
+/* Trong game: dòng hướng dẫn to, rõ; chữ phụ (nhật ký, lịch sử) ẩn bớt cho đỡ rối */
+html.big-mode .status-banner { font-size: 20px; padding: 12px 18px; line-height: 1.35; border-radius: 18px; }
+html.big-mode .game-topbar strong { font-size: 21px; }
+html.big-mode .game-log, html.big-mode details.log-box, html.big-mode .bc-hist, html.big-mode .quick-emoji { display: none; }
+html.big-mode .mini-tag { font-size: 15px; padding: 3px 10px; }
+html.big-mode .cn-player b { font-size: 18px; }
+html.big-mode .cn-score { font-size: 18px; }
+html.big-mode .score-table { font-size: 17px; }
+html.big-mode .hint-line { font-size: 17px; }
+html.big-mode .chat-list { font-size: 18px; }
+
+/* Lá bài: số và chất to hơn hẳn */
+html.big-mode .c-idx b { font-size: calc(var(--w) * .38); }
+html.big-mode .c-idx i { font-size: calc(var(--w) * .28); }
+html.big-mode .hand-fan .playing-card { --w: 88px; }
+html.big-mode .hole .playing-card { --w: 100px; }
+html.big-mode .seat-cards .playing-card { --w: 36px; }
+html.big-mode .seat-cards.reveal .playing-card { --w: 42px; }
+html.big-mode .xd-hand .playing-card { --w: 42px; }
+html.big-mode .xd-hand.mid .playing-card { --w: clamp(50px, 11vw, 64px); }
+html.big-mode .xd-hand.big .playing-card { --w: clamp(72px, 19vw, 104px); }
+html.big-mode .xd-pts { font-size: 15px; } html.big-mode .xd-pts.big { font-size: 19px; }
+html.big-mode .xd-shead { font-size: 16px; }
+html.big-mode .bc-name { font-size: clamp(16px, 4.4vw, 21px); }
+@media (max-width: 600px) {
+  html.big-mode .status-banner { font-size: 18px; }
+  html.big-mode .hand-fan { height: 140px; }
+  html.big-mode .hand-fan .playing-card { --w: 66px; }
+  html.big-mode .hole .playing-card { --w: 78px; }
+  html.big-mode .seat-cards .playing-card { --w: 28px; }
+  html.big-mode .seat-cards.reveal .playing-card { --w: 32px; }
+}
+html.big-mode .seat-name { font-size: 16px; }
+html.big-mode .seat-sub { font-size: 15px; }
+html.big-mode .seat-plate { max-width: 150px; }
+html.big-mode .tl-actions .btn { font-size: 20px; padding: 14px 12px; }
+html.big-mode .tl-actions .btn-icon { min-width: 54px; font-size: 22px; }
+@media (max-width: 600px) {
+  html.big-mode .seat-name { font-size: 14px; }
+  html.big-mode .seat-sub { font-size: 13px; }
+}

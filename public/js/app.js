@@ -590,6 +590,24 @@
   };
   $('btn-game-menu').addEventListener('click', syncQuality);
   // Rung: bật/tắt riêng (máy không hỗ trợ rung thì ẩn nút)
+  // ---------- Chữ to (ông bà) ----------
+  const syncBig = () => {
+    $('btn-big').setAttribute('aria-pressed', UI.big ? 'true' : 'false');
+    $('btn-big').classList.toggle('on', UI.big);
+    $('btn-big').querySelector('.bt-state').textContent = UI.big ? 'Bật' : 'Tắt';
+    $('menu-big').textContent = `👓 Chữ to: ${UI.big ? 'Bật' : 'Tắt'}`;
+  };
+  const toggleBig = () => {
+    UI.setBig(!UI.big);
+    syncBig();
+    syncQuality();
+    if (gameState) renderGame();
+    UI.toast(UI.big ? '👓 Đã bật chữ to — tắt lại ở cùng chỗ này' : 'Đã tắt chữ to');
+  };
+  $('btn-big').onclick = toggleBig;
+  $('menu-big').onclick = toggleBig;
+  syncBig();
+
   const syncHaptic = () => { $('menu-haptic').textContent = `📳 Rung: ${Sound.hapticOn ? 'Bật' : 'Tắt'}`; };
   if (!navigator.vibrate) $('menu-haptic').classList.add('hidden');
   $('menu-haptic').onclick = () => { Sound.setHaptic(!Sound.hapticOn); syncHaptic(); };
