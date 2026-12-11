@@ -648,3 +648,67 @@ test('Mùa lễ: nhận đúng dịp Tết / Trung thu, bộ đồ theo mùa h�
     }
   }
 });
+
+test('Xì dách: tính điểm, bài đặc biệt, so bài', () => {
+  const X = require('../server/games/xidach');
+  assert.equal(X.points(['AS', 'KH']), 21);
+  assert.equal(X.kind(['AS', 'KH']), 'xidach');
+  assert.equal(X.kind(['AS', 'AH']), 'xiban');
+  assert.equal(X.points(['AS', '9H']), 20); // A = 11
+  assert.equal(X.points(['AS', '5H', '5D']), 20); // 3 lá: A = 10
+  assert.equal(X.points(['AS', '9H', '5D']), 15); // 3 lá: A = 1 khi 10 làm quắc
+  assert.equal(X.points(['AS', '2H', '3D', '4C']), 10); // 4 lá: A = 1
+  assert.equal(X.kind(['2S', '3H', '2D', '4C', '5H']), 'ngulinh');
+  assert.equal(X.kind(['KS', 'QH', '5D']), 'quac');
+  assert.ok(X.compare(['AS', 'AH'], ['AD', 'KH']) > 0);
+  assert.ok(X.compare(['2S', '3H', '2D', '4C', '5H'], ['10S', 'KH']) > 0);
+  assert.ok(X.compare(['10S', '8H'], ['10D', '9H']) < 0);
+  assert.equal(X.compare(['KS', 'QH', '5D'], ['KD', 'QC', '6H']), 0); // cùng quắc thì hoà
+  assert.ok(X.compare(['KS', 'QH', '5D'], ['10D', '7C']) < 0);
+  assert.ok(X.compare(['10S', '7H'], ['KD', 'QC', '6H']) > 0);
+});
+
+test('Xì dách: chưa đủ tuổi không được dằn, nhà cái chưa đủ 15 không được xét', () => {
+  const { XiDach } = require('../server/games/xidach');
+  const g = new XiDach(mkPlayers(2), { rng: () => 0 });
+  const pl = g.players.find((p) => p !== g.dealerP);
+  g.action(pl.id, { type: 'bet', amount: 2 });
+  if (g.phase !== 'play') return; // trường hợp hiếm: chia trúng Xì Dách
+  pl.hand = ['5S', '7H'];
+  g.dealerP.hand = ['4S', '6H'];
+  assert.throws(() => g.action(pl.id, { type: 'stand' }), /16/);
+  assert.throws(() => g.action(g.dealerP.id, { type: 'draw' }), /nhà cái/);
+  pl.hand = ['10S', '7H'];
+  g.action(pl.id, { type: 'stand' });
+  assert.equal(g.phase, 'dealer');
+  assert.throws(() => g.action(g.dealerP.id, { type: 'checkAll' }), /15/);
+  g.dealerP.hand = ['10C', '8D'];
+  g.action(g.dealerP.id, { type: 'checkAll' });
+  assert.equal(g.phase, 'result');
+  assert.equal(pl.score, -2);
+  assert.equal(g.dealerP.score, 2);
+});
+
+test('Xì dách: bài người khác úp kín tới khi lật; máy 3 mức chơi 600 ván không kẹt, tổng điểm = 0', () => {
+  const { XiDach } = require('../server/games/xidach');
+  const Bots = require('../server/bots');
+  const levels = ['easy', 'medium', 'hard'];
+  let g = new XiDach(mkPlayers(5));
+  for (let round = 0; round < 600; round++) {
+    let steps = 0;
+    while (g.phase !== 'result') {
+      assert.ok(steps++ < 80, 'ván bị kẹt');
+      for (const p of g.players) {
+        const st = g.getState(p.id);
+        st.players.forEach((q) => { if (q.id !== p.id && !q.settled && !(q.dealer && st.phase === 'result') && st.phase !== 'result' && !q.dealer) assert.equal(q.hand, null); });
+      }
+      const p = g.players.find((q) => Bots.decide('xidach', g, q.id, levels[round % 3]));
+      assert.ok(p, 'không ai đi được ở phase ' + g.phase);
+      g.action(p.id, Bots.decide('xidach', g, p.id, levels[round % 3]));
+    }
+    assert.equal(g.players.reduce((a, p) => a + p.score, 0), 0);
+    const d = g.dealer;
+    g.action(g.players[0].id, { type: 'next' });
+    assert.equal(g.dealer, (d + 1) % 5);
+  }
+});

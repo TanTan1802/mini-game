@@ -9,7 +9,7 @@ const { chromium, startServer, openPage, soloStart, autoPlay } = require('./lib'
 
 const label = process.argv[2] || new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const OUT = path.join(__dirname, '..', 'shots', label);
-const GAMES = [['tienlen', 3, 9000], ['poker', 4, 9000], ['cangua', 3, 8000], ['typhu', 3, 9000], ['baucua', 3, 8000]];
+const GAMES = [['tienlen', 3, 9000], ['poker', 4, 9000], ['cangua', 3, 8000], ['typhu', 3, 9000], ['baucua', 3, 8000], ['xidach', 3, 9000]];
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

@@ -9,6 +9,7 @@ Bộ game chơi cùng bạn bè **trong cùng mạng Wi-Fi / LAN**: một máy c
 | 🐴 **Cá Ngựa** | 2–4 | [docs/luat-choi/ca-ngua.md](docs/luat-choi/ca-ngua.md) |
 | 🏠 **Cờ Tỷ Phú** | 2–6 | [docs/luat-choi/co-ty-phu.md](docs/luat-choi/co-ty-phu.md) |
 | 🦀 **Bầu Cua Tôm Cá** | 2–6 | [docs/luat-choi/bau-cua.md](docs/luat-choi/bau-cua.md) |
+| 🂡 **Xì Dách** | 2–6 | [docs/luat-choi/xi-dach.md](docs/luat-choi/xi-dach.md) |
 
 Luật chơi cũng xem được ngay trong game qua nút **📖 Luật**.
 
@@ -111,6 +112,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🔊 Âm thanh theo chất liệu: lá bài lướt và đập xuống nỉ, chip đất sét va nhau, xúc xắc nảy trên gỗ, xu kim loại ngân; mỗi lần phát cao độ lệch nhẹ để không nhàm. Rung theo sự kiện (tới lượt, chặt heo / đá ngựa, thắng) và có nút tắt rung riêng trong menu ☰.
 - 💥 Khoảnh khắc lớn có điểm nhấn: chặt heo thì bộ chặt đập xuống nảy 2 lần, sóng lan trên nỉ, bụi bay; về Nhất / thắng pot thì bàn zoom nhẹ. Pháo giấy, lấp lánh, bụi vẽ trên một canvas duy nhất (tự tắt khi hết hạt).
 - 🦀 Bầu Cua Tôm Cá: nhà cái xoay vòng mỗi ván, chạm linh vật để đặt chip 1/2/5 (tối đa 10 điểm mỗi ván), nút **↺ Như ván trước** để đặt lại bằng một chạm; nhà cái lắc bát sứ rồi chạm để mở, linh vật trúng sáng lên, xu bay giữa nhà cái và người chơi.
+- 🂡 Xì Dách: nhà cái xoay vòng, chạm chip 1/2/5 là cược; rút cho sát 21 (đủ 16 mới được dằn), Xì Bàn / Xì Dách / Ngũ Linh ăn gấp đôi trở lên; nhà cái đủ 15 thì xét từng người hoặc lật hết.
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
@@ -122,7 +124,7 @@ server/
   index.js          Server HTTP + Socket.io, in địa chỉ LAN
   rooms.js          Phòng chơi, chat, chuyển hành động tới game, tự đi thay người đã rời
   games/            Logic từng game (chạy hoàn toàn ở server, người chơi không gian lận được)
-    tienlen.js  poker.js  cangua.js  typhu.js  baucua.js  cards.js
+    tienlen.js  poker.js  cangua.js  typhu.js  baucua.js  xidach.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật anime nhiều lớp bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)

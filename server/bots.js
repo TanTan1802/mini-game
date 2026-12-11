@@ -11,6 +11,7 @@ const PK = require('./games/poker');
 const CN = require('./games/cangua');
 const TP = require('./games/typhu');
 const BC = require('./games/baucua');
+const XD = require('./games/xidach');
 const { newDeck } = require('./games/cards');
 
 const LEVELS = {
@@ -512,8 +513,67 @@ function baucuaBot(game, id, level) {
   return { type: 'ready', bets };
 }
 
+// ============================ XÌ DÁCH ============================
+// Dễ: rút tới đủ tuổi rồi dằn, nhà cái lật hết luôn.
+// Vừa: 16–17 điểm còn rút nếu ít lá; nhà cái xét người nhiều lá trước (dễ quắc).
+// Khó: tính xác suất quắc từ các lá chưa thấy; săn Ngũ Linh khi 4 lá còn ít điểm.
+function bustChance(s, hand) {
+  const seen = new Set();
+  s.players.forEach((p) => (p.hand || []).forEach((c) => seen.add(c)));
+  hand.forEach((c) => seen.add(c));
+  let bust = 0;
+  let total = 0;
+  for (const r of ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']) {
+    for (const su of ['S', 'C', 'D', 'H']) {
+      const c = r + su;
+      if (seen.has(c)) continue;
+      total++;
+      if (XD.points([...hand, c]) > 21) bust++;
+    }
+  }
+  return total ? bust / total : 1;
+}
+
+function xidachBot(game, id, level) {
+  const s = game.getState(id);
+  const me = s.players.find((p) => p.id === id);
+  if (!me) return null;
+  if (s.phase === 'bet') {
+    if (me.dealer || me.bet) return null;
+    const w = level === 'easy' ? [0.2, 0.4, 0.4] : level === 'medium' ? [0.4, 0.4, 0.2] : [0.5, 0.35, 0.15];
+    let r = rnd();
+    let i = 0;
+    while (i < 2 && r >= w[i]) { r -= w[i]; i++; }
+    return { type: 'bet', amount: s.chips[i] };
+  }
+  if (s.turn !== id || !s.options) return null;
+  const o = s.options;
+  const pts = me.points;
+  const n = me.hand.length;
+  if (s.phase === 'play') {
+    if (!o.canStand) return { type: 'draw' };
+    if (!o.canDraw) return { type: 'stand' };
+    if (level === 'easy') return { type: pts <= 16 && rnd() < 0.3 ? 'draw' : 'stand' };
+    if (n === 4 && pts <= 17) return { type: 'draw' }; // săn Ngũ Linh
+    if (level === 'medium') return { type: pts === 16 && n <= 2 && rnd() < 0.5 ? 'draw' : 'stand' };
+    return { type: pts <= 17 && bustChance(s, me.hand) < 0.45 ? 'draw' : 'stand' };
+  }
+  // Nhà cái
+  if (!o.canCheck) return { type: 'draw' };
+  if (level === 'easy') return { type: 'checkAll' };
+  const open = s.players.filter((p) => o.targets.includes(p.id));
+  // Người cầm 4 lá dễ quắc / đang săn Ngũ Linh: xét trước khi rút thêm
+  const risky = open.filter((p) => p.count >= 4).sort((a, b) => b.count - a.count)[0];
+  if (risky && open.length > 1) return { type: 'check', target: risky.id };
+  if (pts >= 18 || !o.canDraw) return { type: 'checkAll' };
+  if (level === 'medium') return { type: pts <= 15 && rnd() < 0.5 ? 'draw' : 'checkAll' };
+  // Khó: đông người cầm ít lá (thường điểm cao) thì liều rút nếu xác suất quắc thấp
+  const many3 = open.filter((p) => p.count >= 3).length;
+  return { type: bustChance(s, me.hand) < (many3 ? 0.3 : 0.45) && pts <= 16 ? 'draw' : 'checkAll' };
+}
+
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot };
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {

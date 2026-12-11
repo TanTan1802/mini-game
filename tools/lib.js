@@ -45,7 +45,7 @@ async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'T
     try {
       localStorage.setItem('vct-quality', 'high');
       // Bỏ qua hướng dẫn lần đầu (trừ khi muốn chụp nó)
-      if (!tour) ['tienlen', 'poker', 'cangua', 'typhu', 'baucua'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
+      if (!tour) ['tienlen', 'poker', 'cangua', 'typhu', 'baucua', 'xidach'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
     } catch (e) { /* */ }
   }, !!tour);
   await page.fill('#inp-name', name);
@@ -98,6 +98,12 @@ async function autoPlay(page, game, ms) {
           await page.waitForTimeout(150);
           await page.click('[data-act="ready"]');
         } else if (await has('[data-act="open"]')) await page.click('[data-act="open"]', { force: true });
+        else if (await has('[data-act="next"]')) { await page.waitForTimeout(1200); await page.click('[data-act="next"]'); }
+      } else if (game === 'xidach') {
+        if (await has('[data-bet]')) await page.click(`[data-bet="${[1, 2, 5][Math.floor(Math.random() * 3)]}"]`);
+        else if (await has('[data-act="stand"]:not([disabled])') && Math.random() < 0.6) await page.click('[data-act="stand"]');
+        else if (await has('[data-act="checkAll"]:not([disabled])')) await page.click(await has('[data-check]') && Math.random() < 0.5 ? '[data-check]' : '[data-act="checkAll"]');
+        else if (await has('[data-act="draw"]:not([disabled])')) await page.click('[data-act="draw"]');
         else if (await has('[data-act="next"]')) { await page.waitForTimeout(1200); await page.click('[data-act="next"]'); }
       }
     } catch (e) { /* phần tử vừa đổi — thử lại vòng sau */ }

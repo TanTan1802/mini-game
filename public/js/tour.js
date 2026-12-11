@@ -27,6 +27,11 @@
       { el: '.bc-plate-wrap', text: 'Ai cũng chốt cược thì nhà cái lắc bát. Linh vật ra <b>mấy mặt</b> thì bạn thắng <b>gấp bấy nhiêu</b>; không ra thì nhà cái ăn.' },
       { el: '.bc-dealer', text: 'Nhà cái <b>đổi người mỗi ván</b>. Tới lượt bạn làm nhà cái thì chỉ cần chạm vào bát để mở.' },
     ],
+    xidach: [
+      { el: '.xd-controls, .xd-me', text: 'Chọn mức cược <b>1 · 2 · 5</b> — chạm là đặt. Ai cũng cược xong thì mỗi người được chia <b>2 lá</b>.' },
+      { el: '.xd-me', text: 'Bài của bạn và <b>số điểm</b> ở đây. Rút cho gần <b>21</b> nhất; phải đủ <b>16 điểm</b> mới được dằn, quá 21 là <b>quắc</b>. A + 10/J/Q/K là <b>Xì Dách</b>!' },
+      { el: '.xd-dealer', text: 'Nhà cái rút cuối và <b>đổi người mỗi ván</b>. Làm nhà cái thì đủ 15 điểm là được <b>🔍 Xét</b> từng người hoặc <b>Lật hết</b>.' },
+    ],
   };
   const KEY = (g) => 'vct-tour-' + g;
   const seen = (g) => { try { return localStorage.getItem(KEY(g)) === '1'; } catch (e) { return true; } };

@@ -12,9 +12,10 @@
     cangua: { icon: '🐴', desc: 'Đua ngựa về chuồng, 2–4 người' },
     typhu: { icon: '🏠', desc: 'Mua đất xây nhà, 2–6 người' },
     baucua: { icon: '🦀', desc: 'Lắc bát đoán linh vật, 2–6 người' },
+    xidach: { icon: '🂡', desc: 'Rút bài sát 21 điểm, 2–6 người' },
   };
-  const GAME_ORDER = ['tienlen', 'poker', 'cangua', 'typhu', 'baucua'];
-  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú', baucua: 'Bầu Cua Tôm Cá' };
+  const GAME_ORDER = ['tienlen', 'poker', 'cangua', 'typhu', 'baucua', 'xidach'];
+  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú', baucua: 'Bầu Cua Tôm Cá', xidach: 'Xì Dách' };
 
   let playerId = store.get('vct-player-id');
   if (!playerId) {
@@ -225,8 +226,8 @@
     { id: 'hard', icon: '🔴', name: 'Khó', tag: 'Cao thủ', desc: 'Đếm bài, tính trước nhiều nước, canh từng sơ hở và dồn vốn rất khôn.' },
   ];
   const LEVEL_NAME = Object.fromEntries(LEVELS.map((l) => [l.id, l.name]));
-  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6, baucua: 6 };
-  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3, baucua: 3 };
+  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6, baucua: 6, xidach: 6 };
+  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3, baucua: 3, xidach: 3 };
   let soloLevel = store.get('vct-level') || 'medium';
   const botCountFor = (g) => {
     const v = Number(store.get('vct-bots-' + g)) || DEFAULT_BOTS[g];
@@ -450,7 +451,7 @@
   });
 
   function renderGame() {
-    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua' };
+    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách' };
     $('game-title').textContent = window.innerWidth < 600 ? SHORT[gameState.game] : GAME_NAMES[gameState.game];
     $('game-room-code').textContent = room.code;
     const spectator = !room.gamePlayers.includes(playerId);
