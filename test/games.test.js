@@ -810,3 +810,69 @@ test('Tết: lì xì mỗi người mỗi ngày một lần (kể cả nhận �
   } };
   assert.equal(A.merge(bad), 0);
 });
+
+// ===================== PHỎM =====================
+test('Phỏm: nhận đúng phỏm, A nhỏ nhất, không vòng K-A', () => {
+  const P = require('../server/games/phom');
+  assert.equal(P.isMeld(['AS', '2S', '3S']), true);
+  assert.equal(P.isMeld(['QS', 'KS', 'AS']), false);
+  assert.equal(P.isMeld(['7S', '7H', '7D', '7C']), true);
+  assert.equal(P.isMeld(['5S', '6H', '7S']), false);
+  assert.equal(P.isMeld(['5S', '5H']), false);
+  const b = P.bestArrangement(['AS', '2S', '3S', '4S', '4H', '4D', '9C', 'KH', 'KD']);
+  assert.equal(b.melds.length, 2);
+  assert.equal(b.pts, 9 + 13 + 13);
+  // Lá đã ăn phải nằm trong phỏm; hai lá ăn không chung một phỏm
+  assert.equal(P.bestArrangement(['AS', '2S', '3S', '9C'], ['9C']), null);
+  assert.equal(P.bestArrangement(['AS', '2S', '3S'], ['AS', '3S']), null);
+  assert.equal(P.checkU(['AS', '2S', '3S', '7H', '7D', '7C', 'JC', 'QC', 'KC']), '');
+  assert.equal(P.checkU(['AS', '2S', '3S', '7H', '7D', '7C', 'JC', 'QC', 'KC', '5D']), '5D');
+});
+
+test('Phỏm: ăn bài, không được đánh lá đã ăn, trả điểm người bị ăn', () => {
+  const { Phom } = require('../server/games/phom');
+  const g = new Phom(mkPlayers(2), { rng: seeded(3) });
+  const a = g.cur; const b = g.players.find((p) => p !== a);
+  // Sắp bài cho dễ kiểm tra: a có 5♥ thừa, b có 6♥ 7♥ chờ 5♥
+  a.hand = ['5H', '2C', '3D', '9S', '9D', 'JC', 'QD', 'KS', 'KH', '4C'];
+  b.hand = ['6H', '7H', 'AC', '2D', '8S', '10C', 'JD', 'QS', 'KD'];
+  assert.throws(() => g.action(b.id, { type: 'draw' }), /Chưa tới lượt/);
+  g.action(a.id, { type: 'discard', card: '5H' });
+  assert.equal(g.getState(b.id).options.canEat, true);
+  g.action(b.id, { type: 'eat' });
+  assert.deepEqual(b.eaten, ['5H']);
+  assert.equal(b.score, 1); assert.equal(a.score, -1);
+  assert.throws(() => g.action(b.id, { type: 'discard', card: '5H' }), /đã ăn/);
+  assert.throws(() => g.action(b.id, { type: 'discard', card: '6H' }), /phá phỏm/);
+  g.action(b.id, { type: 'discard', card: 'QS' });
+  assert.equal(g.cur, a);
+  assert.equal(g.getState(a.id).options.canEat, false); // Q♠ không ghép được phỏm với bài của a
+});
+
+test('Phỏm: máy chơi hết ván, tổng điểm luôn bằng 0, ai cũng đánh 4 lá', () => {
+  const { Phom } = require('../server/games/phom');
+  const Bots = require('../server/bots');
+  const levels = ['easy', 'medium', 'hard', 'medium'];
+  for (let seed = 1; seed <= 60; seed++) {
+    const n = 2 + (seed % 3);
+    const g = new Phom(mkPlayers(n), { rng: seeded(seed) });
+    for (let round = 0; round < 3; round++) {
+      let steps = 0;
+      while (g.phase === 'play') {
+        const p = g.cur;
+        g.action(p.id, Bots.decide('phom', g, p.id, levels[g.players.indexOf(p)]));
+        assert.ok(++steps < 200, 'ván không kết thúc');
+      }
+      assert.equal(g.players.reduce((t, p) => t + p.score, 0), 0);
+      const r = g.result;
+      if (!r.u) g.players.forEach((p) => assert.equal(p.discardsMade, 4));
+      assert.deepEqual(r.ranking.map((x) => x.place), r.ranking.map((_, i) => i + 1));
+      // người rời bàn vẫn có nước đi hợp lệ
+      g.action(g.players[0].id, { type: 'next' });
+      const cur = g.cur;
+      const auto = autoAction(g, cur.id);
+      assert.ok(auto);
+      g.action(cur.id, auto);
+    }
+  }
+});

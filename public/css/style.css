@@ -1244,3 +1244,49 @@ html.big-mode .tl-actions .btn-icon { min-width: 54px; font-size: 22px; }
 html.big-mode .lixi-box small, html.big-mode .tet-title i { font-size: 15px; }
 html.big-mode .lx-open b { font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .lx-env-mini, .lixi-box.ready, .lx-env:not(.open) .lx-front { animation: none; } }
+
+/* ================= Phỏm ================= */
+.ct-table.ph .ct-felt { background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, .1), transparent 55%), radial-gradient(ellipse at 50% 50%, #1f5f8f, #154669 55%, #0a2238); }
+.ct-table.ph .ct-logo { top: 10%; }
+.ph-stock { position: relative; width: 62px; height: 84px; cursor: default; }
+.ph-stock .playing-card { position: absolute; --w: 54px; left: 0; top: 0; }
+.ph-stock .playing-card + .playing-card { left: 4px; top: -4px; }
+.ph-stock.can { cursor: pointer; }
+.ph-stock.can .playing-card:last-of-type { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px rgba(246, 226, 122, .7); border-radius: 6px; animation: phGlow 1.2s ease-in-out 6 alternate; }
+@keyframes phGlow { to { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 30px 6px rgba(246, 226, 122, .9); } }
+.ph-count { position: absolute; right: -10px; bottom: -8px; z-index: 3; background: #111; color: var(--gold-hi); border: 1px solid var(--gold); border-radius: 99px; font-weight: 900; font-size: 12px; padding: 1px 7px; }
+.ph-empty { font-size: 12px; color: var(--muted); text-align: center; padding-top: 30px; }
+.ph-round { font-size: 12px; color: rgba(255, 255, 255, .8); text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.ph-pond { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.ph-pond .playing-card.eatable { pointer-events: auto; cursor: pointer; }
+.ph-row { display: flex; justify-content: center; align-items: center; }
+.ph-pond .ph-row .playing-card { --w: 34px; margin: 0 -7px; }
+.ph-row.disc .playing-card.latest { translate: 0 -5px; }
+.ph-row.disc .playing-card.eatable { translate: 0 -9px; animation: phEat .9s ease-in-out 8 alternate; z-index: 9 !important; }
+@keyframes phEat { to { translate: 0 -14px; } }
+.ph-slot { width: 22px; height: 30px; margin: 0 2px; border-radius: 4px; border: 1.5px dashed rgba(255, 255, 255, .22); }
+.ph-melds { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 230px; }
+.ph-melds .ph-row { padding: 2px 6px; border-radius: 8px; background: rgba(0, 0, 0, .25); }
+.ph-pond .ph-melds .ph-row .playing-card { --w: 28px; margin: 0 -6px; }
+.ph-melds .ph-row.meld { box-shadow: inset 0 0 0 2px var(--mc); }
+.ph-melds .ph-row.rest { opacity: .85; }
+.ph-eaten { display: flex; justify-content: center; margin-top: 3px; }
+.seat .ph-eaten .playing-card { --w: 28px; margin: 0 -5px; }
+.ph-eaten .playing-card .pc-front { box-shadow: 0 0 0 2px var(--gold), 1px 1px 0 var(--card-edge); }
+/* màu từng phỏm (trên tay + khi đã hạ) */
+.g0 { --mc: #f2c94c; } .g1 { --mc: #56ccf2; } .g2 { --mc: #6fcf97; } .g3 { --mc: #f2994a; }
+.hand-fan .playing-card.ph-in .pc-front { box-shadow: inset 0 -5px 0 var(--mc), 0 0 0 2px var(--mc), 1px 1px 0 var(--card-edge), 2px 2px 0 var(--card-edge-2); }
+.hand-fan .playing-card.ph-ate .pc-front { background: linear-gradient(180deg, #fff6cf, #f1d98a); }
+.hand-fan .playing-card.ph-ate .c-idx:not(.br)::after { content: 'ĂN'; display: block; margin-top: 2px; font-size: 8px; font-weight: 900; letter-spacing: .5px; color: #7a5a00; }
+@media (max-width: 700px) {
+  .ph-stock { width: 48px; height: 66px; }
+  .ph-stock .playing-card { --w: 42px; }
+  .ph-pond .ph-row .playing-card { --w: 26px; margin: 0 -6px; }
+  .ph-slot { width: 16px; height: 22px; margin: 0 1px; }
+  .ph-melds { max-width: 150px; gap: 2px; }
+  .ph-melds .ph-row { padding: 1px 4px; }
+  .ph-pond .ph-melds .ph-row .playing-card { --w: 20px; margin: 0 -5px; }
+  .seat .ph-eaten .playing-card { --w: 22px; margin: 0 -4px; }
+  .ph-round { font-size: 11px; }
+}
+html.big-mode .ph-pond .ph-row.disc .playing-card { --w: 40px; }

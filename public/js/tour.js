@@ -27,6 +27,11 @@
       { el: '.bc-plate-wrap', text: 'Ai cũng chốt cược thì nhà cái lắc bát. Linh vật ra <b>mấy mặt</b> thì bạn thắng <b>gấp bấy nhiêu</b>; không ra thì nhà cái ăn.' },
       { el: '.bc-dealer', text: 'Nhà cái <b>đổi người mỗi ván</b>. Tới lượt bạn làm nhà cái thì chỉ cần chạm vào bát để mở.' },
     ],
+    phom: [
+      { el: '#ph-hand', text: 'Bài của bạn được <b>xếp sẵn theo phỏm</b> (cùng màu viền là một phỏm). Phỏm = 3 lá <b>cùng số</b> hoặc 3 lá <b>liên tiếp cùng chất</b>.' },
+      { el: '.ph-stock, .tl-actions', text: 'Mỗi lượt: <b>Ăn</b> lá người trước vừa đánh (nếu ghép được phỏm) hoặc <b>Bốc</b> ở nọc, rồi <b>đánh</b> một lá. Bị ăn bài là phải trả điểm!' },
+      { el: '.ph-pond', text: 'Ai cũng đánh đủ <b>4 lá</b> thì hạ phỏm. <b>Ít điểm lẻ nhất</b> về Nhất (A=1 … K=13); không có phỏm là <b>Móm</b>. Toàn phỏm là <b>Ù</b>!' },
+    ],
     xidach: [
       { el: '.xd-controls, .xd-me', text: 'Chọn mức cược <b>1 · 2 · 5</b> — chạm là đặt. Ai cũng cược xong thì mỗi người được chia <b>2 lá</b>.' },
       { el: '.xd-me', text: 'Bài của bạn và <b>số điểm</b> ở đây. Rút cho gần <b>21</b> nhất; phải đủ <b>16 điểm</b> mới được dằn, quá 21 là <b>quắc</b>. A + 10/J/Q/K là <b>Xì Dách</b>!' },

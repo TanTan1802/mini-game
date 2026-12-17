@@ -12,6 +12,7 @@ const CN = require('./games/cangua');
 const TP = require('./games/typhu');
 const BC = require('./games/baucua');
 const XD = require('./games/xidach');
+const PH = require('./games/phom');
 const { newDeck } = require('./games/cards');
 
 const LEVELS = {
@@ -573,7 +574,78 @@ function xidachBot(game, id, level) {
 }
 
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot };
+// PHỎM
+// =========================================================================
+const phRank = (c) => PH.cardPts(c) - 1;
+const phSuit = (c) => c.slice(-1);
+/** Hai lá thành "cạ" (cặp cùng số, hoặc cùng chất cách nhau ≤ 2) — còn chờ được lá thứ ba. */
+const phCa = (a, b) => (phRank(a) === phRank(b)) || (phSuit(a) === phSuit(b) && Math.abs(phRank(a) - phRank(b)) <= 2 && a !== b);
+
+function phomBot(game, id, level) {
+  const s = game.getState(id);
+  if (s.phase !== 'play' || s.turn !== id || !s.options) return null;
+  const o = s.options;
+  if (s.stage === 'take') {
+    if (o.canEat && (level !== 'easy' || rnd() < 0.6)) return { type: 'eat' };
+    return { type: 'draw' };
+  }
+  const me = s.players.find((p) => p.id === id);
+  const hand = s.myHand;
+  const cands = hand.filter((c) => !o.locked.includes(c));
+  if (level === 'easy') {
+    // Dễ: bỏ lá lẻ to nhất nhưng hay nhầm (30% bỏ ngẫu nhiên một lá lẻ)
+    const arr = PH.bestArrangement(hand, me.eaten);
+    const rest = arr ? arr.rest.filter((c) => cands.includes(c)) : cands;
+    if (rest.length && rnd() < 0.3) return { type: 'discard', card: rest[Math.floor(rnd() * rest.length)] };
+    return { type: 'discard', card: o.hint || cands[0] };
+  }
+  // Lá đã lộ (bài đánh, bài ăn, phỏm đã hạ): để biết cạ còn "sống" không
+  const seen = new Set(hand);
+  s.players.forEach((p) => { p.discards.forEach((c) => seen.add(c)); p.eaten.forEach((c) => seen.add(c)); p.melds.forEach((m) => m.forEach((c) => seen.add(c))); });
+  const outs = (a, b) => {
+    // số lá chưa lộ có thể ghép a + b thành phỏm
+    const need = [];
+    if (phRank(a) === phRank(b)) ['S', 'C', 'D', 'H'].forEach((su) => need.push(a.slice(0, -1) + su));
+    else {
+      const lo = Math.min(phRank(a), phRank(b)), hi = Math.max(phRank(a), phRank(b));
+      const R = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      const rs = hi - lo === 2 ? [lo + 1] : [lo - 1, hi + 1];
+      rs.filter((r) => r >= 0 && r < 13).forEach((r) => need.push(R[r] + phSuit(a)));
+    }
+    return need.filter((c) => !seen.has(c)).length;
+  };
+  const players = s.players;
+  const myIdx = players.findIndex((p) => p.id === id);
+  const next = players[(myIdx + 1) % players.length];
+  const last = o.lastRound;
+  let best = null;
+  for (const c of cands) {
+    const b = PH.bestArrangement(hand.filter((x) => x !== c), me.eaten);
+    if (!b) continue;
+    let score = b.pts * 10; // điểm lẻ còn lại (thấp là tốt)
+    if (!last) {
+      // còn lượt bốc: giữ cạ sống của các lá lẻ (mỗi cạ coi như sẽ bớt được một phần điểm)
+      const rest = b.rest;
+      let keep = 0;
+      for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) {
+        if (phCa(rest[i], rest[j])) keep += Math.min(2, outs(rest[i], rest[j])) * (PH.cardPts(rest[i]) + PH.cardPts(rest[j])) * (level === 'hard' ? 2.6 : 2);
+      }
+      score -= keep;
+      // Khó: tránh đánh lá người sau dễ ăn (gần các lá họ đã ăn, hoặc cùng số với lá họ vừa ăn)
+      if (level === 'hard' && next && next.id !== id) {
+        const near = next.eaten.some((e) => phCa(e, c));
+        if (near) score += 40;
+        if (next.discards.some((d) => phRank(d) === phRank(c))) score -= 8; // họ đã bỏ số này → ít cần
+      }
+    } else if (level === 'hard' && next && next.eaten.some((e) => phCa(e, c))) score += 15; // tránh bị ăn chốt
+    score -= PH.cardPts(c) * 0.5; // hoà thì bỏ lá to
+    if (!best || score < best.score) best = { c, score };
+  }
+  return { type: 'discard', card: best ? best.c : o.hint || cands[0] };
+}
+
+// =========================================================================
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {
