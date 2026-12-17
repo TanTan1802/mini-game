@@ -432,7 +432,7 @@ class RoomManager {
       case 'poker': d = t === 'rebuy' ? 500 : 900 + jitter; break;
       case 'cangua': d = t === 'roll' ? 650 + jitter / 2 : 1450; break; // chờ xúc xắc lăn xong
       case 'typhu':
-        if (room.lastBotAct === 'roll') d = 2500; // vừa đổ xúc xắc: chờ quân cờ đi xong
+        if (room.lastBotAct === 'roll') d = 3400; // vừa đổ xúc xắc: chờ quân cờ đi xong
         else if (t === 'roll') d = 800 + jitter;
         else d = 700 + jitter / 2;
         break;

@@ -177,3 +177,19 @@ body.lite .iso-fall { display: none; }
 .iso-iso .cn-center span::before { content: ''; }
 /* Điện thoại: ít hạt tuyết hơn cho mượt */
 @media (max-width: 640px) { .iso-fall i:nth-child(n+8) { display: none; } }
+
+/* ================= Tỷ Phú: ô đất phản hồi khi quân cờ đi qua ================= */
+.tp-sq .sq-hl {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--hl, #f6e27a) 55%, #fff) 0, color-mix(in srgb, var(--hl, #f6e27a) 35%, transparent) 55%, transparent 80%);
+  box-shadow: inset 0 0 0 2px var(--hl, #f6e27a), 0 0 12px 2px color-mix(in srgb, var(--hl, #f6e27a) 70%, transparent);
+}
+.tp-sq { transition: background .2s, box-shadow .35s; }
+.iso-iso .tp-sq:hover { transform: translateZ(4px); transition: transform .18s ease-out, background .2s; }
+.iso-stage .bld { animation-duration: .7s; animation-timing-function: cubic-bezier(.25, 1.7, .45, 1); }
+.pawn.turn .pawn-head { animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+/* Vật trang trí lớn nhún nhè nhẹ (góc bàn, giữa bàn); tắt ở chế độ Nhẹ */
+@keyframes isoFloat { 50% { transform: translate(-50%, -100%) var(--bill) translateY(-5px); } }
+.iso-iso .iso-bill.hero { animation: isoFloat 3.4s ease-in-out infinite; }
+body.lite .iso-bill.hero { animation: none; }
+@media (max-width: 640px) { .iso-iso .iso-bill.hero { animation: none; } }

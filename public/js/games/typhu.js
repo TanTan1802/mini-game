@@ -39,7 +39,7 @@
   let lastPhase = null;
   let lastCardId = null;
   let prevState = null;
-  const STEP_MS = 160;
+  const STEP_MS = 210;
   const ROLL_MS = 1100;
 
   // ---------------- Chi tiết ô đất ----------------
@@ -138,7 +138,7 @@
           ${buildingsHTML(sq, tokenOf)}`;
       }
       return `<div class="tp-sq ${sd} ${sq.mortgaged ? 'mortgaged' : ''} ${sq.owner ? 'owned' : ''}" style="grid-row:${r};grid-column:${c};${ownerCol ? `--own:${ownerCol}` : ''}"
-        data-pos="${i}" data-sq="${i}" data-key="sq${i}" title="${UI.esc(sq.name)}">${inner}</div>`;
+        data-pos="${i}" data-sq="${i}" data-key="sq${i}" title="${UI.esc(sq.name)}">${inner}<i class="sq-hl" data-key="hl"></i></div>`;
     }).join('');
   }
 
@@ -319,28 +319,81 @@
           if (fwd <= 28) for (let k = 0; k <= fwd; k++) path.push((b.pos + k) % 32);
           else for (let k = 0; k <= 32 - fwd; k++) path.push((b.pos - k + 32) % 32);
         }
-        const step = Math.min(STEP_MS, 2600 / path.length);
-        walkEnd = Math.max(walkEnd, delay + step * (path.length - 1));
-        // Dùng transform (px theo kích thước bàn) thay cho left/top: không phải tính lại bố cục mỗi khung hình
         const board = root.querySelector('#tp-board');
         const bw = board.clientWidth - 14; // trừ padding
         const ex = parseFloat(endL);
         const ey = parseFloat(endT);
-        const frames = path.map((i) => {
-          const c = squareCenter(i);
-          return { transform: `translate(${((c.x + offL - ex) / 100) * bw}px, ${((c.y + offT - ey) / 100) * bw}px)` };
-        });
-        frames[frames.length - 1] = { transform: 'translate(0, 0)' };
+        const at = (i) => { const c = squareCenter(i); return `translate(${((c.x + offL - ex) / 100) * bw}px, ${((c.y + offT - ey) / 100) * bw}px)`; };
+        const jump = path.length === 2 && Math.abs(path[1] - path[0]) > 1; // bị đưa thẳng vào tù: một cú nhảy xa
+        // Nhịp đi: bước đầu và bước cuối chậm hơn (lấy đà / hãm lại), các bước giữa nhanh dần
+        const n = path.length - 1;
+        const base = jump ? 760 : Math.max(140, Math.min(STEP_MS, 2400 / n));
+        const durs = Array.from({ length: n }, (_, k) => (jump ? base : base * (1 + 0.45 * Math.max(0, 1 - Math.min(k, n - 1 - k) / 2))));
+        const total = durs.reduce((a, b) => a + b, 0);
+        const times = [0];
+        durs.forEach((d) => times.push(times[times.length - 1] + d));
+        walkEnd = Math.max(walkEnd, delay + total);
+        // Di chuyển trên mặt bàn: mỗi bước tăng tốc rồi hãm lại đúng tâm ô
+        const moveEase = jump ? 'cubic-bezier(.3,0,.4,1)' : 'cubic-bezier(.42,0,.38,1)';
+        const frames = path.map((i, k) => ({ transform: k === n ? 'translate(0, 0)' : at(i), offset: times[k] / total, easing: moveEase }));
         pawn.getAnimations().forEach((a) => a.cancel());
-        pawn.animate(frames, { duration: step * (path.length - 1), delay, easing: 'linear', fill: 'backwards' });
+        pawn.animate(frames, { duration: total, delay, fill: 'backwards' });
+        // Nhảy lên theo đường cong (đi lên chậm dần, rơi xuống nhanh dần), chạm đất thì nhún nhẹ
         const body = pawn.querySelector('.pawn-body');
-        body.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }],
-          { duration: step, iterations: path.length - 1, delay, composite: 'add', easing: 'ease-out' });
+        const hop = jump ? 70 : 16;
+        const bf = [];
+        for (let k = 0; k < n; k++) {
+          const t0 = times[k] / total, t1 = times[k + 1] / total, dt = t1 - t0;
+          bf.push({ transform: 'translateY(0) scale(1, 1)', offset: t0, easing: 'cubic-bezier(.2,.6,.4,1)' });
+          bf.push({ transform: `translateY(${-hop}px) scale(.96, 1.05)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' });
+          bf.push({ transform: 'translateY(0) scale(1.08, .9)', offset: t0 + dt * 0.88, easing: 'ease-out' });
+        }
+        bf.push({ transform: 'translateY(0) scale(1, 1)', offset: 1 });
+        body.style.transformOrigin = '50% 100%';
+        body.animate(bf, { duration: total, delay, composite: 'add' });
         // Bóng trên mặt bàn co lại, nhạt đi khi quân nhấc lên
         const shadow = pawn.querySelector('.pawn-shadow');
-        if (shadow) shadow.animate([{ scale: '1', opacity: 1 }, { scale: '.6', opacity: 0.45 }, { scale: '1', opacity: 1 }],
-          { duration: step, iterations: path.length - 1, delay, easing: 'ease-out' });
-        for (let k = 1; k < path.length; k++) setTimeout(() => UI.sfx('step'), delay + k * step);
+        if (shadow) {
+          const sf = [];
+          for (let k = 0; k < n; k++) {
+            const t0 = times[k] / total, dt = (times[k + 1] - times[k]) / total;
+            sf.push({ scale: '1', opacity: 1, offset: t0 }, { scale: jump ? '.4' : '.62', opacity: 0.4, offset: t0 + dt * 0.45 }, { scale: '1.1', opacity: 1, offset: t0 + dt * 0.88 });
+          }
+          sf.push({ scale: '1', opacity: 1, offset: 1 });
+          shadow.animate(sf, { duration: total, delay });
+        }
+        // Ô đất phản hồi: lún nhẹ + sáng lên khi quân đáp xuống; ô cuối sáng lâu hơn và toả vòng
+        const col = TOKEN_COLORS[p.token % TOKEN_COLORS.length];
+        for (let k = 1; k <= n; k++) {
+          const last = k === n;
+          const sqEl = root.querySelector(`[data-sq="${path[k]}"]`);
+          const land = delay + times[k] - durs[k - 1] * 0.12;
+          setTimeout(() => UI.sfx(last ? 'land' : 'step'), land);
+          if (!sqEl) continue;
+          sqEl.animate([{ transform: 'translateZ(1px)' }, { transform: 'translateZ(2px) scale(1.06)', offset: 0.3 }, { transform: 'translateZ(1px)' }],
+            { duration: last ? 520 : 300, delay: land, easing: 'ease-out' });
+          const hl = sqEl.querySelector('.sq-hl');
+          if (hl) {
+            hl.style.setProperty('--hl', col);
+            hl.animate(last ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0.8, offset: 0.6 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0.75, offset: 0.25 }, { opacity: 0 }],
+              { duration: last ? 1400 : 420, delay: land, easing: 'ease-out' });
+          }
+          if (last && !jump) setTimeout(() => FX.dust(sqEl, 5), land);
+          // Biểu tượng trên ô (sân bay, cảng, góc bàn…) bật lên chào quân cờ
+          const icon = last && sqEl.querySelector('.stand, .bld');
+          if (icon) icon.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-8px) scale(1.25)', offset: 0.35 }, { transform: 'translateY(0) scale(.95)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }],
+            { duration: 620, delay: land + 60, composite: 'add', easing: 'ease-out' });
+        }
+        // Đang phóng to: cuộn khung theo quân cờ cho khỏi lạc
+        const sc = root.querySelector('.iso-scroll');
+        if (sc && sc.scrollWidth > sc.clientWidth + 4) {
+          const follow = () => {
+            const r = pawn.getBoundingClientRect(), b = sc.getBoundingClientRect();
+            sc.scrollBy({ left: r.left - (b.left + b.width / 2), top: r.top - (b.top + b.height / 2), behavior: 'smooth' });
+          };
+          setTimeout(follow, delay + total * 0.5);
+          setTimeout(follow, delay + total + 60);
+        }
       });
     }
 
