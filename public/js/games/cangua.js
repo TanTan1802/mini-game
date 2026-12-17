@@ -19,8 +19,9 @@
   const BASE = [[0, 0], [0, 10], [10, 10], [10, 0]];
   const START = [0, 15, 30, 45];
   const GATE = [59, 14, 29, 44];
-  const STEP_MS = 150;
+  const STEP_MS = 190;
   const ROLL_MS = 1100;
+  const HORSE_COLORS = ['#e2574c', '#4f8ee6', '#f2c94c', '#43b77a'];
   // Hình ngựa vẽ bằng ảnh nền CSS (.hz) thay cho SVG nội tuyến: bớt ~8KB HTML mỗi lần vẽ lại bàn
   const absPos = (color, rel) => (color * 15 + rel) % 60;
 
@@ -56,7 +57,7 @@
     // ---- Phân tích thay đổi để tạo animation ----
     const rolled = lastRollId !== null && s.rollId !== lastRollId;
     const lm = s.lastMove;
-    const moveKey = lm ? `${lm.player}-${lm.h}-${lm.from}-${lm.to}-${s.rollId}` : '';
+    const moveKey = lm ? (lm.id !== undefined ? `m${lm.id}` : `${lm.player}-${lm.h}-${lm.from}-${lm.to}-${s.rollId}`) : '';
     const newMove = lastMoveKey !== null && lm && moveKey !== lastMoveKey;
     let walk = null;
     if (newMove) {
@@ -64,7 +65,7 @@
       const cells = pathCells(mover.color, lm.from, lm.to);
       if (cells.length >= 2) walk = { key: `horse-${mover.color}-${lm.h}`, cells, delay: rolled ? ROLL_MS : 0 };
     }
-    const walkMs = walk ? walk.delay + STEP_MS * (walk.cells.length - 1) : rolled ? ROLL_MS : 0;
+    const walkMs = walk ? walk.delay + UI.walkPlan(walk.cells.length - 1, STEP_MS).total : rolled ? ROLL_MS : 0;
     const kicked = new Set();
     const newRound = lastRound !== null && s.roundNo !== lastRound;
     if (newRound) prevHorses = null; // ván mới: ngựa về chuồng không phải bị đá
@@ -226,8 +227,36 @@
       const horse = root.querySelector(`[data-key="${walk.key}"]`);
       const pts = walk.cells.map((id) => root.querySelector(`[data-cell="${id}"]`)).filter(Boolean).map(UI.centerIn);
       if (horse && pts.length >= 2) {
-        UI.walk(horse, pts, { stepMs: STEP_MS, delay: walk.delay });
-        for (let k = 1; k < pts.length; k++) setTimeout(() => UI.sfx('step'), walk.delay + k * STEP_MS);
+        const mover = s.players.find((p) => p.id === lm.player);
+        const col = HORSE_COLORS[mover.color];
+        const n = pts.length - 1;
+        UI.walk(horse, pts, {
+          stepMs: STEP_MS, delay: walk.delay, hop: horse.closest('.iso-iso') ? 13 : 9,
+          // Ô vừa đáp xuống nảy lên và sáng màu đội; ô cuối sáng lâu hơn, có bụi
+          onLand: (k, at) => {
+            const last = k === n;
+            setTimeout(() => UI.sfx(last ? 'land' : 'step'), at);
+            const cell = root.querySelector(`[data-cell="${walk.cells[k]}"]`);
+            if (!cell || kicked.size && last) return;
+            cell.animate([{ transform: 'translateZ(0) scale(1)' }, { transform: 'translateZ(2px) scale(1.12)', offset: 0.3 }, { transform: 'translateZ(0) scale(1)' }],
+              { duration: last ? 480 : 300, delay: at, easing: 'ease-out' });
+            cell.animate(last
+              ? [{ boxShadow: `inset 0 0 0 0 ${col}, 0 0 0 0 ${col}` }, { boxShadow: `inset 0 0 0 3px ${col}, 0 0 14px 3px ${col}`, offset: 0.15 }, { boxShadow: `inset 0 0 0 2px ${col}, 0 0 8px 1px ${col}`, offset: 0.6 }, { boxShadow: `inset 0 0 0 0 transparent, 0 0 0 0 transparent` }]
+              : [{ boxShadow: `inset 0 0 0 0 ${col}` }, { boxShadow: `inset 0 0 0 3px ${col}, 0 0 8px 1px ${col}`, offset: 0.25 }, { boxShadow: 'inset 0 0 0 0 transparent' }],
+              { duration: last ? 1300 : 380, delay: at, easing: 'ease-out' });
+            if (last) setTimeout(() => FX.dust(cell, 5), at);
+          },
+        });
+        // Đang phóng to: cuộn khung theo con ngựa
+        const sc = root.querySelector('.iso-scroll');
+        if (sc && sc.scrollWidth > sc.clientWidth + 4) {
+          const follow = () => {
+            const r = horse.getBoundingClientRect(), b = sc.getBoundingClientRect();
+            sc.scrollBy({ left: r.left - (b.left + b.width / 2), top: r.top - (b.top + b.height / 2), behavior: 'smooth' });
+          };
+          setTimeout(follow, walkMs - (walkMs - walk.delay) / 2);
+          setTimeout(follow, walkMs + 60);
+        }
       }
     }
 

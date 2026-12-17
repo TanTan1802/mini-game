@@ -153,7 +153,8 @@ class CaNgua {
       this.addLog(`💥 ${p.name} đá ngựa của ${victim.name} về chuồng! ${victim.name} đền ${pts} điểm.`);
     }
     p.horses[m.h] = m.to;
-    this.lastMove = { player: p.id, h: m.h, from, to: m.to };
+    this.moveNo = (this.moveNo || 0) + 1;
+    this.lastMove = { player: p.id, h: m.h, from, to: m.to, id: this.moveNo };
     this.addLog(`${p.name}${auto ? ' (tự động)' : ''}: ngựa ${m.h + 1} — ${m.label}.`);
     const won = [3, 4, 5, 6].every((s) => p.horses.includes(100 + s));
     if (won) {

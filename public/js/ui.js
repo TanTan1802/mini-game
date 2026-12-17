@@ -323,30 +323,56 @@ const UI = {
       { duration: 450, easing: 'ease-out' });
   },
 
-  /** Cho phần tử đi qua lần lượt các điểm (toạ độ tâm), kết thúc ở vị trí hiện tại. */
-  walk(el, points, { stepMs = 140, delay = 0 } = {}) {
+  /**
+   * Nhịp đi n bước: bước đầu và bước cuối chậm hơn (lấy đà / hãm lại), các bước giữa nhanh.
+   * Trả về { durs, times, total } (ms); times[k] = lúc tới điểm thứ k.
+   */
+  walkPlan(n, stepMs = 140) {
+    const durs = Array.from({ length: n }, (_, k) => stepMs * (1 + 0.45 * Math.max(0, 1 - Math.min(k, n - 1 - k) / 2)));
+    const times = [0];
+    durs.forEach((d) => times.push(times[times.length - 1] + d));
+    return { durs, times, total: times[n] };
+  },
+
+  /**
+   * Cho phần tử đi qua lần lượt các điểm (toạ độ tâm), kết thúc ở vị trí hiện tại.
+   * Mỗi bước tăng tốc rồi hãm đúng tâm ô, nhảy theo đường cong, chạm đất nhún nhẹ.
+   * onLand(k, ms): gọi khi chạm điểm thứ k (ms tính từ lúc gọi, đã gồm delay).
+   */
+  walk(el, points, { stepMs = 140, delay = 0, hop = 9, onLand } = {}) {
     if (UI.reducedMotion || !el || points.length < 2) return 0;
     el.getAnimations().forEach((a) => a.cancel());
     const { x: ex, y: ey } = UI.centerIn(el);
+    const n = points.length - 1;
+    const { durs, times, total } = UI.walkPlan(n, stepMs);
+    const ease = 'cubic-bezier(.42,0,.38,1)';
     const frames = points.map((p, k) => ({
-      transform: `translate(${p.x - ex}px, ${p.y - ey}px)`,
-      offset: k / (points.length - 1),
+      transform: k === n ? 'translate(0,0)' : `translate(${p.x - ex}px, ${p.y - ey}px)`,
+      offset: times[k] / total, easing: ease,
     }));
-    frames[frames.length - 1].transform = 'translate(0,0)';
-    const dur = stepMs * (points.length - 1);
-    el.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'backwards' });
+    el.animate(frames, { duration: total, delay, fill: 'backwards' });
     // Bàn nhìn chéo: nhấc phần "đứng" (data-lift) lên theo phương thẳng đứng của màn hình thay vì trượt trên mặt bàn
     const lifter = (el.closest('.iso-iso') && el.querySelector('[data-lift]')) || el;
-    lifter.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
-      { duration: stepMs, iterations: points.length - 1, delay, composite: 'add' });
+    const bf = [];
+    const sf = [];
+    for (let k = 0; k < n; k++) {
+      const t0 = times[k] / total, dt = durs[k] / total;
+      bf.push({ transform: 'translateY(0) scale(1, 1)', offset: t0, easing: 'cubic-bezier(.2,.6,.4,1)' },
+        { transform: `translateY(${-hop}px) scale(.96, 1.05)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' },
+        { transform: 'translateY(0) scale(1.08, .9)', offset: t0 + dt * 0.88, easing: 'ease-out' });
+      sf.push({ transform: 'translateY(0) scale(1)', opacity: 1, offset: t0 },
+        { transform: `translateY(${hop * 0.6}px) scale(.62)`, opacity: 0.45, offset: t0 + dt * 0.45 },
+        { transform: 'translateY(0) scale(1.08)', opacity: 1, offset: t0 + dt * 0.88 });
+    }
+    bf.push({ transform: 'translateY(0) scale(1, 1)', offset: 1 });
+    sf.push({ transform: 'translateY(0) scale(1)', opacity: 1, offset: 1 });
+    lifter.animate(bf, { duration: total, delay, composite: 'add' });
     // Bóng nằm lại trên mặt bàn: co nhỏ, nhạt đi khi quân nhấc lên
     if (el.dataset.shadow !== undefined) {
-      try {
-        el.animate([{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(7px) scale(.7)', opacity: 0.5 }, { transform: 'translateY(0) scale(1)', opacity: 1 }],
-          { duration: stepMs, iterations: points.length - 1, delay, pseudoElement: '::before' });
-      } catch (e) { /* */ }
+      try { el.animate(sf, { duration: total, delay, pseudoElement: '::before' }); } catch (e) { /* */ }
     }
-    return dur + delay;
+    if (onLand) for (let k = 1; k <= n; k++) onLand(k, delay + times[k] - durs[k - 1] * 0.12);
+    return total + delay;
   },
 
   center(el) {

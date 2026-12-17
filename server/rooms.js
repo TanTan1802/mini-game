@@ -430,7 +430,7 @@ class RoomManager {
     switch (room.gameId) {
       case 'tienlen': d = 900 + jitter; break;
       case 'poker': d = t === 'rebuy' ? 500 : 900 + jitter; break;
-      case 'cangua': d = t === 'roll' ? 650 + jitter / 2 : 1450; break; // chờ xúc xắc lăn xong
+      case 'cangua': d = t === 'roll' ? 1150 + jitter / 2 : 1450; break; // chờ ngựa đi xong / xúc xắc lăn xong
       case 'typhu':
         if (room.lastBotAct === 'roll') d = 3400; // vừa đổ xúc xắc: chờ quân cờ đi xong
         else if (t === 'roll') d = 800 + jitter;
