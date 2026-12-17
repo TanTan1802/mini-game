@@ -187,7 +187,7 @@
       ${s.players.map((p) => {
         const props = s.board.filter((q) => q.owner === p.id).length;
         const col = TOKEN_COLORS[p.token % TOKEN_COLORS.length];
-        return `<div class="tp-pill ${p.id === s.turn ? 'turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" style="--c:${col}" data-key="pill-${p.id}" data-pill="${p.id}">
+        return `<div class="tp-pill seat${s.players.indexOf(p)} ${p.id === s.turn ? 'turn' : ''} ${p.bankrupt ? 'bankrupt' : ''}" style="--c:${col}" data-key="pill-${p.id}" data-pill="${p.id}">
           <div class="pill-av">${ctx.avatar(p.id, 46, col)}</div>
           <div class="pill-info">
             <div class="pill-name">${UI.esc(p.name)}${p.id === ctx.me ? ' <span class="you">BẠN</span>' : ''}</div>
@@ -266,21 +266,26 @@
       ${ctx.isHost() && s.phase !== 'ended' ? '<button class="btn btn-ghost btn-small" data-act="end_game">⏱ Hết giờ: kết thúc & tính tài sản</button>' : ''}
     </div>`;
 
+    const th = ISO.theme();
+    const st = ISO.stageAttrs('typhu');
     UI.render(root, `
       <div class="tp-wrap">
-        ${hud}
-        <div class="tp-stage">
-          <div class="tp-board3d" id="tp-board">
-            ${squaresHTML(s, tokenOf)}
-            <div class="tp-center" data-key="center">
-              <div class="lake"><span class="pad p1"></span><span class="pad p2"></span><span class="pad p3"></span><span class="stand boat">⛵</span></div>
-              <span class="stand tree t1">🌳</span><span class="stand tree t2">🌴</span><span class="stand tree t3">🌳</span><span class="stand tree t4">🌲</span>
-              <span class="stand skyline">🏙️</span>
-              <div class="logo">CỜ TỶ PHÚ</div>
+        <div class="tp-stage iso-stage ${st.cls}" style="${st.style}" data-key="stage-${st.cls}">
+          ${hud}
+          ${ISO.controlsHTML('typhu')}
+          <div class="iso-scroll"><div class="iso-space"><div class="iso-slab">
+            ${ISO.rimDecor(th, 8)}
+            <div class="tp-board3d" id="tp-board">
+              ${squaresHTML(s, tokenOf)}
+              <div class="tp-center" data-key="center-${th}">
+                ${ISO.centerDecor(th)}
+                <div class="logo">CỜ TỶ PHÚ</div>
+              </div>
+              <div class="tp-pawns">${pawnsHTML(s, ctx)}</div>
             </div>
-            <div class="tp-pawns">${pawnsHTML(s, ctx)}</div>
-          </div>
+          </div></div></div>
           ${overlay}
+          ${ISO.fallHTML(th)}
         </div>
         ${dock}
         ${bottom}
@@ -419,6 +424,7 @@
       b.disabled = true;
       ctx.act({ type: t });
     }));
+    ISO.bind(root, 'typhu', () => { prevPos = null; prevMoney = null; prevState = null; render(root, s, ctx); });
     renderDeed(s, ctx);
   }
 

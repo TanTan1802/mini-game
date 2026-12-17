@@ -335,7 +335,9 @@ const UI = {
     frames[frames.length - 1].transform = 'translate(0,0)';
     const dur = stepMs * (points.length - 1);
     el.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'backwards' });
-    el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
+    // Bàn nhìn chéo: nhấc phần "đứng" (data-lift) lên theo phương thẳng đứng của màn hình thay vì trượt trên mặt bàn
+    const lifter = (el.closest('.iso-iso') && el.querySelector('[data-lift]')) || el;
+    lifter.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
       { duration: stepMs, iterations: points.length - 1, delay, composite: 'add' });
     // Bóng nằm lại trên mặt bàn: co nhỏ, nhạt đi khi quân nhấc lên
     if (el.dataset.shadow !== undefined) {

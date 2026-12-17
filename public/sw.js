@@ -5,7 +5,7 @@ const VERSION = 'dev'; // scripts/build-pages.js thay bằng mã băm nội dung
 const CACHE = 'vct-' + VERSION;
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/style.css', 'css/depth.css',
+  'css/style.css', 'css/depth.css', 'css/iso.css', 'js/iso.js',
   'js/ice.js', 'js/net.js', 'js/sound.js', 'js/particles.js', 'js/season.js', 'js/avatar.js', 'js/emotions.js', 'js/ui.js', 'js/fx.js',
   'js/games/tienlen.js', 'js/games/poker.js', 'js/games/cangua.js', 'js/games/typhu.js', 'js/games/baucua.js', 'js/games/xidach.js',
   'js/tour.js', 'js/stats.js', 'js/app.js',

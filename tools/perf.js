@@ -19,7 +19,7 @@ const BUDGET = { tienlen: 55, poker: 55, cangua: 55, typhu: 50, baucua: 55, xida
   let fail = false;
   try {
     for (const [id, name, bots] of GAMES) {
-      const page = await openPage(browser, server.url, 'mobile', { throttle: 4 });
+      const page = await openPage(browser, server.url + (process.env.QS || ''), 'mobile', { throttle: 4 });
       await soloStart(page, id, { level: 'medium', bots });
       await page.waitForTimeout(1500);
       await startRecording(page);

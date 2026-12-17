@@ -102,6 +102,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 👀 Người vào phòng khi ván đang chơi sẽ được xem, và tham gia từ ván sau.
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
 - 🧑‍🎨 Tạo hình nhân vật riêng, đổi được cả khi đang ở trong phòng.
+- 🧊 **Bàn cờ nhìn chéo 3D** cho Cờ Tỷ Phú và Cá Ngựa: mặt bàn xoay 45° nằm trên một khối đất dày, quân cờ, ngựa, nhà, cây đứng thẳng quay mặt về người xem; cảnh quanh bàn đổi theo mùa (Noel tuyết rơi, Tết mai đào lì xì, Trung thu đèn lồng trăng tròn, ngày thường cây xanh biển xanh). Nút ＋/－ để phóng to (kéo để xem chỗ khác), nút ⬛/🧊 đổi giữa nhìn chéo và nhìn thẳng (nhớ theo từng game). Chế độ Chữ to hoặc hiệu ứng "Nhẹ" tự dùng kiểu nhìn thẳng cho dễ đọc. Màn hình rộng: thẻ người chơi nằm ở 4 góc bàn. Thử mùa khác: `?theme=noel|tet|trungthu|summer`.
 - 🏙️ Cờ Tỷ Phú có bàn cờ 3D: nhà và khách sạn đứng nổi trên đất, quân cờ là nhân vật đi từng ô, tiền thay đổi hiện số bay lên, thẻ Cơ Hội lật ra giữa bàn.
 - 🎰 Phong cách sòng bài sang trọng: nền tối, vàng kim, bàn nỉ oval có người chơi ngồi quanh, chip và lá bài chi tiết.
 - ✨ Chia bài bay từ giữa bàn, bài trên tay xòe hình quạt, chip cược bay vào pot rồi về người thắng, xúc xắc 3D lăn thật, xu vàng bay khi trả tiền thuê. Có banner "CHẶT!", "ALL-IN!", "ĐÁ NGỰA!", và pháo giấy khi thắng.

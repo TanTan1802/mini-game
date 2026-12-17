@@ -111,7 +111,7 @@
       const canMove = p.id === ctx.me && movable.has(i);
       const delay = kicked.has(id) ? walkMs : walk && walk.key === `horse-${id}` ? 0 : (rolled ? ROLL_MS : 0);
       const el = `<div class="horse c${p.color} ${canMove ? 'movable' : ''} ${isLast ? 'last' : ''}" data-key="horse-${id}" data-flip="horse-${id}" data-flip-delay="${delay}" data-shadow
-        ${canMove ? `data-h="${i}" title="${UI.esc(movable.get(i).label)}"` : ''}><i class="hz"></i><small>${i + 1}</small></div>`;
+        ${canMove ? `data-h="${i}" title="${UI.esc(movable.get(i).label)}"` : ''}><i class="hz" data-lift></i><small>${i + 1}</small></div>`;
       if (h.state === 'track') onTrack[h.abs] = el;
       else if (h.state === 'home') onHome[`${p.color}-${h.step}`] = el;
       else inBase[p.color][i] = el;
@@ -162,10 +162,19 @@
     }
     else status = `⏳ Lượt của ${UI.esc(turnP.name)} (${UI.esc(turnP.colorName)})`;
 
+    const th = ISO.theme();
+    const st = ISO.stageAttrs('cangua');
     UI.render(root, `
       <div class="status-banner ${myTurn ? 'my-turn' : ''}">${status}</div>
       <div class="cn-layout">
-        <div class="cn-board" id="cn-board" data-space>${cells.join('')}</div>
+        <div class="cn-stage iso-stage ${st.cls}" style="${st.style}" data-key="stage-${st.cls}">
+          ${ISO.controlsHTML('cangua')}
+          <div class="iso-scroll"><div class="iso-space"><div class="iso-slab">
+            ${ISO.rimDecor(th, 7)}
+            <div class="cn-board" id="cn-board" data-space>${cells.join('')}</div>
+          </div></div></div>
+          ${ISO.fallHTML(th)}
+        </div>
         <div class="cn-side">
           <div class="cn-dice-wrap">
             <div class="${myTurn && s.phase === 'roll' ? 'dice-tap' : ''}" data-key="dice-box" ${myTurn && s.phase === 'roll' ? 'data-act="roll" role="button" aria-label="Đổ xúc xắc"' : ''}>${FX.diceHTML(s.dice || 6, 'cn-dice')}</div>
@@ -246,6 +255,7 @@
     prevHorses = {};
     s.players.forEach((p) => p.horses.forEach((h, i) => { prevHorses[`${p.color}-${i}`] = h; }));
 
+    ISO.bind(root, 'cangua', () => { lastRollId = null; lastMoveKey = null; prevHorses = null; prevScores = null; render(root, s, ctx); });
     root.querySelectorAll('[data-h]').forEach((el) => (el.onclick = () => ctx.act({ type: 'move', horse: Number(el.dataset.h) })));
     const nb = root.querySelector('[data-act="next"]');
     if (nb) nb.onclick = () => { nb.disabled = true; ctx.act({ type: 'next' }); };
