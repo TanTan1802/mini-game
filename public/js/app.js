@@ -14,9 +14,10 @@
     baucua: { icon: '🦀', desc: 'Lắc bát đoán linh vật, 2–6 người' },
     xidach: { icon: '🂡', desc: 'Rút bài sát 21 điểm, 2–6 người' },
     phom: { icon: '🀄', desc: 'Tá lả: ăn bài, hạ phỏm, 2–4 người' },
+    oanquan: { icon: '🪨', desc: 'Rải sỏi ăn quan, 2 người' },
   };
-  const GAME_ORDER = ['tienlen', 'phom', 'poker', 'cangua', 'typhu', 'baucua', 'xidach'];
-  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú', baucua: 'Bầu Cua Tôm Cá', xidach: 'Xì Dách', phom: 'Phỏm (Tá Lả)' };
+  const GAME_ORDER = ['tienlen', 'phom', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'oanquan'];
+  const GAME_NAMES = { tienlen: 'Tiến Lên Miền Nam', poker: "Poker Texas Hold'em", cangua: 'Cá Ngựa', typhu: 'Cờ Tỷ Phú', baucua: 'Bầu Cua Tôm Cá', xidach: 'Xì Dách', phom: 'Phỏm (Tá Lả)', oanquan: 'Ô Ăn Quan' };
 
   let playerId = store.get('vct-player-id');
   if (!playerId) {
@@ -229,8 +230,8 @@
     { id: 'hard', icon: '🔴', name: 'Khó', tag: 'Cao thủ', desc: 'Đếm bài, tính trước nhiều nước, canh từng sơ hở và dồn vốn rất khôn.' },
   ];
   const LEVEL_NAME = Object.fromEntries(LEVELS.map((l) => [l.id, l.name]));
-  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6, baucua: 6, xidach: 6, phom: 4 };
-  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3, baucua: 3, xidach: 3, phom: 3 };
+  const MAX_PLAYERS = { tienlen: 4, poker: 8, cangua: 4, typhu: 6, baucua: 6, xidach: 6, phom: 4, oanquan: 2 };
+  const DEFAULT_BOTS = { tienlen: 3, poker: 4, cangua: 3, typhu: 3, baucua: 3, xidach: 3, phom: 3, oanquan: 1 };
   let soloLevel = store.get('vct-level') || 'medium';
   const botCountFor = (g) => {
     const v = Number(store.get('vct-bots-' + g)) || DEFAULT_BOTS[g];
@@ -459,7 +460,7 @@
   });
 
   function renderGame() {
-    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm' };
+    const SHORT = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' };
     $('game-title').textContent = window.innerWidth < 600 ? SHORT[gameState.game] : GAME_NAMES[gameState.game];
     $('game-room-code').textContent = room.code;
     const spectator = !room.gamePlayers.includes(playerId);

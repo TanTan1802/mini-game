@@ -13,6 +13,7 @@ const TP = require('./games/typhu');
 const BC = require('./games/baucua');
 const XD = require('./games/xidach');
 const PH = require('./games/phom');
+const OQ = require('./games/oanquan');
 const { newDeck } = require('./games/cards');
 
 const LEVELS = {
@@ -645,7 +646,53 @@ function phomBot(game, id, level) {
 }
 
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot };
+// Ô ĂN QUAN
+// =========================================================================
+function oqMoves(cells, side) {
+  const out = [];
+  OQ.sideCells(side).forEach((i) => { if (cells[i].dan > 0) out.push({ from: i, dir: 1 }, { from: i, dir: -1 }); });
+  return out;
+}
+/** Giá trị tốt nhất (điểm mình − điểm đối thủ) khi tính trước `depth` nước, cắt tỉa alpha-beta. */
+function oqSearch(cells, side, depth, alpha, beta) {
+  const moves = oqMoves(cells, side);
+  if (!moves.length || depth === 0) {
+    // ước lượng thế cờ: sỏi trên phần bàn mỗi bên coi như giữ được một phần
+    const mine = OQ.sideCells(side).reduce((t, i) => t + cells[i].dan, 0);
+    const theirs = OQ.sideCells(1 - side).reduce((t, i) => t + cells[i].dan, 0);
+    return (mine - theirs) * 0.25;
+  }
+  let best = -Infinity;
+  for (const m of moves) {
+    const r = OQ.simulate(cells, m.from, m.dir);
+    const over = OQ.QUAN_CELLS.every((i) => r.cells[i].dan === 0 && !r.cells[i].quan);
+    const v = r.gain - (over ? 0 : oqSearch(r.cells, 1 - side, depth - 1, -beta, -alpha));
+    if (v > best) best = v;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function oanquanBot(game, id, level) {
+  const s = game.getState(id);
+  if (s.phase !== 'play' || s.turn !== id || !s.moves.length) return null;
+  const side = s.mySide;
+  const scored = s.moves.map((m) => {
+    const r = OQ.simulate(s.cells, m.from, m.dir);
+    let v;
+    if (level === 'easy') v = r.gain + rnd() * 4; // Dễ: chỉ nhìn nước trước mắt, hay chọn bừa
+    else if (level === 'medium') v = r.gain - 0.6 * Math.max(0, ...oqMoves(r.cells, 1 - side).map((o) => OQ.simulate(r.cells, o.from, o.dir).gain)) + rnd() * 0.5;
+    else v = r.gain - oqSearch(r.cells, 1 - side, 3, -Infinity, Infinity) + rnd() * 0.1;
+    return { m, v };
+  });
+  if (level === 'easy' && rnd() < 0.15) return { type: 'move', ...s.moves[Math.floor(rnd() * s.moves.length)] };
+  scored.sort((a, b) => b.v - a.v);
+  return { type: 'move', ...scored[0].m };
+}
+
+// =========================================================================
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot, oanquan: oanquanBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {

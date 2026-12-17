@@ -876,3 +876,62 @@ test('Phỏm: máy chơi hết ván, tổng điểm luôn bằng 0, ai cũng đ�
     }
   }
 });
+
+test('Ô ăn quan: rải, ăn liên tiếp cả quan, dừng khi gặp ô quan', () => {
+  const { simulate } = require('../server/games/oanquan');
+  const E = () => Array.from({ length: 12 }, (_, i) => ({ dan: 0, quan: i === 0 || i === 6 }));
+  const c = E();
+  c[1].dan = 1; c[4].dan = 3; c[9].dan = 2;
+  const r = simulate(c, 1, 1);
+  assert.equal(r.gain, 13); // 3 dân ô 4 + quan ô 6
+  assert.deepEqual(r.trace.filter((e) => e.t === 'cap').map((e) => e.i), [4, 6]);
+  assert.equal(r.cells[6].quan, false);
+  assert.equal(c[4].dan, 3, 'không được sửa bàn gốc');
+  const c2 = E();
+  c2[4].dan = 1; c2[9].dan = 2;
+  const r2 = simulate(c2, 4, 1);
+  assert.equal(r2.gain, 0);
+  assert.equal(r2.trace[r2.trace.length - 1].why, 'quan');
+  // ô kế có sỏi thì bốc lên rải tiếp
+  const c3 = E();
+  c3[2].dan = 1; c3[3].dan = 2; c3[9].dan = 1;
+  const r3 = simulate(c3, 2, 1); // rải 1 viên vào ô 3; ô 4, ô 5 đều trống → dừng
+  assert.equal(r3.trace.filter((e) => e.t === 'pick').length, 1);
+  const c4 = E();
+  c4[2].dan = 1; c4[4].dan = 2; c4[9].dan = 1;
+  const r4 = simulate(c4, 2, 1); // rải vào 3, ô 4 có sỏi → bốc 2 rải 5, 6 → ô 7 trống, ô 8 trống → dừng
+  assert.deepEqual(r4.trace.filter((e) => e.t === 'pick').map((e) => e.i), [2, 4]);
+  assert.equal(r4.cells[6].dan, 1);
+});
+
+test('Ô ăn quan: máy chơi hết ván, tổng luôn 70 điểm, sai luật bị chặn', () => {
+  const { OAnQuan } = require('../server/games/oanquan');
+  const Bots = require('../server/bots');
+  const levels = ['easy', 'medium', 'hard'];
+  for (let seed = 1; seed <= 40; seed++) {
+    const g = new OAnQuan(mkPlayers(2), { rng: seeded(seed) });
+    const [a, b] = g.players;
+    const notTurn = g.cur === a ? b : a;
+    assert.throws(() => g.action(notTurn.id, { type: 'move', from: notTurn.side ? 7 : 1, dir: 1 }));
+    assert.throws(() => g.action(g.cur.id, { type: 'move', from: g.cur.side ? 1 : 7, dir: 1 }), /phía mình/);
+    for (let round = 0; round < 2; round++) {
+      let steps = 0;
+      while (g.phase === 'play') {
+        const p = g.cur;
+        const board = g.cells.reduce((t, c) => t + c.dan + (c.quan ? 10 : 0), 0);
+        assert.equal(board + a.score + b.score, 70);
+        g.action(p.id, Bots.decide('oanquan', g, p.id, levels[(seed + g.players.indexOf(p)) % 3]));
+        assert.ok(++steps < 400, 'ván không kết thúc');
+      }
+      assert.equal(a.score + b.score, 70);
+      assert.equal(a.delta + b.delta, 0);
+      const st = g.getState(a.id);
+      assert.equal(st.phase, 'ended');
+      assert.equal(st.result.ranking.length, 2);
+      g.action(b.id, { type: 'next' });
+      const auto = autoAction(g, g.cur.id);
+      assert.ok(auto && auto.type === 'move');
+      g.action(g.cur.id, auto);
+    }
+  }
+});

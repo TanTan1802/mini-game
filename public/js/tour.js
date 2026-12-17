@@ -27,6 +27,11 @@
       { el: '.bc-plate-wrap', text: 'Ai cũng chốt cược thì nhà cái lắc bát. Linh vật ra <b>mấy mặt</b> thì bạn thắng <b>gấp bấy nhiêu</b>; không ra thì nhà cái ăn.' },
       { el: '.bc-dealer', text: 'Nhà cái <b>đổi người mỗi ván</b>. Tới lượt bạn làm nhà cái thì chỉ cần chạm vào bát để mở.' },
     ],
+    oanquan: [
+      { el: '.oq-cell.mine', text: 'Năm ô phía dưới là <b>ô dân của bạn</b>. Chạm một ô có sỏi, rồi chọn <b>◀ hoặc ▶</b> để rải mỗi ô một viên theo chiều đó.' },
+      { el: '.oq-board', text: 'Rải hết mà ô kế tiếp còn sỏi thì <b>bốc rải tiếp</b>. Gặp <b>một ô trống rồi tới ô có sỏi</b> thì <b>ăn</b> ô đó (ăn được liền nhiều ô)! Gặp ô quan hoặc hai ô trống là mất lượt.' },
+      { el: '.oq-quan', text: 'Hai đầu là <b>ô quan</b> — mỗi quan <b>10 điểm</b>, dân 1 điểm. Hết quan thì mỗi bên thu sỏi còn trên phần mình; ai nhiều điểm hơn thắng.' },
+    ],
     phom: [
       { el: '#ph-hand', text: 'Bài của bạn được <b>xếp sẵn theo phỏm</b> (cùng màu viền là một phỏm). Phỏm = 3 lá <b>cùng số</b> hoặc 3 lá <b>liên tiếp cùng chất</b>.' },
       { el: '.ph-stock, .tl-actions', text: 'Mỗi lượt: <b>Ăn</b> lá người trước vừa đánh (nếu ghép được phỏm) hoặc <b>Bốc</b> ở nọc, rồi <b>đánh</b> một lá. Bị ăn bài là phải trả điểm!' },

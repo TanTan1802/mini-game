@@ -11,6 +11,7 @@ Bộ game chơi cùng bạn bè **trong cùng mạng Wi-Fi / LAN**: một máy c
 | 🏠 **Cờ Tỷ Phú** | 2–6 | [docs/luat-choi/co-ty-phu.md](docs/luat-choi/co-ty-phu.md) |
 | 🦀 **Bầu Cua Tôm Cá** | 2–6 | [docs/luat-choi/bau-cua.md](docs/luat-choi/bau-cua.md) |
 | 🂡 **Xì Dách** | 2–6 | [docs/luat-choi/xi-dach.md](docs/luat-choi/xi-dach.md) |
+| 🪨 **Ô Ăn Quan** | 2 | [docs/luat-choi/o-an-quan.md](docs/luat-choi/o-an-quan.md) |
 
 Luật chơi cũng xem được ngay trong game qua nút **📖 Luật**.
 
@@ -104,6 +105,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
 - 🧑‍🎨 Tạo hình nhân vật riêng, đổi được cả khi đang ở trong phòng.
 - 🀄 **Phỏm (Tá Lả)**: bài trên tay tự xếp theo phỏm (mỗi phỏm một màu viền), gợi ý lá nên đánh, lá ăn được sáng lên trên bàn — chạm là ăn; đánh đủ 4 lá thì tự hạ phỏm và gửi bài. Có ăn chốt, móm, Ù. Máy chơi 3 mức: Dễ hay bỏ nhầm lá, Vừa giữ cạ, Khó còn canh không đánh lá người sau dễ ăn.
+- 🪨 **Ô Ăn Quan**: bàn gỗ đặt trên khối đất 3D theo mùa. Chạm một ô dân rồi chọn ◀ ▶ để rải; bàn tay đi rải từng viên sỏi, ăn liên hoàn, ăn quan có hiệu ứng riêng. Hết dân thì tự lấy 5 sỏi đã ăn rải lại. Máy chơi 3 mức: Dễ, Vừa (phòng đối thủ ăn lại), Khó (tính trước 3 nước).
 - 🧊 **Bàn cờ nhìn chéo 3D** cho Cờ Tỷ Phú và Cá Ngựa: mặt bàn xoay 45° nằm trên một khối đất dày, quân cờ, ngựa, nhà, cây đứng thẳng quay mặt về người xem; cảnh quanh bàn đổi theo mùa (Noel tuyết rơi, Tết mai đào lì xì, Trung thu đèn lồng trăng tròn, ngày thường cây xanh biển xanh). Nút ＋/－ để phóng to (kéo để xem chỗ khác), nút ⬛/🧊 đổi giữa nhìn chéo và nhìn thẳng (nhớ theo từng game). Chế độ Chữ to hoặc hiệu ứng "Nhẹ" tự dùng kiểu nhìn thẳng cho dễ đọc. Màn hình rộng: thẻ người chơi nằm ở 4 góc bàn. Thử mùa khác: `?theme=noel|tet|trungthu|summer`.
 - 🏙️ Cờ Tỷ Phú có bàn cờ 3D: nhà và khách sạn đứng nổi trên đất, quân cờ là nhân vật đi từng ô, tiền thay đổi hiện số bay lên, thẻ Cơ Hội lật ra giữa bàn.
 - 🎰 Phong cách sòng bài sang trọng: nền tối, vàng kim, bàn nỉ oval có người chơi ngồi quanh, chip và lá bài chi tiết.
@@ -145,7 +147,7 @@ server/
   index.js          Server HTTP + Socket.io, in địa chỉ LAN
   rooms.js          Phòng chơi, chat, chuyển hành động tới game, tự đi thay người đã rời
   games/            Logic từng game (chạy hoàn toàn ở server, người chơi không gian lận được)
-    tienlen.js  phom.js  poker.js  cangua.js  typhu.js  baucua.js  xidach.js  cards.js
+    tienlen.js  phom.js  poker.js  cangua.js  typhu.js  baucua.js  xidach.js  oanquan.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật anime nhiều lớp bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)

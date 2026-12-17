@@ -7,6 +7,7 @@ const { TyPhu } = require('./games/typhu');
 const { BauCua } = require('./games/baucua');
 const { XiDach } = require('./games/xidach');
 const { Phom } = require('./games/phom');
+const { OAnQuan } = require('./games/oanquan');
 const Bots = require('./bots');
 const Season = require('../public/js/season');
 
@@ -25,7 +26,7 @@ const randomBotAvatar = () => {
 };
 const isHuman = (p) => !p.bot;
 
-const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom };
+const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom, oanquan: OAnQuan };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -73,6 +74,8 @@ function autoAction(game, playerId) {
       if (s.phase === 'roll') return { type: 'roll' };
       if (s.phase === 'move') return { type: 'move', horse: s.movable[0].h };
       return null;
+    case 'oanquan':
+      return s.phase === 'play' && s.moves.length ? { type: 'move', ...s.moves[0] } : null;
     case 'phom':
       if (s.phase !== 'play') return null;
       if (s.stage === 'take') return { type: s.options.canDraw ? 'draw' : 'eat' };
@@ -442,6 +445,13 @@ class RoomManager {
         else d = 700 + jitter / 2;
         break;
       case 'baucua': d = t === 'open' ? 1500 + jitter : 1100 + jitter * 2; break; // để kịp thấy bát lắc
+      case 'oanquan': {
+        // chờ giao diện diễn xong nước rải sỏi vừa rồi (khớp OQ_ANIM ở public/js/games/oanquan.js)
+        const lm = room.game.lastMove;
+        const n = lm && lm.trace ? lm.trace.length : 0;
+        d = 900 + jitter + Math.min(4800, n * Math.max(80, Math.min(220, 4400 / Math.max(1, n))));
+        break;
+      }
       case 'phom': d = t === 'eat' ? 1000 + jitter : t === 'draw' ? 600 + jitter / 2 : 850 + jitter / 2; break;
       case 'xidach': d = t === 'bet' ? 600 + jitter * 2 : t === 'draw' ? 1000 + jitter : 1200 + jitter; break;
       default: d = 900;
