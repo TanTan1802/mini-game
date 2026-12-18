@@ -1061,7 +1061,8 @@ test('Xem lại ván: ghi đủ các khung của ván vừa xong, bỏ khung tr�
   const { GAMES, autoAction } = require('../server/rooms');
   for (const gameId of ['tienlen', 'samloc', 'oanquan', 'phom']) {
     const ids = gameId === 'oanquan' ? ['a', 'b'] : ['a', 'b', 'c'];
-    const g = new GAMES[gameId](ids.map((id) => ({ id, name: id.toUpperCase() })));
+    // xáo bài cố định: tránh ván "tới trắng" ngay lúc chia (ván 1 khung thì không có gì để xem lại)
+    const g = new GAMES[gameId](ids.map((id) => ({ id, name: id.toUpperCase() })), { rng: seeded(11) });
     let sent = 0;
     for (let i = 0; i < 3000 && !R.has(gameId); i++) {
       R.capture(g.getState('a'));
