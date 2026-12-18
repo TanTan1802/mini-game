@@ -1290,3 +1290,41 @@ html.big-mode .lx-open b { font-size: 20px; }
   .ph-round { font-size: 11px; }
 }
 html.big-mode .ph-pond .ph-row.disc .playing-card { --w: 40px; }
+
+/* ================= Xem lại ván ================= */
+.replay-fab {
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+  border: 1px solid rgba(255, 215, 110, .55); border-radius: 999px; padding: 10px 18px; cursor: pointer;
+  font: 800 15px/1 inherit; color: #2a1d00; background: var(--gold-grad, linear-gradient(#ffe58a, #e0a93a));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .5), 0 0 0 4px rgba(255, 215, 110, .15);
+  animation: rpIn .4s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes rpIn { from { opacity: 0; transform: translate(-50%, 20px) scale(.9); } }
+body.replaying .replay-fab { display: none; }
+.replay-bar {
+  position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70;
+  width: min(560px, calc(100vw - 20px)); padding: 8px 12px 10px; border-radius: 18px;
+  background: rgba(14, 16, 26, .92); border: 1px solid rgba(255, 215, 110, .45); backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6); color: #fff; animation: rpBar .35s ease-out both;
+}
+@keyframes rpBar { from { opacity: 0; transform: translate(-50%, 30px); } }
+.rp-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rp-tag { font-weight: 900; letter-spacing: .06em; color: #ffd75e; }
+.rp-pos { opacity: .7; font-variant-numeric: tabular-nums; flex: 1; }
+.rp-live { border: 0; border-radius: 999px; padding: 5px 10px; font: 800 13px/1 inherit; color: #2a1d00; background: #7dff9a; cursor: pointer; animation: oqHint .8s ease-in-out infinite alternate; }
+.rp-x { border: 0; background: rgba(255, 255, 255, .1); color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.rp-seek { width: 100%; margin: 8px 0 6px; accent-color: #ffd75e; }
+.rp-btns { display: flex; justify-content: center; gap: 10px; }
+.rp-btns button { border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .08); color: #fff; min-width: 48px; height: 44px; border-radius: 12px; font-size: 18px; cursor: pointer; }
+.rp-btns .rp-play { background: var(--gold-grad, linear-gradient(#ffe58a, #e0a93a)); color: #2a1d00; min-width: 64px; }
+.rp-btns .rp-speed { font: 800 15px/1 inherit; }
+body.replaying #game-root { padding-bottom: 150px; }
+body.replaying #game-root { outline: 2px dashed rgba(255, 215, 94, .35); outline-offset: -4px; border-radius: 14px; }
+body.replaying #btn-chat, body.replaying .emote-fab { display: none; }
+body.big .rp-btns button { height: 54px; min-width: 58px; font-size: 22px; }
+@media (min-width: 900px) {
+  .replay-bar { left: auto; right: 16px; transform: none; width: 380px; animation-name: rpBarR; }
+  @keyframes rpBarR { from { opacity: 0; transform: translateY(30px); } }
+  .replay-fab { left: auto; right: 20px; transform: none; animation-name: rpInR; }
+  @keyframes rpInR { from { opacity: 0; transform: translateY(20px) scale(.9); } }
+}

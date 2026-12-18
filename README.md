@@ -105,6 +105,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 👀 Người vào phòng khi ván đang chơi sẽ được xem, và tham gia từ ván sau.
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
 - 🧑‍🎨 Tạo hình nhân vật riêng, đổi được cả khi đang ở trong phòng.
+- ⏮ **Xem lại ván**: hết ván bấm nút **⏮ Xem lại ván** (hoặc menu ☰) để tua lại từng nước bằng chính bàn chơi: phát/dừng, lùi/tới từng nước, kéo thanh tua, tốc độ 1×/2×/4×. Chạy cho mọi game, cả bản server lẫn bản online P2P. Chỉ xem đúng những gì máy mình đã thấy (không lộ bài người khác), lưu ván gần nhất cho tới khi tải lại trang.
 - 🎴 **Sâm Lốc**: 10 lá, không so chất, ai hết bài trước thắng ngay. Có báo Sâm (đầu ván chọn Báo Sâm / Không báo, có băng thông báo khi có người báo), luật báo 1 lá được game tự nhắc, tứ quý chặt heo, cháy bài, thối heo, tới trắng. Máy chơi 3 mức: Khó còn chơi thử trước nhiều cách ở cuối ván và tự cân nhắc khi nào báo Sâm.
 - 🀄 **Phỏm (Tá Lả)**: bài trên tay tự xếp theo phỏm (mỗi phỏm một màu viền), gợi ý lá nên đánh, lá ăn được sáng lên trên bàn — chạm là ăn; đánh đủ 4 lá thì tự hạ phỏm và gửi bài. Có ăn chốt, móm, Ù. Máy chơi 3 mức: Dễ hay bỏ nhầm lá, Vừa giữ cạ, Khó còn canh không đánh lá người sau dễ ăn.
 - 🪨 **Ô Ăn Quan**: bàn gỗ đặt trên khối đất 3D theo mùa. Chạm một ô dân rồi chọn ◀ ▶ để rải; bàn tay đi rải từng viên sỏi, ăn liên hoàn, ăn quan có hiệu ứng riêng. Hết dân thì tự lấy 5 sỏi đã ăn rải lại. Máy chơi 3 mức: Dễ, Vừa (phòng đối thủ ăn lại), Khó (tính trước 3 nước).

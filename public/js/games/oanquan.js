@@ -92,7 +92,8 @@
     if (anim) { queued = { root, s, ctx }; return; }
     const newDeal = !prev || s.dealId !== prev.dealId;
     const lm = s.lastMove;
-    const newMove = !newDeal && prev && lm && lm.id !== prev.moveId && lm.trace && lm.trace.length;
+    // chỉ diễn nước kế tiếp (tua lại ván thì nhảy thẳng, không diễn ngược)
+    const newMove = !newDeal && prev && lm && lm.id === (prev.moveId || 0) + 1 && lm.trace && lm.trace.length;
     if (selected !== null && !(s.moves || []).some((m) => m.from === selected)) selected = null;
     if (s.turn !== ctx.me) showHint = false;
     if (newMove && !UI.reducedMotion) return play(root, s, ctx);

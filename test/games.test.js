@@ -1047,3 +1047,36 @@ test('Sâm Lốc: máy chơi hết ván, tổng điểm luôn bằng 0, người
     }
   }
 });
+
+test('Xem lại ván: ghi đủ các khung của ván vừa xong, bỏ khung trùng, ván mới không xoá ván cũ', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const store = {};
+  const win = {};
+  const ctx = { window: win, document: {}, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, UI: { esc: (x) => x, money: String }, Avatar: { svg: () => '' } };
+  const js = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', f), 'utf8');
+  vm.runInNewContext(js('stats.js') + '\n' + js('replay.js'), ctx);
+  const R = win.Replay;
+  const { GAMES, autoAction } = require('../server/rooms');
+  for (const gameId of ['tienlen', 'samloc', 'oanquan', 'phom']) {
+    const ids = gameId === 'oanquan' ? ['a', 'b'] : ['a', 'b', 'c'];
+    const g = new GAMES[gameId](ids.map((id) => ({ id, name: id.toUpperCase() })));
+    let sent = 0;
+    for (let i = 0; i < 3000 && !R.has(gameId); i++) {
+      R.capture(g.getState('a'));
+      R.capture(g.getState('a')); // trùng: không được ghi thêm
+      sent++;
+      for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); break; } catch (e) { /* */ } } }
+    }
+    assert.ok(R.has(gameId), gameId + ': có ván để xem lại');
+    const { last } = R._state();
+    assert.ok(last.frames.length >= 3 && last.frames.length <= sent, gameId + ': số khung hợp lý');
+    assert.ok(win.Stats.outcome(last.frames[last.frames.length - 1].s), gameId + ': khung cuối là lúc hết ván');
+    // sang ván mới: vẫn xem lại được ván cũ
+    g.action('a', { type: 'next' });
+    R.capture(g.getState('a'));
+    assert.strictEqual(R._state().last, last);
+    assert.notStrictEqual(R._state().cur.frames, last.frames);
+  }
+});

@@ -178,10 +178,12 @@
     if (!gameState || gameState.game !== s.game) Emo.clear();
     Emo.observe(s);
     try { Stats.record(s, room); } catch (e) { /* bảng xếp hạng không được làm hỏng ván */ }
+    try { Replay.capture(s); } catch (e) { /* ghi lại ván không được làm hỏng ván */ }
     gameState = s;
     const myTurn = s.turn === playerId;
     if (myTurn && !lastTurnWasMe) { UI.buzz(); setTimeout(() => UI.sfx('turn'), 300); }
     lastTurnWasMe = myTurn;
+    Replay.poke();
     showScreen();
   });
   socket.on('chat', (m) => {
@@ -212,7 +214,7 @@
     if (screen === 'home') renderHome();
     if (screen === 'room') renderRoom();
     if (screen === 'game') renderGame();
-    if (screen !== 'game') $('chat').classList.add('hidden');
+    if (screen !== 'game') { $('chat').classList.add('hidden'); $('replay-fab').classList.add('hidden'); Replay.stop(true); }
   }
 
   function pickerHTML(current, disabled) {
@@ -470,8 +472,32 @@
     const view = window.GameViews[gameState.game];
     ctx.room = room;
     ctx.spectator = spectator;
+    // Hết ván: hiện nút xem lại (đang xem lại thì để trình phát vẽ, không vẽ ván thật đè lên)
+    $('replay-fab').classList.toggle('hidden', Replay.active || !Replay.has(gameState.game) || !Stats.outcome(gameState));
+    if (Replay.active) { $('spectator-bar').classList.add('hidden'); return; }
     view.render($('game-root'), gameState, ctx);
   }
+
+  // ---------- Xem lại ván ----------
+  function startReplay() {
+    if (!gameState || !Replay.has(gameState.game)) return UI.toast('Chơi xong một ván rồi mới xem lại được nhé.');
+    closeModals();
+    Tour.close();
+    const view = window.GameViews[gameState.game];
+    const rctx = Object.assign({}, ctx, {
+      spectator: true,
+      act: async () => { UI.toast('Đang xem lại ván — bấm ✕ để quay về ván đang chơi.'); return { ok: false }; },
+      hint: async () => ({ ok: false }),
+    });
+    $('replay-fab').classList.add('hidden');
+    Replay.start({
+      render: (s) => view.render($('game-root'), s, rctx),
+      onExit: () => { if (gameState) renderGame(); },
+      liveTurn: () => !!(gameState && gameState.turn === playerId && !Stats.outcome(gameState)),
+    });
+  }
+  document.body.appendChild($('replay-fab')); // ra ngoài màn chơi để position: fixed bám đúng mép màn hình
+  $('replay-fab').onclick = startReplay;
 
   // ---------- Tạo hình nhân vật ----------
   let draft = null;
@@ -733,6 +759,7 @@
   });
   $('btn-board').onclick = () => { const t = Season.tetInfo(); showBoard(t && t.active ? 'tet' : 'all'); };
   $('menu-board').onclick = () => { closeModals(); showBoard(gameState ? gameState.game : 'all'); };
+  $('menu-replay').onclick = startReplay;
   $('board-clear').onclick = () => {
     if (!confirm('Xoá toàn bộ bảng xếp hạng? Máy của mọi người khi vào chung phòng với bạn cũng sẽ xoá theo.')) return;
     Stats.clear();
