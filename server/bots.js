@@ -14,6 +14,7 @@ const BC = require('./games/baucua');
 const XD = require('./games/xidach');
 const PH = require('./games/phom');
 const OQ = require('./games/oanquan');
+const SL = require('./games/samloc');
 const { newDeck } = require('./games/cards');
 
 const LEVELS = {
@@ -60,12 +61,8 @@ function tlMoves(cards) {
 }
 
 function tlCandidates(game, me) {
-  const prev = game.lastPlay && game.lastPlay.combo;
-  let out = TL.generateCombos(me.hand)
-    .map((cards) => ({ cards, combo: TL.classify(cards) }))
-    .filter((o) => o.combo && TL.canBeat(o.combo, prev));
-  if (game.requiredCard) out = out.filter((o) => o.cards.includes(game.requiredCard));
-  // bỏ trùng
+  // validOptions của từng game đã tính sẵn luật riêng (lá bắt buộc ở Tiến Lên, báo 1 lá ở Sâm Lốc)
+  const out = game.validOptions(me);
   const seen = new Set();
   return out.filter((o) => { const k = TL.sortCards(o.cards).join(); if (seen.has(k)) return false; seen.add(k); return true; });
 }
@@ -83,7 +80,8 @@ function tlIsMaster(o, unseen) {
   return c.type === 'quad' || c.type === 'dstraight' || c.n >= 6;
 }
 
-function tlHeuristic(game, id, level) {
+function tlHeuristic(game, id, level, opt = {}) {
+  const R = game.rules || TL;
   if (game.phase !== 'playing') return null;
   const i = game.players.findIndex((p) => p.id === id);
   if (i !== game.turn) return null;
@@ -97,7 +95,7 @@ function tlHeuristic(game, id, level) {
 
   // ---- DỄ: chặn bằng bộ nhỏ nhất, cầm vòng thì đổ bộ chứa lá nhỏ nhất; thỉnh thoảng nhường ----
   // (Vừa thỉnh thoảng cũng "sơ suất" đánh theo kiểu này)
-  if (level === 'easy' || (level === 'medium' && rnd() < TUNE.mediumSlip)) {
+  if (level === 'easy' || (level === 'medium' && !opt.noSlip && rnd() < TUNE.mediumSlip)) {
     let pick;
     if (leading) {
       const low = Math.min(...cands.map((o) => TL.value(TL.sortCards(o.cards)[0])));
@@ -123,7 +121,7 @@ function tlHeuristic(game, id, level) {
     let cost = tlMoves(rest) * 10;
     for (const c of o.cards) { const r = tlRank(c); if (r === 12) cost += 9; else if (r === 11) cost += 2.5; }
     const bomb = o.combo.type === 'quad' || o.combo.type === 'dstraight';
-    const chop = game.lastPlay && TL.canBeat(o.combo, game.lastPlay.combo) === 'chat';
+    const chop = game.lastPlay && R.canBeat(o.combo, game.lastPlay.combo) === 'chat';
     if (bomb && !chop) cost += 14;
     if (chop) cost -= 6; // chặt heo là có lời
     if (leading) cost -= o.cards.length * 0.9; else cost += o.combo.top / 25;
@@ -141,7 +139,7 @@ function tlHeuristic(game, id, level) {
   if (!leading && best.cost > -1000) {
     const usesPower = best.o.cards.some((c) => tlRank(c) === 12) || ['quad', 'dstraight'].includes(best.o.combo.type);
     const restMoves = tlMoves(me.hand.filter((c) => !best.o.cards.includes(c)));
-    const chop = TL.canBeat(best.o.combo, game.lastPlay.combo) === 'chat';
+    const chop = R.canBeat(best.o.combo, game.lastPlay.combo) === 'chat';
     // Giữ heo / bom khi đối thủ còn nhiều bài
     if (usesPower && !chop && minOpp > (hard ? TUNE.powerOpp : 3) && restMoves > 2) return { type: 'pass' };
     // Không phá bộ đẹp chỉ để chặn khi chưa cần
@@ -217,6 +215,99 @@ function tienlenBot(game, id, level) {
   }
   return best;
 }
+
+// =========================================================================
+// SÂM LỐC (dùng lại cách chấm bài của Tiến Lên)
+// =========================================================================
+/** Chép ván Sâm để chơi thử; bài đối thủ chia lại ngẫu nhiên từ các lá mình không thấy. */
+function slClone(game, meId) {
+  const g = Object.create(SL.SamLoc.prototype);
+  const me = game.players.find((p) => p.id === meId);
+  const unseen = newDeck().filter((c) => !me.hand.includes(c) && !game.played.includes(c));
+  for (let k = unseen.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [unseen[k], unseen[j]] = [unseen[j], unseen[k]]; }
+  let off = 0;
+  g.players = game.players.map((p) => {
+    let hand = p.hand.slice();
+    if (p.id !== meId) { hand = SL.sortCards(unseen.slice(off, off + p.hand.length)); off += p.hand.length; }
+    return { id: p.id, name: p.name, hand, score: 0, played: p.played, place: 0, finished: false, burned: false, delta: 0, items: [], samAns: p.samAns };
+  });
+  Object.assign(g, {
+    rng: rnd, gameNo: game.gameNo, lastWinner: game.lastWinner, log: [], phase: game.phase, turn: game.turn,
+    lastPlay: game.lastPlay ? { ...game.lastPlay } : null, passed: new Set(game.passed), played: game.played.slice(),
+    sam: game.sam ? { ...game.sam } : null, result: null,
+  });
+  g.addLog = () => {};
+  return g;
+}
+
+/** Tỉ lệ ăn Sâm nếu mình báo (đối thủ cố chặn bằng mọi giá). */
+function slSamOdds(game, id, tries) {
+  let ok = 0;
+  for (let t = 0; t < tries; t++) {
+    const g = slClone(game, id);
+    g.phase = 'playing';
+    g.sam = { id, name: '' };
+    g.turn = g.players.findIndex((p) => p.id === id);
+    for (let guard = 0; guard < 200 && g.phase === 'playing'; guard++) {
+      const cur = g.players[g.turn];
+      const a = samlocBot(g, cur.id, 'medium') || { type: 'pass' };
+      try { g.action(cur.id, a); } catch (e) { try { g.action(cur.id, { type: 'pass' }); } catch (e2) { break; } }
+    }
+    if (g.result && g.result.sam && g.result.sam.ok) ok++;
+  }
+  return ok / tries;
+}
+
+const SL_SAM = { easy: null, medium: { tries: 16, need: 0.7 }, hard: { tries: 30, need: 0.56 } };
+
+function samlocBot(game, id, level) {
+  const me = game.players.find((p) => p.id === id);
+  if (!me) return null;
+  if (game.phase === 'sam') {
+    if (me.samAns !== null) return null;
+    const cfg = SL_SAM[level];
+    // Chỉ cân nhắc khi bài gọn (ít "lượt" cần đánh) — đỡ tốn công thử
+    if (!cfg || tlMoves(me.hand) > 3.8) return { type: 'sam', yes: false };
+    return { type: 'sam', yes: slSamOdds(game, id, cfg.tries) >= cfg.need };
+  }
+  if (game.phase !== 'playing' || game.players[game.turn].id !== id) return null;
+  // Có người báo Sâm: chặn được là chặn ngay (bằng bộ nhỏ nhất)
+  if (game.sam && game.sam.id !== id && game.lastPlay) {
+    const cands = tlCandidates(game, me).sort((a, b) => a.combo.top - b.combo.top);
+    return cands.length ? { type: 'play', cards: cands[0].cards } : { type: 'pass' };
+  }
+  const base = tlHeuristic(game, id, level);
+  if (level !== 'hard' || !base || me.hand.length > SL_SEARCH.cards) return base;
+  // Khó: cuối ván thử vài nước bằng cách chơi thử nhiều lần với bài đối thủ đoán ngẫu nhiên
+  const cands = tlCandidates(game, me);
+  const opts = [];
+  const seen = new Set();
+  const add = (a) => { const k = a.type + (a.cards ? SL.sortCards(a.cards).join() : ''); if (!seen.has(k)) { seen.add(k); opts.push(a); } };
+  add(base);
+  if (game.lastPlay) add({ type: 'pass' });
+  const byTop = cands.slice().sort((a, b) => a.combo.top - b.combo.top);
+  if (byTop.length) { add({ type: 'play', cards: byTop[0].cards }); add({ type: 'play', cards: byTop[byTop.length - 1].cards }); }
+  const byLen = cands.slice().sort((a, b) => b.cards.length - a.cards.length);
+  if (byLen.length) add({ type: 'play', cards: byLen[0].cards });
+  if (opts.length === 1) return base;
+  let best = base; let bestV = -Infinity;
+  for (const a of opts.slice(0, 5)) {
+    let v = 0;
+    for (let r = 0; r < SL_SEARCH.rollouts; r++) {
+      const g = slClone(game, id);
+      try { g.action(id, a); } catch (e) { v = -Infinity; break; }
+      for (let guard = 0; guard < 200 && g.phase === 'playing'; guard++) {
+        const cur = g.players[g.turn];
+        const b = tlHeuristic(g, cur.id, 'medium', { noSlip: true }) || { type: 'pass' };
+        try { g.action(cur.id, b); } catch (e) { try { g.action(cur.id, { type: 'pass' }); } catch (e2) { break; } }
+      }
+      v += g.players.find((p) => p.id === id).delta;
+    }
+    if (v > bestV) { bestV = v; best = a; }
+  }
+  return best;
+}
+const SL_SEARCH = { cards: 7, rollouts: 12 };
 
 // =========================================================================
 // POKER
@@ -692,7 +783,7 @@ function oanquanBot(game, id, level) {
 }
 
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot, oanquan: oanquanBot };
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot, oanquan: oanquanBot, samloc: samlocBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {

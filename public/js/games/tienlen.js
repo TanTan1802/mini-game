@@ -1,5 +1,9 @@
-// Giao diện Tiến Lên Miền Nam — bàn oval, người ngồi quanh bàn, bài xòe hình quạt
+// Giao diện Tiến Lên Miền Nam — bàn oval, người ngồi quanh bàn, bài xòe hình quạt.
+// Sâm Lốc dùng lại cùng giao diện này (window.makeShedView), thêm phần báo Sâm.
 (function () {
+ function makeShedView(cfg) {
+  const isSam = cfg.game === 'samloc';
+  let samSeen = null; // người báo Sâm đã hiện băng thông báo
   let selected = new Set();
   let autoPicked = false; // lựa chọn hiện tại do chạm nhanh tạo ra (chạm lá khác thì đổi bộ)
   let lastHandKey = '';
@@ -10,6 +14,7 @@
 
   function render(root, s, ctx) {
     const me = s.players.find((p) => p.id === ctx.me);
+    const samPhase = s.phase === 'sam';
     const myTurn = s.turn === ctx.me && s.phase === 'playing';
     const handKey = s.myHand.join(',');
     if (handKey !== lastHandKey) {
@@ -44,7 +49,9 @@
         cards = `<div class="seat-cards fan">${Array.from({ length: Math.min(p.count, 5) }, (_, j) => UI.card(null, { back: true, small: true, key: `b${j}` })).join('')}</div>`;
       }
       const badges = [];
-      if (p.place) badges.push(`<span class="stamp gold">${p.place === 1 ? 'Nhất' : 'Hạng ' + p.place}</span>`);
+      if (isSam && s.sam && s.sam.id === p.id && s.phase !== 'ended') badges.push('<span class="mini-tag gold blink">📣 Báo Sâm</span>');
+      if (samPhase) badges.push(p.answered ? '<span class="mini-tag">✔ Đã chọn</span>' : '<span class="mini-tag">🤔 Đang nghĩ…</span>');
+      if (p.place) badges.push(`<span class="stamp gold">${p.place === 1 ? (isSam ? 'Thắng' : 'Nhất') : 'Hạng ' + p.place}</span>`);
       else if (p.passed) badges.push('<span class="stamp red">Bỏ lượt</span>');
       if (p.count === 1 && !p.finished) badges.push('<span class="mini-tag red blink">Báo 1 lá!</span>');
       return `<div class="seat ${isMe ? 'me' : ''} ${turn ? 'turn' : ''} ${p.finished ? 'done' : ''}" style="left:${pos.x}%;top:${pos.y}%"
@@ -70,12 +77,15 @@
         })).join('')}</div>
       </div>`;
     } else {
-      pile = `<div class="pile" data-key="pile-empty"><div class="pile-empty">${s.phase === 'playing' && turnPlayer
+      pile = `<div class="pile" data-key="pile-empty"><div class="pile-empty">${samPhase
+        ? '📣 Ai báo Sâm không?<br><small>Báo Sâm = đánh hết bài không bị ai chặn</small>'
+        : s.phase === 'playing' && turnPlayer
         ? `♠ Bàn trống ♥<br><small>${UI.esc(turnPlayer.name)} được đánh tự do</small>` : '♠ ♥ ♦ ♣'}</div></div>`;
     }
 
     let status;
     if (s.phase === 'ended') status = '🏁 Ván đã kết thúc';
+    else if (samPhase) status = s.samAsk ? '📣 Bạn có báo Sâm không?' : '⏳ Chờ mọi người chọn có báo Sâm…';
     else if (myTurn) status = s.lastPlay ? '👉 Tới lượt bạn — chặn hoặc bỏ lượt' : '👉 Tới lượt bạn — đánh tự do';
     else status = `⏳ Chờ ${UI.esc(turnPlayer ? turnPlayer.name : '')}…`;
 
@@ -87,6 +97,7 @@
       const ranking = s.result.ranking || [];
       const itemsHTML = (r) => (r.items || []).map((it) => `<span class="${it.pts > 0 ? 'up' : 'down'}">${UI.esc(it.label)} <b>${sign(it.pts)}</b></span>`).join('');
       const rows = `
+        ${s.result.sam ? `<p>${s.result.sam.ok ? `🎉 <b>${UI.esc(s.result.sam.player)}</b> ĂN SÂM!` : `🛑 <b>${UI.esc(s.result.sam.by)}</b> chặn được Sâm của <b>${UI.esc(s.result.sam.player)}</b>!`}</p>` : ''}
         ${s.result.instantWin ? `<p>🎉 <b>${UI.esc(s.result.instantWin.player)}</b> TỚI TRẮNG với <b>${UI.esc(s.result.instantWin.why)}</b>!</p>` : ''}
         <table class="score-table">
           <thead><tr><th></th><th>Người chơi</th><th>Chi tiết</th><th>Ván này</th><th>Tổng</th></tr></thead>
@@ -129,6 +140,12 @@
           ${me.passed ? '<span class="mini-tag red">Đã bỏ lượt vòng này</span>' : ''}
         </div>
         <div class="hand-fan" id="tl-hand" data-key="hand-${s.gameNo}">${fan}</div>
+        ${samPhase && s.samAsk ? `
+        <div class="action-bar tl-actions sam-ask">
+          <button class="btn btn-ghost" data-act="sam-no">Không báo</button>
+          <button class="btn btn-primary" data-act="sam-yes">📣 Báo Sâm</button>
+        </div>
+        <p class="tl-guide">Báo Sâm nghĩa là bạn đi trước và <b>đánh hết 10 lá mà không ai chặn được lần nào</b>. Thành công mỗi người đền bạn ${cfg.samPay || 20} điểm; bị chặn thì bạn đền mỗi người ${cfg.samPay || 20} điểm.</p>` : ''}
         ${s.phase === 'playing' && !me.finished ? `
         <div class="action-bar tl-actions">
           <button class="btn btn-ghost btn-icon" data-act="hint" title="Gợi ý" ${myTurn ? '' : 'disabled'}>💡</button>
@@ -137,6 +154,7 @@
           <button class="btn btn-primary" data-act="play" ${myTurn && selected.size ? '' : 'disabled'}>Đánh${selected.size ? ` (${selected.size})` : ''}</button>
         </div>` : ''}
         ${tap ? `<p class="tl-guide">${guide(s, tap)}</p>` : ''}
+        ${s.mustTop ? `<p class="hint-line">⚠️ ${UI.esc(s.mustTop)} báo 1 lá: đánh rác thì phải đánh <b>lá lớn nhất</b> của bạn.</p>` : ''}
         ${s.requiredCard && myTurn ? `<p class="hint-line">Lượt đầu: phải đánh kèm lá <b>${UI.cardText(s.requiredCard)}</b> (viền vàng)</p>` : ''}`;
     }
 
@@ -144,7 +162,7 @@
       <div class="ct-wrap">
         <div class="status-banner ${myTurn ? 'my-turn' : ''}">${status}</div>
         <div class="ct-table tl" id="ct-table">
-          <div class="ct-oval"><div class="ct-felt"><div class="ct-zone"></div><div class="ct-logo">Tiến Lên</div></div></div>
+          <div class="ct-oval"><div class="ct-felt"><div class="ct-zone"></div><div class="ct-logo">${cfg.logo}</div></div></div>
           <div class="deck" data-anchor="deck"></div>
           <div class="ct-center">${pile}</div>
           ${seats}
@@ -204,18 +222,32 @@
         const before = prev.places[p.id];
         if (p.place === 1 && !before) {
           setTimeout(() => {
-            FX.banner('VỀ NHẤT', { sub: UI.esc(p.name) });
+            if (!(isSam && s.result && s.result.sam)) FX.banner(isSam ? 'THẮNG!' : 'VỀ NHẤT', { sub: UI.esc(p.name) });
             FX.zoom(table);
             if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); UI.buzz('win'); } else UI.sfx('win');
           }, 500);
         }
       });
-      if (prev.phase === 'playing' && s.phase === 'ended' && s.result && s.result.instantWin) {
+      if (isSam && s.result && s.result.sam && prev.phase !== 'ended' && s.phase === 'ended') {
+        const r = s.result.sam;
+        setTimeout(() => {
+          FX.banner(r.ok ? 'ĂN SÂM!' : 'CHẶN SÂM!', { kind: r.ok ? 'gold' : 'red', sub: r.ok ? UI.esc(r.player) : `${UI.esc(r.by)} chặn ${UI.esc(r.player)}` });
+          FX.shake(table, 6);
+          if (r.ok) FX.confetti();
+          UI.sfx(r.ok ? 'fanfare' : 'chop');
+        }, 300);
+      }
+      if (prev.phase !== 'ended' && s.phase === 'ended' && s.result && s.result.instantWin) {
         FX.banner('TỚI TRẮNG!', { sub: `${UI.esc(s.result.instantWin.player)} · ${UI.esc(s.result.instantWin.why)}` });
         FX.zoom(table);
         FX.confetti();
         UI.sfx('fanfare');
       }
+    }
+
+    if (isSam && s.sam && s.phase === 'playing' && samSeen !== s.gameNo + s.sam.id) {
+      samSeen = s.gameNo + s.sam.id;
+      setTimeout(() => { FX.banner('BÁO SÂM!', { kind: 'red', sub: `${UI.esc(s.sam.name)} phải đánh hết bài không bị chặn`, duration: 1900 }); UI.sfx('chop'); UI.buzz('hit'); }, 200);
     }
 
     // Điểm thay đổi: số bay lên tại ghế
@@ -279,6 +311,8 @@
       } else if (act === 'clear') {
         selected.clear();
         render(root, s, ctx);
+      } else if (act === 'sam-yes' || act === 'sam-no') {
+        await ctx.act({ type: 'sam', yes: act === 'sam-yes' });
       } else if (act === 'next') {
         selected.clear();
         await ctx.act({ type: 'next' });
@@ -304,5 +338,9 @@
     return `rotate(${rot.toFixed(1)}deg) translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
   }
 
-  window.GameViews.tienlen = { render };
+  return { render };
+ }
+
+  window.makeShedView = makeShedView;
+  window.GameViews.tienlen = makeShedView({ game: 'tienlen', logo: 'Tiến Lên' });
 })();

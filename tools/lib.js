@@ -45,7 +45,7 @@ async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'T
     try {
       localStorage.setItem('vct-quality', 'high');
       // Bỏ qua hướng dẫn lần đầu (trừ khi muốn chụp nó)
-      if (!tour) ['tienlen', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
+      if (!tour) ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
     } catch (e) { /* */ }
   }, !!tour);
   await page.fill('#inp-name', name);
@@ -73,7 +73,8 @@ async function autoPlay(page, game, ms) {
   const has = async (sel) => (await page.locator(sel).count()) > 0;
   while (Date.now() - t0 < ms) {
     try {
-      if (game === 'tienlen') {
+      if (game === 'tienlen' || game === 'samloc') {
+        if (await has('[data-act="sam-no"]')) { await page.click('[data-act="sam-no"]'); continue; }
         if (await has('.status-banner.my-turn')) {
           await page.click('[data-act="hint"]');
           await page.waitForTimeout(150);

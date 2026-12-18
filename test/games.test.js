@@ -935,3 +935,115 @@ test('Ô ăn quan: máy chơi hết ván, tổng luôn 70 điểm, sai luật b�
     }
   }
 });
+
+test('Sâm Lốc: không so chất, sảnh A-2-3, tứ quý chặt heo, tới trắng', () => {
+  const S = require('../server/games/samloc');
+  const c = S.classify;
+  assert.equal(S.canBeat(c(['7H']), c(['7S'])), false, 'cùng số không chặn được nhau');
+  assert.equal(S.canBeat(c(['8S']), c(['7H'])), 'normal');
+  assert.equal(c(['AS', '2D', '3C']).type, 'straight');
+  assert.equal(c(['2S', '3D', '4C']).type, 'straight');
+  assert.equal(c(['KS', 'AD', '2C']), null, 'không có sảnh vòng');
+  assert.equal(c(['QS', 'KD', 'AC']).type, 'straight');
+  assert.equal(c(['3S', '3D', '4C', '4H', '5S', '5D']), null, 'không có đôi thông');
+  assert.equal(S.canBeat(c(['2S', '3D', '4C']), c(['AS', '2D', '3C'])), 'normal');
+  assert.equal(S.canBeat(c(['3S', '4D', '5C']), c(['2S', '3D', '4C'])), 'normal');
+  assert.equal(S.canBeat(c(['AS', '2D', '3C']), c(['QS', 'KD', 'AC'])), false);
+  assert.equal(S.canBeat(c(['9S', '9D', '9C', '9H']), c(['2H'])), 'chat');
+  assert.equal(S.canBeat(c(['9S', '9D', '9C', '9H']), c(['2H', '2S'])), false);
+  assert.deepEqual(S.orderCombo(['3C', '2D', 'AS']), ['AS', '2D', '3C']);
+  assert.match(S.checkInstantWin(['2S', '2C', '2D', '2H', '3S', '4S', '5D', '7C', '9H', 'JD']), /Tứ quý heo/);
+  assert.match(S.checkInstantWin(['3S', '3C', '5D', '5H', '7S', '7D', '9C', '9H', 'JS', 'JD']), /5 đôi/);
+  assert.match(S.checkInstantWin(['3S', '4C', '5S', '6C', '7S', '8C', '9S', '10C', 'JS', 'QC']), /Đồng màu|Sảnh/);
+  assert.equal(S.checkInstantWin(['3S', '4D', '6S', '7C', '8S', '9C', '10H', 'JS', 'QC', 'KD']), null);
+});
+
+function slSetup(hands, turn = 0) {
+  const { SamLoc } = require('../server/games/samloc');
+  const g = new SamLoc(mkPlayers(hands.length), { rng: seeded(3) });
+  g.phase = 'playing'; g.result = null; g.sam = null; g.lastPlay = null; g.passed = new Set(); g.played = [];
+  g.players.forEach((p, i) => { p.hand = hands[i].slice(); p.played = 0; p.delta = 0; p.items = []; p.score = 0; p.burned = false; p.samAns = false; });
+  g.turn = turn;
+  return g;
+}
+
+test('Sâm Lốc: báo 1 lá phải đánh lá lớn nhất, hết bài là thắng và tính phạt', () => {
+  const g = slSetup([['3S', '9D', 'KH'], ['5S'], ['4C', '4D', '6H', '7S', '8S', '9S', '10S', 'JS', 'QS', '2H']]);
+  const [a, b, c] = g.players;
+  assert.throws(() => g.action(a.id, { type: 'play', cards: ['3S'] }), /lá lớn nhất/);
+  assert.equal(g.validOptions(a).filter((o) => o.combo.type === 'single').length, 1);
+  g.action(a.id, { type: 'play', cards: ['KH'] });
+  g.action(b.id, { type: 'pass' });
+  g.action(c.id, { type: 'play', cards: ['2H'] });
+  g.action(a.id, { type: 'pass' }); // b đã bỏ lượt vòng này → c cầm vòng
+  // c cầm vòng, đánh sảnh 6..Q rồi đôi 4 là hết
+  g.action(c.id, { type: 'play', cards: ['6H', '7S', '8S', '9S', '10S', 'JS', 'QS'] });
+  g.action(a.id, { type: 'pass' });
+  g.action(b.id, { type: 'pass' });
+  g.action(c.id, { type: 'play', cards: ['4C', '4D'] });
+  assert.equal(g.phase, 'ended');
+  assert.equal(g.result.winner, c.id);
+  assert.equal(a.delta, -2); // còn 2 lá
+  assert.equal(b.delta, -20); // cháy bài
+  assert.equal(c.delta, 22);
+});
+
+test('Sâm Lốc: báo Sâm bị chặn thì đền, chặt heo đền 10', () => {
+  const { SamLoc } = require('../server/games/samloc');
+  const g = slSetup([['3S', '4D', '5C', 'KH'], ['AS', '7D', '8D'], ['9S', '9C', '9D', '9H', '6D']]);
+  const [a, b, c] = g.players;
+  g.phase = 'sam';
+  g.players.forEach((p) => { p.samAns = null; });
+  assert.throws(() => g.action(a.id, { type: 'play', cards: ['3S'] }), /báo Sâm/);
+  g.action(b.id, { type: 'sam', yes: false });
+  g.action(a.id, { type: 'sam', yes: true });
+  g.action(c.id, { type: 'sam', yes: false });
+  assert.equal(g.phase, 'playing');
+  assert.equal(g.sam.id, a.id);
+  assert.equal(g.getState(b.id).sam.name, a.name);
+  g.action(a.id, { type: 'play', cards: ['KH'] });
+  g.action(b.id, { type: 'play', cards: ['AS'] });
+  assert.equal(g.phase, 'ended');
+  assert.equal(g.result.sam.ok, false);
+  assert.equal(a.delta, -40);
+  assert.equal(b.delta, 20);
+  assert.equal(c.delta, 20);
+  // chặt heo
+  const h = slSetup([['2S', '3D'], ['9S', '9C', '9D', '9H', '6D']]);
+  h.action(h.players[0].id, { type: 'play', cards: ['2S'] });
+  h.action(h.players[1].id, { type: 'play', cards: ['9S', '9C', '9D', '9H'] });
+  assert.equal(h.players[0].delta, -10);
+  assert.ok(new SamLoc(mkPlayers(5)).players.every((p) => p.hand.length === 10));
+});
+
+test('Sâm Lốc: máy chơi hết ván, tổng điểm luôn bằng 0, người rời bàn vẫn có nước', () => {
+  const { SamLoc } = require('../server/games/samloc');
+  const Bots = require('../server/bots');
+  const levels = ['easy', 'medium', 'hard'];
+  for (let seed = 1; seed <= 40; seed++) {
+    const n = 2 + (seed % 4);
+    const g = new SamLoc(mkPlayers(n), { rng: seeded(seed) });
+    for (let round = 0; round < 2; round++) {
+      let steps = 0;
+      while (g.phase !== 'ended') {
+        if (g.phase === 'sam') {
+          g.players.filter((p) => p.samAns === null).forEach((p, k) => g.action(p.id, Bots.decide('samloc', g, p.id, levels[k % 3])));
+          continue;
+        }
+        const p = g.players[g.turn];
+        g.action(p.id, Bots.decide('samloc', g, p.id, levels[g.players.indexOf(p) % 3]));
+        assert.ok(++steps < 300, 'ván không kết thúc');
+      }
+      assert.equal(g.players.reduce((t, p) => t + p.delta, 0), 0);
+      assert.deepEqual(g.result.ranking.map((r) => r.place), g.result.ranking.map((_, i) => i + 1));
+      g.action(g.players[0].id, { type: 'next' });
+      if (g.phase === 'sam') g.players.forEach((p) => g.playerLeft(p.id));
+      if (g.phase === 'playing') {
+        const cur = g.players[g.turn];
+        const auto = autoAction(g, cur.id);
+        assert.ok(auto);
+        g.action(cur.id, auto);
+      }
+    }
+  }
+});

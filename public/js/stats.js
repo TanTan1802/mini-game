@@ -5,9 +5,9 @@
 (function () {
   const KEY = 'vct-stats-v2';
   const OLD_KEY = 'vct-stats-v1';
-  const GAMES = { tienlen: 'Tiến Lên', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' };
+  const GAMES = { tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' };
   // Đơn vị điểm từng game (Tỷ Phú chỉ tính số lần thắng)
-  const UNIT = { tienlen: 'điểm', poker: 'chip', cangua: 'điểm', baucua: 'điểm', xidach: 'điểm', phom: 'điểm', oanquan: 'điểm' };
+  const UNIT = { tienlen: 'điểm', samloc: 'điểm', poker: 'chip', cangua: 'điểm', baucua: 'điểm', xidach: 'điểm', phom: 'điểm', oanquan: 'điểm' };
   // Loại sự kiện không phải ván chơi: lì xì Tết (mỗi người mỗi ngày một lần — mã theo tên + ngày nên nhiều máy không cộng trùng)
   const LIXI = 'lixi';
   const MAX_KEEP = 1500; // số ván giữ lại trên máy
@@ -63,6 +63,7 @@
         if (s.phase !== 'result' || !s.result || !s.result.ranking) return null;
         return { round: s.roundNo, rows: s.result.ranking.map((r) => ({ id: r.id, name: r.name, pts: r.delta || 0, win: r.place === 1 })) };
       case 'tienlen':
+      case 'samloc':
         if (s.phase !== 'ended' || !s.result || !s.result.ranking) return null;
         return { round: s.gameNo, rows: s.result.ranking.map((r) => ({ id: r.id, name: r.name, pts: r.delta || 0, win: r.place === 1 })) };
       case 'poker': {
@@ -219,7 +220,7 @@
     add('👑', 'Thần bài Tết', r, r && `${r.wins} lần thắng`);
     for (const [g, n] of Object.entries(GAMES)) {
       r = best(rows, (x) => (x.byGame[g] ? x.byGame[g].wins : 0), (x) => x.byGame[g] && x.byGame[g].played >= 3);
-      add({ tienlen: '🃏', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨' }[g], `Vua ${n}`, r, r && `${r.byGame[g].wins}/${r.byGame[g].played} ván thắng`);
+      add({ tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨' }[g], `Vua ${n}`, r, r && `${r.byGame[g].wins}/${r.byGame[g].played} ván thắng`);
     }
     r = best(rows, (x) => (x.byGame.baucua ? x.byGame.baucua.pts : 0) + (x.byGame.xidach ? x.byGame.xidach.pts : 0));
     add('💰', 'Thần Tài', r, r && `lãi ${(r.byGame.baucua ? r.byGame.baucua.pts : 0) + (r.byGame.xidach ? r.byGame.xidach.pts : 0)} điểm Bầu Cua + Xì Dách`);

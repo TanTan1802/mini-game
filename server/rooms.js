@@ -2,6 +2,7 @@
 // Quản lý phòng chơi: tạo / vào phòng, chọn game, bắt đầu, chuyển hành động tới game.
 const { Poker } = require('./games/poker');
 const { TienLen } = require('./games/tienlen');
+const { SamLoc } = require('./games/samloc');
 const { CaNgua } = require('./games/cangua');
 const { TyPhu } = require('./games/typhu');
 const { BauCua } = require('./games/baucua');
@@ -26,7 +27,7 @@ const randomBotAvatar = () => {
 };
 const isHuman = (p) => !p.bot;
 
-const GAMES = { poker: Poker, tienlen: TienLen, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom, oanquan: OAnQuan };
+const GAMES = { poker: Poker, tienlen: TienLen, samloc: SamLoc, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom, oanquan: OAnQuan };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -60,9 +61,11 @@ function autoAction(game, playerId) {
     if (s.phase === 'dealer') return { type: s.options.canCheck ? 'checkAll' : 'draw' };
     return null;
   }
+  if (s.game === 'samloc' && s.phase === 'sam') return s.samAsk ? { type: 'sam', yes: false } : null;
   if (s.turn !== playerId) return null;
   switch (s.game) {
-    case 'tienlen': {
+    case 'tienlen':
+    case 'samloc': {
       if (s.phase !== 'playing') return null;
       if (s.lastPlay) return { type: 'pass' };
       return { type: 'play', cards: game.hint(playerId) };
@@ -437,6 +440,7 @@ class RoomManager {
     let d;
     switch (room.gameId) {
       case 'tienlen': d = 900 + jitter; break;
+      case 'samloc': d = t === 'sam' ? 700 + jitter * 2 : 900 + jitter; break;
       case 'poker': d = t === 'rebuy' ? 500 : 900 + jitter; break;
       case 'cangua': d = t === 'roll' ? 1150 + jitter / 2 : 1450; break; // chờ ngựa đi xong / xúc xắc lăn xong
       case 'typhu':

@@ -7,6 +7,11 @@
       { el: '[data-act="hint"]', text: 'Bí quá thì bấm <b>💡</b> — máy gợi ý bộ nhỏ nhất đánh được.' },
       { el: '[data-act="play"]', text: 'Bấm <b>Đánh</b> để ra bài, hoặc <b>Bỏ lượt</b> nếu không chặn. Ai hết bài trước thì thắng!' },
     ],
+    samloc: [
+      { el: '#tl-hand', text: 'Đây là <b>10 lá</b> của bạn. Sâm Lốc <b>không so chất</b>, chỉ so số: 3 nhỏ nhất … A, 2 (heo) lớn nhất.' },
+      { el: '.sam-ask, .tl-actions', text: 'Mới chia bài, ai chắc chắn đánh hết bài không bị chặn thì <b>Báo Sâm</b> để ăn đậm. Không chắc thì bấm <b>Không báo</b>.' },
+      { el: '.ct-center, .tl-actions', text: 'Đánh như Tiến Lên: rác, đôi, sám, tứ quý, sảnh. <b>Ai hết bài trước là thắng ngay</b>, người khác bị phạt theo số lá còn lại.' },
+    ],
     poker: [
       { el: '.my-panel .playing-card, .my-panel', text: '2 lá này là <b>bài tẩy</b> của bạn — ghép với 5 lá giữa bàn để có bộ 5 lá mạnh nhất.' },
       { el: '.pk-guide, .pk-pre, .my-panel', text: 'Dòng này luôn ghi <b>bạn cần làm gì</b> và bài bạn đang mạnh hay yếu. Chưa tới lượt thì có thể chọn trước.' },
