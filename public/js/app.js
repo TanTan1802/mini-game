@@ -748,12 +748,24 @@
   renderLixi();
   setInterval(renderLixi, 60 * 1000); // qua nửa đêm: bao lì xì mới
 
+  let lbPerson = null; // đang xem thống kê cá nhân của ai (null = bảng xếp hạng)
+  const myBoardName = () => ($('inp-name').value || store.get('vct-name') || '').trim();
   function showBoard(game) {
-    if (game) lbGame = game;
-    $('board-body').innerHTML = Stats.html(lbGame);
+    if (game) { lbGame = game; lbPerson = null; }
+    const body = $('board-body');
+    body.innerHTML = lbPerson ? Stats.profileHTML(lbPerson, lbGame) : Stats.html(lbGame, myBoardName());
+    body.classList.toggle('pf-mode', !!lbPerson);
+    $('board-clear').classList.toggle('hidden', !!lbPerson);
     openModal('board-modal');
   }
+  function showPerson(name) {
+    lbPerson = name;
+    showBoard();
+    $('board-body').scrollTop = 0;
+  }
   $('board-body').addEventListener('click', (e) => {
+    const pr = e.target.closest('[data-person]');
+    if (pr) { UI.sfx && UI.sfx('click'); showPerson(pr.dataset.person); return; }
     const t = e.target.closest('[data-lb]');
     if (t) showBoard(t.dataset.lb);
   });
@@ -763,7 +775,7 @@
   $('board-clear').onclick = () => {
     if (!confirm('Xoá toàn bộ bảng xếp hạng? Máy của mọi người khi vào chung phòng với bạn cũng sẽ xoá theo.')) return;
     Stats.clear();
-    showBoard();
+    showBoard(lbGame);
   };
 
   $('menu-tour').onclick = () => { closeModals(); if (gameState) setTimeout(() => Tour.start(gameState.game), 250); };

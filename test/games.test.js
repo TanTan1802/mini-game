@@ -541,6 +541,49 @@ test('Bảng xếp hạng: ghi đúng một lần mỗi ván cho cả 5 game, b�
   assert.strictEqual(Stats.table('all').length, 0);
 });
 
+test('Thống kê cá nhân: chuỗi thắng, game tủ, phong độ, khắc tinh', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const store = {};
+  const win = {};
+  const ctx = { window: win, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, UI: { esc: (x) => x, money: String }, Avatar: { svg: () => '' } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'stats.js'), 'utf8'), ctx);
+  const Stats = win.Stats;
+  const now = Date.now() - 1e6;
+  const ev = {};
+  // Bố: T T B T T T (chuỗi dài nhất 3, đang 3); Tiến Lên 4/4, Phỏm 1/2; Mẹ thắng ván Bố thua
+  const seq = [['tienlen', 'Bố'], ['tienlen', 'Bố'], ['phom', 'Mẹ'], ['phom', 'Bố'], ['tienlen', 'Bố'], ['tienlen', 'Bố']];
+  seq.forEach(([g, w], i) => {
+    ev[`R|${g}|${i}|x`] = { t: now + i * 1000, g, r: [['Bố', w === 'Bố' ? 10 + i : -5, w === 'Bố' ? 1 : 0, 1], ['Mẹ', w === 'Mẹ' ? 7 : -3, w === 'Mẹ' ? 1 : 0, 1]] };
+  });
+  ev['lixi|2026-01-01|bố'] = { t: now, g: 'lixi', r: [['Bố', 50, 0, 1]] };
+  assert.ok(Stats.merge({ v: 2, cleared: 0, events: ev, avatars: {} }) >= 6);
+  const p = Stats.profile('  bố ');
+  assert.strictEqual(p.played, 6);
+  assert.strictEqual(p.wins, 5);
+  assert.strictEqual(p.best, 3);
+  assert.strictEqual(p.streak, 3);
+  assert.strictEqual(p.tu, 'tienlen');
+  assert.strictEqual(p.fav, 'tienlen');
+  assert.strictEqual(p.recent.map((r) => (r.win ? 'T' : 'B')).join(''), 'TTBTTT');
+  assert.strictEqual(p.top.pts, 15);
+  assert.strictEqual(p.nemesis.name, 'Mẹ');
+  assert.strictEqual(p.prey.n, 5);
+  const m = Stats.profile('Mẹ');
+  assert.strictEqual(m.streak, 0);
+  assert.strictEqual(m.best, 1);
+  assert.strictEqual(m.tu, null); // Phỏm 1/2: chưa đủ 3 ván để thành game tủ
+  assert.strictEqual(Stats.profile('Ai đó'), null);
+  const h = Stats.profileHTML('Bố', 'all');
+  assert.ok(h.includes('Chuỗi thắng dài nhất') && h.includes('Khắc tinh') && !h.includes('undefined') && !h.includes('NaN'));
+  assert.ok(Stats.profileHTML('Ai đó').includes('chưa có ván'));
+  assert.ok(Stats.html('all', 'Bố').includes('📊 Của tôi'));
+  assert.ok(!Stats.html('all', 'Ai đó').includes('📊 Của tôi'));
+  Stats.clear();
+  assert.strictEqual(Stats.profile('Bố'), null);
+});
+
 test('Nhân vật: mọi trang phục, phụ kiện, tư thế, đạo cụ đều vẽ được', () => {
   const fs = require('fs');
   const vm = require('vm');

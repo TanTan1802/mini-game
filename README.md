@@ -99,6 +99,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 **Tính năng:**
 
 - 🏆 **Bảng xếp hạng gia đình** (trang chủ, hoặc menu ☰ trong ván): mỗi ván xong tự ghi số ván, số lần thắng, tỉ lệ thắng và tổng điểm của từng người, xem chung hoặc theo từng game. Bảng **tự gộp giữa các máy** khi mọi người vào cùng một phòng (mỗi ván chỉ tính một lần dù nhiều máy cùng ghi), nên ai chơi ở máy nào cũng được tính chung; xoá bảng ở một máy thì các máy khác xoá theo ở lần gặp sau. Người chơi được nhận theo tên; máy không được xếp hạng.
+- 📊 **Thống kê cá nhân** (bấm vào tên trong bảng xếp hạng, hoặc tab "Của tôi"): tỉ lệ thắng từng game, chuỗi thắng hiện tại và dài nhất, game "tủ" (tỉ lệ thắng cao nhất, từ 3 ván), game chơi nhiều nhất, phong độ 12 ván gần nhất, ván thắng đậm nhất, "khắc tinh" và người mình hay thắng nhất.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
 - 🤖 Người **rời phòng** giữa ván thì máy tự đi thay, để ván không bị kẹt.

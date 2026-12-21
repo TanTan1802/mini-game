@@ -246,7 +246,7 @@
     return `${head}
       <div class="tet-titles">${ts.map((x) => `<div class="tet-title"><span class="tt-icon">${x.icon}</span>${x.avatar ? Avatar.svg(x.avatar, { size: 34 }) : ''}<span><small>${x.title}</small><b>${UI.esc(x.name)}</b><i>${UI.esc(x.why)}</i></span></div>`).join('')}</div>
       <ol class="lb-list tet-list">${rows.map((r, i) => `
-        <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}">
+        <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}" data-person="${UI.esc(r.name)}" title="Xem thống kê của ${UI.esc(r.name)}">
           <span class="lb-rank">${medal[i] || i + 1}</span>
           <span class="lb-av">${r.avatar ? Avatar.svg(r.avatar, { size: 40 }) : ''}</span>
           <span class="lb-name"><b>${UI.esc(r.name)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
@@ -255,9 +255,10 @@
         </li>`).join('')}</ol>`;
   }
 
-  function html(game) {
+  function html(game, me) {
+    const mine = me && profile(me) ? `<button class="lb-tab me" data-person="${UI.esc(me)}">📊 Của tôi</button>` : '';
     const info = window.Season && window.Season.tetInfo && window.Season.tetInfo();
-    const tetTab = info && info.recent ? `<button class="lb-tab tet ${game === 'tet' ? 'on' : ''}" data-lb="tet">🧧 Tết ${info.name}</button>` : '';
+    const tetTab = mine + (info && info.recent ? `<button class="lb-tab tet ${game === 'tet' ? 'on' : ''}" data-lb="tet">🧧 Tết ${info.name}</button>` : '');
     if (game === 'tet') {
       const tabs = tetTab + [['all', 'Tất cả'], ...Object.entries(GAMES)].map(([id, n]) => `<button class="lb-tab" data-lb="${id}">${n}</button>`).join('');
       return `<div class="lb-tabs">${tabs}</div>${tetHTML()}
@@ -274,14 +275,117 @@
     const sign = (x) => `${x > 0 ? '+' : ''}${UI.money(x)}`;
     return `<div class="lb-tabs">${tabs}</div>
       <ol class="lb-list">${rows.map((r, i) => `
-        <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}">
+        <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}" data-person="${UI.esc(r.name)}" title="Xem thống kê của ${UI.esc(r.name)}">
           <span class="lb-rank">${medal[i] || i + 1}</span>
           <span class="lb-av">${r.avatar ? Avatar.svg(r.avatar, { size: i === 0 ? 52 : 40 }) : ''}</span>
           <span class="lb-name"><b>${UI.esc(r.name)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
           <span class="lb-wins"><b>${r.wins}</b><small>lần thắng</small></span>
           ${unit ? `<span class="lb-pts ${r.pts > 0 ? 'up' : r.pts < 0 ? 'down' : ''}">${sign(r.pts)}<small>${unit}</small></span>` : ''}
         </li>`).join('')}</ol>
-      <p class="lb-note">🔄 Bảng <b>tự gộp</b> giữa các máy khi mọi người vào cùng một phòng — ai chơi ở máy nào cũng được tính chung. Người chơi được nhận theo tên, giữ nguyên tên mỗi lần chơi nhé. Máy (🤖) không được xếp hạng.</p>`;
+      <p class="lb-note">📊 Bấm vào một người để xem thống kê riêng: chuỗi thắng, game "tủ", phong độ, khắc tinh.<br>🔄 Bảng <b>tự gộp</b> giữa các máy khi mọi người vào cùng một phòng — ai chơi ở máy nào cũng được tính chung. Người chơi được nhận theo tên, giữ nguyên tên mỗi lần chơi nhé. Máy (🤖) không được xếp hạng.</p>`;
+  }
+
+  // ---------- Thống kê cá nhân ----------
+  const ICON = { tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨' };
+  const MIN_TU = 3; // số ván tối thiểu để xét "game tủ"
+  /**
+   * Hồ sơ một người (theo tên): tổng, từng game, chuỗi thắng, phong độ gần đây, ván đậm nhất,
+   * khắc tinh (hay thắng khi mình thua) và "hay thắng" (người mình hay thắng nhất). null nếu chưa chơi ván nào.
+   */
+  function profile(name) {
+    const d = data();
+    const k = norm(name);
+    if (!k) return null;
+    const evs = Object.values(d.events).filter((e) => e.t > d.cleared && e.g !== LIXI && e.r.some((r) => norm(r[0]) === k)).sort((a, b) => a.t - b.t);
+    if (!evs.length) return null;
+    const p = { name, avatar: d.avatars[k] && d.avatars[k].a, played: 0, wins: 0, byGame: {}, streak: 0, best: 0, bestAt: 0, recent: [], top: null, nemesis: null, prey: null, first: evs[0].t, last: 0, days: 0 };
+    const days = new Set();
+    const vs = {}; // vs[tên chuẩn] = { name, beatMe, iBeat }
+    const top = {}; // ván thắng đậm nhất từng game
+    let run = 0;
+    for (const e of evs) {
+      const me = e.r.find((r) => norm(r[0]) === k);
+      const [nm, pts, wins, played] = me;
+      p.name = nm; p.last = e.t;
+      p.played += played; p.wins += wins;
+      const g = p.byGame[e.g] || (p.byGame[e.g] = { played: 0, wins: 0, pts: 0 });
+      g.played += played; g.wins += wins; g.pts += pts;
+      if (played !== 1) continue; // tổng cũ (nhiều ván gộp): không biết thứ tự nên không tính chuỗi
+      days.add(new Date(e.t + 7 * 36e5).toISOString().slice(0, 10));
+      run = wins ? run + 1 : 0;
+      if (run > p.best) { p.best = run; p.bestAt = e.t; }
+      p.recent.push({ g: e.g, win: !!wins, pts, t: e.t });
+      if (UNIT[e.g] && pts > 0 && (!top[e.g] || pts > top[e.g].pts)) top[e.g] = { g: e.g, pts, t: e.t, n: e.r.length };
+      for (const o of e.r) {
+        const ok = norm(o[0]);
+        if (ok === k || o[3] !== 1) continue;
+        const v = vs[ok] || (vs[ok] = { name: o[0], beatMe: 0, iBeat: 0, together: 0 });
+        v.name = o[0]; v.together++;
+        if (o[2] && !wins) v.beatMe++;
+        if (wins && !o[2]) v.iBeat++;
+      }
+    }
+    p.streak = run;
+    p.days = days.size;
+    p.rate = p.played ? p.wins / p.played : 0;
+    p.recent = p.recent.slice(-12);
+    for (const g of Object.values(p.byGame)) g.rate = g.played ? g.wins / g.played : 0;
+    const games = Object.entries(p.byGame);
+    // Game tủ: tỉ lệ thắng cao nhất (đủ số ván), hoà thì nhiều lần thắng hơn
+    const tu = games.filter(([, g]) => g.played >= MIN_TU && g.wins > 0).sort((a, b) => (b[1].rate - a[1].rate) || (b[1].wins - a[1].wins))[0];
+    p.tu = tu ? tu[0] : null;
+    p.fav = games.sort((a, b) => (b[1].played - a[1].played) || (b[1].wins - a[1].wins))[0][0];
+    // Ván đáng nhớ: ván thắng đậm nhất (ưu tiên game tính "điểm"; Poker tính chip nên chỉ dùng khi không có game khác)
+    const tops = Object.values(top);
+    p.top = tops.filter((x) => x.g !== 'poker').sort((a, b) => b.pts - a.pts)[0] || tops[0] || null;
+    const opp = Object.values(vs);
+    const nem = opp.filter((v) => v.beatMe > 0).sort((a, b) => b.beatMe - a.beatMe || a.iBeat - b.iBeat)[0];
+    const prey = opp.filter((v) => v.iBeat > 0).sort((a, b) => b.iBeat - a.iBeat || a.beatMe - b.beatMe)[0];
+    const av = (v) => d.avatars[norm(v.name)] && d.avatars[norm(v.name)].a;
+    if (nem) p.nemesis = { name: nem.name, n: nem.beatMe, of: nem.together, avatar: av(nem) };
+    if (prey) p.prey = { name: prey.name, n: prey.iBeat, of: prey.together, avatar: av(prey) };
+    return p;
+  }
+
+  const dayFmt = (t) => new Date(t + 7 * 36e5).toISOString().slice(0, 10).split('-').reverse().join('/');
+  /** Trang thống kê của một người trong bảng xếp hạng. back = bảng để quay lại. */
+  function profileHTML(name, back) {
+    const p = profile(name);
+    const backBtn = `<button class="lb-tab pf-back" data-lb="${back || 'all'}">← Bảng xếp hạng</button>`;
+    if (!p) return `<div class="lb-tabs">${backBtn}</div><p class="lb-empty">${UI.esc(name || 'Bạn')} chưa có ván nào được ghi.<br>Chơi xong một ván với cả nhà là có thống kê ngay.</p>`;
+    const pct = (x) => `${Math.round(x * 100)}%`;
+    const sign = (x) => `${x > 0 ? '+' : ''}${UI.money(x)}`;
+    const flame = p.streak >= 3 ? ' hot' : '';
+    const tiles = [
+      ['🔥', 'Chuỗi thắng hiện tại', p.streak ? `${p.streak} ván` : '—', p.streak >= 3 ? 'Đang "nóng tay"!' : p.streak ? 'Thắng tiếp nào!' : p.recent.length ? 'Ván tới gỡ nhé' : '', flame],
+      ['🏅', 'Chuỗi thắng dài nhất', p.best ? `${p.best} ván` : '—', p.best ? `ngày ${dayFmt(p.bestAt)}` : '', ''],
+      ['⭐', 'Game "tủ"', p.tu ? `${ICON[p.tu]} ${GAMES[p.tu]}` : '—', p.tu ? `thắng ${pct(p.byGame[p.tu].rate)} (${p.byGame[p.tu].wins}/${p.byGame[p.tu].played})` : `chơi ≥${MIN_TU} ván một game để biết`, ''],
+      ['🎲', 'Chơi nhiều nhất', `${ICON[p.fav]} ${GAMES[p.fav]}`, `${p.byGame[p.fav].played} ván`, ''],
+    ];
+    const games = Object.entries(p.byGame).sort((a, b) => b[1].played - a[1].played);
+    const rival = (icon, title, v, why) => (v ? `<div class="pf-rival"><span class="pf-ri">${icon}</span>${v.avatar ? Avatar.svg(v.avatar, { size: 34 }) : ''}<span><small>${title}</small><b>${UI.esc(v.name)}</b><i>${why}</i></span></div>` : '');
+    return `<div class="lb-tabs">${backBtn}</div>
+      <div class="pf-head">
+        <span class="pf-av">${p.avatar ? Avatar.svg(p.avatar, { size: 64 }) : ''}</span>
+        <div class="pf-who"><b>${UI.esc(p.name)}</b><small>${p.played} ván · ${p.wins} lần thắng · ${p.days ? `${p.days} ngày chơi · ` : ''}từ ${dayFmt(p.first)}</small></div>
+        <div class="pf-rate" style="--p:${Math.round(p.rate * 100)}"><b>${pct(p.rate)}</b><small>thắng</small></div>
+      </div>
+      <div class="pf-tiles">${tiles.map(([i, t, v, s, c]) => `<div class="pf-tile${c}"><span class="pf-ti">${i}</span><small>${t}</small><b>${v}</b>${s ? `<i>${UI.esc(s)}</i>` : ''}</div>`).join('')}</div>
+      ${p.recent.length ? `<h4 class="pf-h">Phong độ ${p.recent.length} ván gần nhất <small>(mới nhất bên phải)</small></h4>
+      <div class="pf-form">${p.recent.map((r) => `<span class="pf-dot ${r.win ? 'w' : 'l'}" title="${GAMES[r.g]} · ${dayFmt(r.t)}${UNIT[r.g] ? ` · ${sign(r.pts)} ${UNIT[r.g]}` : ''}">${ICON[r.g]}<i>${r.win ? 'T' : 'B'}</i></span>`).join('')}</div>` : ''}
+      <h4 class="pf-h">Từng game</h4>
+      <ul class="pf-games">${games.map(([g, s]) => `
+        <li class="${g === p.tu ? 'tu' : ''}">
+          <span class="pf-gn">${ICON[g]} ${GAMES[g]}${g === p.tu ? ' <em>tủ</em>' : ''}</span>
+          <span class="pf-bar"><i style="width:${Math.round(s.rate * 100)}%"></i></span>
+          <span class="pf-gs"><b>${pct(s.rate)}</b><small>${s.wins}/${s.played} ván${UNIT[g] && s.pts ? ` · <span class="${s.pts > 0 ? 'up' : 'down'}">${sign(s.pts)}</span>` : ''}</small></span>
+        </li>`).join('')}</ul>
+      ${p.top || p.nemesis || p.prey ? `<h4 class="pf-h">Chuyện bên bàn</h4><div class="pf-rivals">
+        ${p.top ? `<div class="pf-rival"><span class="pf-ri">🎯</span><span><small>Ván thắng đậm nhất</small><b>${sign(p.top.pts)} ${UNIT[p.top.g]}</b><i>${ICON[p.top.g]} ${GAMES[p.top.g]} · ${p.top.n} người · ${dayFmt(p.top.t)}</i></span></div>` : ''}
+        ${rival('😈', 'Khắc tinh', p.nemesis, p.nemesis && `thắng khi bạn thua ${p.nemesis.n}/${p.nemesis.of} ván chung`)}
+        ${rival('😎', 'Hay thắng nhất trước', p.prey, p.prey && `bạn thắng ${p.prey.n}/${p.prey.of} ván chung`)}
+      </div>` : ''}
+      <p class="lb-note">Thống kê tính từ các ván đã ghi trên máy này (đã gộp với máy khác khi vào chung phòng). Chuỗi thắng tính theo thứ tự thời gian, mọi game.</p>`;
   }
 
   /** Xoá bảng: các máy khác cũng xoá theo ở lần gộp tới (không ai "hồi sinh" ván cũ). */
@@ -295,5 +399,5 @@
   // Dùng cho test: đọc lại từ bộ nhớ
   function reload() { db = null; }
 
-  window.Stats = { record, table, html, clear, outcome, exportData, merge, reload, GAMES, addLixi, lixiOf, titles };
+  window.Stats = { record, table, html, profile, profileHTML, clear, outcome, exportData, merge, reload, GAMES, addLixi, lixiOf, titles };
 })();
