@@ -594,7 +594,7 @@ function branch(g, x, y, k, col, c2, mid) { g.save(); g.translate(x, y); g.scale
 function paintTop(g, back, p) {
   const { col, o, neck, sh, bust, hemY, gold, fabric } = p; const fill = (c) => { g.fillStyle = c; g.fillRect(-7, -9, 14, 20); }; fill(col); const d = shade(col, 0.8); const hi = shade(col, 1.22);
   if (o === 0) { sleeveBand(g, p, 0.335, 0.05, d); if (!back) { const y = bust - 0.12; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2; const r = i % 2 ? 0.27 : 0.62; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); } }
-  if (o === 3) { g.fillStyle = '#f7f0df'; for (let y = neck[1] + 1; y > hemY - 1; y -= 0.62) g.fillRect(-2.0, y, 4, 0.27); [0.08, 0.2, 0.32].forEach((t) => sleeveBand(g, p, t, 0.2, '#f7f0df')); }
+  if (o === 3) { g.fillStyle = '#f7f0df'; for (let y = neck[1] + 1; y > hemY - 1; y -= 0.62) g.fillRect(-1.55, y, 3.1, 0.27); [0.2, 0.32].forEach((t) => sleeveBand(g, p, t, 0.2, '#f7f0df')); }
   if (o === 1) { sleeveBand(g, p, 0.95, 0.42, d); g.fillStyle = d; g.fillRect(-3, hemY - 0.3, 6, 0.58); if (!back) { g.fillStyle = shade(col, 0.9); g.strokeStyle = shade(col, 0.66); g.lineWidth = 0.035; g.beginPath(); g.moveTo(-0.62, bust - 1.25); g.lineTo(0.62, bust - 1.25); g.lineTo(1.0, bust - 2.0); g.lineTo(0.95, bust - 2.45); g.lineTo(-0.95, bust - 2.45); g.lineTo(-1.0, bust - 2.0); g.closePath(); g.fill(); g.stroke(); } }
   if (o === 2) { sleeveBand(g, p, 0.975, 0.16, '#f7f7f9'); if (!back) {
     const v = bust - 0.75; const w = 0.74; const n = neck[1] + 0.3; g.fillStyle = '#f5f6fa'; g.beginPath(); g.moveTo(-w, n); g.lineTo(w, n); g.lineTo(0.05, v); g.lineTo(-0.02, v); g.fill();

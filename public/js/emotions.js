@@ -95,10 +95,10 @@
       const best = Math.max(...rk.map((r) => r.delta || 0));
       for (const r of rk) {
         const d = r.delta || 0;
-        if (d > 0) set(r.id, d === best && s.game !== 'poker' ? 'smug' : 'happy', 4500);
+        if (d > 0) set(r.id, d === best ? 'happy' : 'smug', 4500); // thắng nhất thì ăn mừng, thắng nhẹ thì đắc ý
         else if (d < 0 || r.burned) set(r.id, 'sad', 4500);
       }
-      if (s.game === 'tienlen') rk.forEach((r) => { if (r.place === 1) set(r.id, 'happy', 4500); });
+      if (s.game === 'tienlen' || s.game === 'samloc') rk.forEach((r) => { if (r.place === 1) set(r.id, 'happy', 4500); });
       return;
     }
 
