@@ -32,6 +32,7 @@ function silky(m, k = 1) {
     { vec3 kl = directionalLights[0].direction; vec3 kh = normalize(kl + geometryViewDir); float ns = (diffuseColor.g - vColor.g * 0.8) * 0.5;
       vec3 kt = normalize(normalize(vSd) + normal * (0.1 + ns)); float th = dot(kt, kh); float a = sqrt(max(0.0, 1.0 - th * th)); float f = clamp(dot(normal, kl) * 0.8 + 0.25, 0.0, 1.0);
       vec3 k2 = normalize(normalize(vSd) - normal * (0.16 - ns)); float t2 = dot(k2, kh); float b = sqrt(max(0.0, 1.0 - t2 * t2));
+      float up = (normal.y - 0.42) / 0.3; f *= 0.22 + 0.95 * exp(-up * up); // vệt bóng là một vòng quanh đỉnh đầu; mái và tóc buông thẳng đứng thì tối hơn
       reflectedLight.directSpecular += uSilk * f * (vec3(0.13, 0.12, 0.108) * pow(a, 90.0) + (diffuseColor.rgb * 1.3 + 0.03) * pow(b, 22.0) * 0.55); }
     #endif`);
   };
@@ -147,7 +148,7 @@ function prep(H, g, face = 0) {
   const tris = []; for (let i = 0; i < headQ.length; i += 4) if ([0, 1, 2, 3].every((k) => P[headQ[i + k] * 3 + 1] > chin)) tris.push(headQ[i], headQ[i + 1], headQ[i + 2], headQ[i], headQ[i + 2], headQ[i + 3]);
   const skull = measureSkull(P, tris, C);
   const r = { x: skull(V(1, 0.25, 0).normalize()), f: skull(V(0, 0.45, 1).normalize()), b: skull(V(0, 0.2, -1).normalize()), y: top - C.y };
-  const ch = { mv, fig, info, headQ, bodyQ, L, C, skull, r, J0, top, chin };
+  const ch = { b0: B0, mv, fig, info, headQ, bodyQ, L, C, skull, r, J0, top, chin };
   cache.set(key, ch); return ch;
 }
 
@@ -207,7 +208,7 @@ export class Character {
 
   _headMesh(hair, worn) {
     const { M, H } = this; const P = M.fig.pos; const L = M.L; const skin = this.skin; const Q = M.headQ; const face = []; const rest = []; const inner = [];
-    const N = headNormals(M, H); const bag = mouthBag(M);
+    const N = headNormals(M, H); const bag = mouthBag(M.b0 || M);
     for (let i = 0; i < Q.length; i += 4) {
       let f = true; let inn = 0; if ([0, 1, 2, 3].every((k) => { const v = Q[i + k]; return worn(v, P[v * 3], P[v * 3 + 1], P[v * 3 + 2]) > 0.2; })) continue;
       for (let k = 0; k < 4; k++) { const v = Q[i + k]; const x = P[v * 3]; const y = P[v * 3 + 1]; const z = P[v * 3 + 2]; if (Math.abs(x) > L.x - 0.03 || y < L.y0 + 0.02 || y > L.y1 - 0.02 || N[v * 3 + 2] < -0.25) f = false; if (bag.has(v)) inn++; }
@@ -225,10 +226,13 @@ export class Character {
     // biến dạng nét mặt: cộng dồn trên CPU (lưới nhỏ, chỉ làm lúc quay phim)
     this.base = g.attributes.position.array.slice(); this.morph = {};
     for (const m in M.fig.morphs) { const s = M.fig.morphs[m]; const i = []; const d = []; s.i.forEach((v, k) => { const t = map.get(v); if (t !== undefined) { i.push(t); d.push(s.d[k * 3], s.d[k * 3 + 1], s.d[k * 3 + 2]); } }); this.morph[m] = { i, d }; }
-    this.teethIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.teeth[0] && v < H.parts.teeth[0] + H.parts.teeth[1]).map((x) => x[1]);
-    const jaw = new Set(); { const o = M.fig.morphs.open; o.i.forEach((v, k) => { if (o.d[k * 3 + 1] < -0.02) jaw.add(v); }); }
-    this.lowIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.teeth[0] && v < H.parts.teeth[0] + H.parts.teeth[1] && jaw.has(v)).map((x) => x[1]);
-    this.lowY = this.lowIx.reduce((m, i) => Math.min(m, this.base[i * 3 + 1]), 99);
+    { // răng: tách hàm trên / hàm dưới theo mảng liền nhau, mỗi hàm luôn dời nguyên khối (không méo theo môi)
+      const [t0, tn] = H.parts.teeth; const up = new Map(); const find = (x) => { while (up.has(x) && up.get(x) !== x) x = up.get(x); return x; }; const q = H.quads.teeth;
+      for (let a = 0; a < q.length; a += 4) for (let b = 1; b < 4; b++) { const x = find(q[a]); const y = find(q[a + b]); if (x !== y) up.set(x, y); }
+      const g = new Map(); src.forEach((v, n) => { if (v < t0 || v >= t0 + tn) return; const r = find(v); if (!g.has(r)) g.set(r, []); g.get(r).push(n); });
+      const mid = [...g.values()].map((l) => [l, l.reduce((m, n) => m + this.base[n * 3 + 1], 0) / l.length]); const cut = mid.reduce((m, x) => m + x[1], 0) / mid.length;
+      this.upIx = mid.filter((x) => x[1] >= cut).flatMap((x) => x[0]); this.lowIx = mid.filter((x) => x[1] < cut).flatMap((x) => x[0]);
+    }
     this.tongueIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.tongue[0] && v < H.parts.tongue[0] + H.parts.tongue[1]).map((x) => x[1]);
   }
 
@@ -370,8 +374,10 @@ export class Character {
   _applyFace(m, tongue) {
     const g = this.headMesh.geometry; const p = g.attributes.position; p.array.set(this.base);
     for (const k in m) { const w = m[k]; const M = this.morph[k]; if (!M || Math.abs(w) < 0.002) continue; for (let i = 0; i < M.i.length; i++) { const v = M.i[i] * 3; p.array[v] += M.d[i * 3] * w; p.array[v + 1] += M.d[i * 3 + 1] * w; p.array[v + 2] += M.d[i * 3 + 2] * w; } }
-    if (!m.open && !m.part && !tongue) for (const i of this.teethIx) p.array[i * 3 + 2] -= 0.16; // ngậm miệng: răng lùi vào, khe môi tối chứ không trắng
-    const op = Math.min(1, (m.open || 0) * 2); if (op) for (const i of this.lowIx) { p.array[i * 3 + 2] -= 0.1 * op; p.array[i * 3 + 1] -= (0.05 + (this.base[i * 3 + 1] - this.lowY) * 0.75) * op; } // há miệng: hàm dưới khuất sau môi
+    const shut = !m.open && !m.part && !tongue; // ngậm miệng: răng lùi vào, khe môi tối chứ không trắng
+    const put = (ix, dy, dz) => { for (const i of ix) { p.array[i * 3] = this.base[i * 3]; p.array[i * 3 + 1] = this.base[i * 3 + 1] + dy; p.array[i * 3 + 2] = this.base[i * 3 + 2] + dz; } };
+    put(this.upIx, shut ? 0 : -0.03, shut ? -0.16 : -0.02); if (this.lowIx.length) { const c = this.lowIx[0] * 3; for (const i of this.lowIx) for (let a = 0; a < 3; a++) p.array[i * 3 + a] = this.base[c + a] - (a === 2 ? 0.5 : 0); } // hàm dưới giấu hẳn: chỉ hàm trên lộ ra khi cười
+    if (m.open && !tongue) for (const i of this.tongueIx) { p.array[i * 3 + 1] -= 0.5 * m.open; p.array[i * 3 + 2] -= 0.25 * m.open; } // há miệng: lưỡi hạ theo hàm
     if (tongue) for (const i of this.tongueIx) { const z = this.base[i * 3 + 2]; const f = cl((z - this.M.L.eye[2] + 0.55) / 0.5); p.array[i * 3 + 2] += 0.42 * f * tongue; p.array[i * 3 + 1] -= 0.16 * f * f * tongue; }
     p.needsUpdate = true; g.computeVertexNormals();
   }
@@ -517,13 +523,24 @@ export class Character {
 
 /** Các đỉnh thuộc khoang miệng: loang trên lưới từ đáy khoang ra, dừng ở mép môi. */
 function mouthBag(M) {
-  if (M.bag) return M.bag; const P = M.fig.pos; const L = M.L; const Q = M.headQ; const nb = new Map();
-  for (let i = 0; i < Q.length; i += 4) for (let k = 0; k < 4; k++) { const v = Q[i + k]; if (Math.abs(P[v * 3]) > 0.55 || Math.abs(P[v * 3 + 1] - L.mouth) > 0.6) continue; if (!nb.has(v)) nb.set(v, new Set()); nb.get(v).add(Q[i + (k + 1) % 4]).add(Q[i + (k + 3) % 4]); }
-  const deep = (v) => Math.abs(P[v * 3]) < 0.5 && P[v * 3 + 2] < L.eye[2] - 0.2; // chỉ đi phía trong nên không lọt ra da mặt qua khe môi
-  const st = [...nb.keys()].filter((v) => Math.abs(P[v * 3]) < 0.3 && Math.abs(P[v * 3 + 1] - L.mouth) < 0.12 && P[v * 3 + 2] < L.eye[2] - 0.3 && P[v * 3 + 2] > L.eye[2] - 1.1); const bag = new Set(st);
-  while (st.length) for (const u of nb.get(st.pop()) || []) if (nb.has(u) && !bag.has(u) && deep(u)) { bag.add(u); st.push(u); }
-  for (const v of nb.keys()) { const z = P[v * 3 + 2]; if (Math.abs(P[v * 3]) < 0.42 && Math.abs(P[v * 3 + 1] - L.mouth) < 0.26 && z < L.eye[2] - 0.08 + (Math.abs(P[v * 3]) > 0.25 ? -0.12 : 0)) bag.add(v); }
-  return (M.bag = bag);
+  if (M.bag) return M.bag; const P = M.fig.pos; const L = M.L; const Q = M.headQ; const near = (v) => Math.abs(P[v * 3]) < 0.62 && Math.abs(P[v * 3 + 1] - L.mouth) < 0.55 && P[v * 3 + 2] > L.eye[2] - 1.2;
+  // đỉnh bị mặt da khác che khi nhìn thẳng từ trước = nằm trong khoang miệng
+  const F = []; for (let i = 0; i < Q.length; i += 4) if ([0, 1, 2, 3].every((k) => near(Q[i + k]))) F.push([Q[i], Q[i + 1], Q[i + 2]], [Q[i], Q[i + 2], Q[i + 3]]);
+  const bag = new Set(); const seen = new Set();
+  for (const f of F) for (const v of f) {
+    if (seen.has(v)) continue; seen.add(v); const x = P[v * 3]; const y = P[v * 3 + 1]; const z = P[v * 3 + 2]; if (Math.abs(y - L.mouth) > 0.42) continue;
+    for (const [a, b, c] of F) {
+      if (a === v || b === v || c === v) continue; const ax = P[a * 3] - x; const ay = P[a * 3 + 1] - y; const bx = P[b * 3] - x; const by = P[b * 3 + 1] - y; const cx = P[c * 3] - x; const cy = P[c * 3 + 1] - y;
+      const u = bx * cy - by * cx; const w = cx * ay - cy * ax; const q = ax * by - ay * bx; const d = u + w + q; if (Math.abs(d) < 1e-9 || u / d < 0 || w / d < 0 || q / d < 0) continue;
+      if ((u * P[a * 3 + 2] + w * P[b * 3 + 2] + q * P[c * 3 + 2]) / d > z + 0.035) { bag.add(v); break; }
+    }
+  }
+  for (const v of seen) { const x = Math.abs(P[v * 3]); if (x < 0.42 && Math.abs(P[v * 3 + 1] - L.mouth) < 0.26 && P[v * 3 + 2] < L.eye[2] - 0.08 + (x > 0.25 ? -0.12 : 0)) bag.add(v); }
+  // chỉ giữ mảng liền với giữa miệng (bỏ lỗ mũi, nếp dưới hàm)
+  const nb = new Map(); for (const f of F) for (const v of f) if (bag.has(v)) { if (!nb.has(v)) nb.set(v, new Set()); for (const u of f) if (bag.has(u)) nb.get(v).add(u); }
+  const ok = new Set([...bag].filter((v) => Math.abs(P[v * 3]) < 0.2 && Math.abs(P[v * 3 + 1] - L.mouth) < 0.12)); const st = [...ok];
+  while (st.length) for (const u of nb.get(st.pop()) || []) if (!ok.has(u) && P[u * 3 + 1] > L.mouth - 0.36) { ok.add(u); st.push(u); }
+  return (M.bag = ok);
 }
 
 function headNormals(M, H) {

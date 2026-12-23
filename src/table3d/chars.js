@@ -47,7 +47,7 @@ export function setupLook(r, sc) {
   r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1;
   const pm = new PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.42; pm.dispose();
   sc.add(new HemisphereLight(0xfff4ea, 0x8a6a72, 0.62));
-  const key = new DirectionalLight(0xfff0e2, 1.6); key.position.set(-3.2, 4.6, 7.5); key.castShadow = true; key.shadow.mapSize.set(640, 640); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 5;
+  const key = new DirectionalLight(0xfff0e2, 1.6); key.position.set(-3.2, 4.6, 7.5); key.castShadow = true; key.shadow.mapSize.set(640, 640); key.shadow.bias = -0.001; key.shadow.normalBias = 0.045; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -7, near: 1, far: 22 }); sc.add(key);
   sc.userData.key = key;
   const rim = new DirectionalLight(0xffc89a, 1.9); rim.position.set(4, 2.8, -4); sc.add(rim);
@@ -351,6 +351,10 @@ export class CharStage {
     }
     g.drawImage(src, 0, sy, fw, fh, x, y, fw, fh);
     this._fade(g, x, y, fw, fh, VIEW[s.kind].fade);
+    if (s.kind === 'half') for (const e of [0, 1]) { // tay vươn quá khung thì mờ dần, không bị cắt ngang
+      const w = fw * 0.07; const gr = g.createLinearGradient(e ? x + fw : x, 0, e ? x + fw - w : x + w, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(e ? x + fw - w : x, y, w, fh); g.globalCompositeOperation = 'source-over';
+    }
     g.restore();
   }
 

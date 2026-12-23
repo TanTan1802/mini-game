@@ -41,8 +41,8 @@ function target(f) {
 const both = (f, k) => [[f.replace('*', 'l'), k], [f.replace('*', 'r'), k]];
 // Thông số nặn mặt. t: các biến dạng có sẵn của MakeHuman; còn lại dùng cho phần nặn riêng bên dưới
 const FACE = {
-  female: { asian: 0.55, head: 1.2, eye: 0.2, t: { 'eyes/*-eye-scale-incr': 0.5, 'mouth/mouth-upperlip-volume-incr': 0.5, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.25 } },
-  male: { asian: 0.55, head: 1.18, eye: 0.22, t: { 'eyes/*-eye-scale-incr': 0.55, 'eyes/*-eye-height2-incr': 0.2, 'nose/nose-scale-horiz-decr': 0.3, 'chin/chin-prominent-incr': 0.4, 'chin/chin-width-incr': 0.6, 'chin/chin-jaw-drop-incr': 0.4, 'head/head-rectangular': 0.2, 'eyes/*-eye-bag-decr': 0.6 } },
+  female: { asian: 0.55, head: 1.2, eye: 0.32, t: { 'eyes/*-eye-scale-incr': 0.5, 'mouth/mouth-upperlip-volume-incr': 0.5, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.25 } },
+  male: { asian: 0.55, head: 1.18, eye: 0.3, t: { 'eyes/*-eye-scale-incr': 0.55, 'eyes/*-eye-height2-incr': 0.2, 'nose/nose-scale-horiz-decr': 0.3, 'chin/chin-prominent-incr': 0.4, 'chin/chin-width-incr': 0.6, 'chin/chin-jaw-drop-incr': 0.4, 'head/head-rectangular': 0.2, 'eyes/*-eye-bag-decr': 0.6 } },
 };
 // Các kiểu mặt (0 = mặt gốc ở trên). Mỗi kiểu là phần cộng thêm vào mặt gốc; old: tuổi (0..1)
 const FACES = [
