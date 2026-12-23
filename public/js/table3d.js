@@ -189,4 +189,33 @@
     active(root) { return !!(engine && root && root.classList.contains('g3d')); },
     debug() { return engine ? Object.assign({ tier: engine.tier() }, engine.debug()) : null; },
   };
+
+  // ---------- Đồng hồ FPS để thử trên điện thoại thật: mở trang với ?fps ----------
+  // Hiện FPS trung bình, FPS thấp nhất trong 5 giây gần nhất (lúc có animation là lúc đáng xem),
+  // trạng thái Bàn 3D và bậc chất lượng. Chạm vào đồng hồ để xoá số thấp nhất.
+  if (/[?&]fps\b/.test(location.search)) {
+    const box = document.createElement('div');
+    box.className = 'fps-meter';
+    document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
+    let frames = 0; let last = performance.now(); let prev = last; let worst = []; let fps = 0;
+    box.onclick = () => { worst = []; };
+    const loop = (now) => {
+      frames++;
+      worst.push([now, 1000 / Math.max(1, now - prev)]);
+      prev = now;
+      if (now - last >= 500) {
+        fps = Math.round((frames * 1000) / (now - last));
+        frames = 0; last = now;
+        worst = worst.filter((w) => now - w[0] < 5000);
+        // FPS thấp nhất = trung bình 10% khung chậm nhất (bỏ qua một khung lẻ do tab chuyển)
+        const sorted = worst.map((w) => w[1]).sort((x, y) => x - y);
+        const low = sorted.length ? Math.round(sorted.slice(0, Math.max(1, Math.floor(sorted.length / 10))).reduce((a, b) => a + b, 0) / Math.max(1, Math.floor(sorted.length / 10))) : 0;
+        const on = document.querySelector('.game-root.g3d') ? 'bài 3D' : dicer ? 'xúc xắc 3D' : wanted() ? '3D sẵn sàng' : '3D tắt';
+        box.textContent = `${fps} FPS · thấp ${low} · ${on}${engine ? ' · ' + engine.tier() : ''}`;
+        box.classList.toggle('bad', low < 24);
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 })();
