@@ -354,7 +354,7 @@
   function svg(cfg, opts = {}) {
     const c = normalize(cfg);
     const key = KEYS.map((k) => c[k].toString(36)).join('') + '-' + (opts.size || 48) + (opts.ring || '') + (opts.noBg ? 'n' : '') + (opts.emotion || '') + (opts.full ? 'F' : '');
-    if (!infos.has(key)) infos.set(key, { c, opts: { ...opts, lazy: false }, id: KEYS.map((k) => c[k].toString(36)).join(''), faceId: [c.skin, c.hairColor, c.eyes, c.mouth, c.hair === 7 ? 1 : 0].join('.'),
+    if (!infos.has(key)) infos.set(key, { c, opts: { ...opts, lazy: false }, id: KEYS.map((k) => c[k].toString(36)).join(''),
       full: !!opts.full, emotion: opts.emotion || '', ring: opts.ring || '', noBg: !!opts.noBg });
     if (window.Avatar && window.Avatar.use3d) { const t = tag3d(key); if (t) return t; }
     let out = memo.get(key);
@@ -377,17 +377,6 @@
     if (!f || size < 28) return '';
     return `<span class="avatar-svg c3d${f.full ? ' fig' : ''}" data-key="c3${key}" data-av3="${key}" data-morph-skip${f.emotion ? ` data-emo="${f.emotion}"` : ''} style="--as:${size}px" aria-hidden="true"></span>`;
   }
-  /** Nét mặt (mày, mắt, miệng, má hồng) để dán lên đầu 3D. shut: nhắm mắt (chớp) */
-  function face(cfg, emo, shut) {
-    const c = normalize(cfg);
-    const skin = SKIN[c.skin], hair = HAIR_COLORS[c.hairColor], iris = EYE_COLORS[c.hairColor];
-    LO = false;
-    const ey = shut ? closedEye(46.5) + closedEye(73.5) : emo ? moodEyes(emo, iris, skin) : eyes(c.eyes, iris, skin);
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="624" viewBox="30 40 60 52">
-      <ellipse cx="40.5" cy="78" rx="5" ry="2.8" fill="#ff6f7f" opacity=".4"/><ellipse cx="79.5" cy="78" rx="5" ry="2.8" fill="#ff6f7f" opacity=".4"/>
-      ${brows(c.eyes, c.hair === 7 ? '#7a5a40' : hair, emo)}${ey}<g transform="translate(0 3.6)">${emo ? moodMouth(emo) : mouth(c.mouth)}</g></svg>`;
-  }
-
   // Bản dựng sẵn (DOM) của từng nhân vật, nhân bản thay vì phân tích chuỗi
   const nodes = new Map();
   function node(key) {
@@ -626,5 +615,5 @@
     </svg>`;
   }
 
-  window.Avatar = { OPTIONS, KEYS, HATS, normalize, random, svg, hydrate, face, node, tag3d, info: (key) => infos.get(key), use3d: false, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
+  window.Avatar = { OPTIONS, KEYS, HATS, normalize, random, svg, hydrate, node, tag3d, info: (key) => infos.get(key), use3d: false, SKIN, HAIR_COLORS, OUTFIT_COLORS, BG };
 })();

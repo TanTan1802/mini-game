@@ -18,12 +18,17 @@
   let pendingHints = null;
   let ro = null;
   let glOk = null;
+  let soft = false;     // WebGL giả lập bằng CPU (không có GPU): quá chậm cho 3D
 
   function webgl() {
     if (glOk !== null) return glOk;
     try {
       const c = document.createElement('canvas');
-      glOk = !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+      const gl = window.WebGL2RenderingContext && c.getContext('webgl2');
+      glOk = !!gl;
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      soft = !!ext && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+      const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); // trả ngữ cảnh thử lại cho máy
     } catch (e) { glOk = false; }
     return glOk;
   }
@@ -33,7 +38,7 @@
     if (broken || pref === 'off' || !webgl()) return false;
     if (pref === 'on') return true;
     if (tooSlow) return false;
-    const weak = (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
+    const weak = soft || (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
     // Chữ to tự dùng hiệu ứng Nhẹ nhưng vẫn giữ 3D; chỉ tắt khi người chơi chọn Nhẹ, máy đo được là chậm, hoặc giảm chuyển động
     return !weak && !(window.UI && (UI.qualityPref === 'lite' || UI.reducedMotion || (UI.qualityPref === 'auto' && UI.autoLite)));
   }

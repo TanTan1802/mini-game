@@ -1262,23 +1262,27 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   const win = {};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'avatar.js'), 'utf8'), { window: win, document: {} });
   const A = win.Avatar;
-  const { Character } = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', 'char-model.js')).href);
-  const face = { open: null, shut: null };
-  const finite = (root) => { root.updateMatrixWorld(true); let n = 0; root.traverse((m) => { assert.ok(m.matrixWorld.elements.every(Number.isFinite)); if (m.geometry) { n++; for (const v of m.geometry.attributes.position.array) assert.ok(Number.isFinite(v)); } }); return n; };
+  const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
+  const { Character, figureOf } = await imp('char-model.js'); const { parseHuman } = await imp('human.js');
+  const bin = fs.readFileSync(path.join(__dirname, '..', 'public', 'models', 'human.bin'));
+  const H = parseHuman(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
+  const finite = (root, geo) => { root.updateMatrixWorld(true); root.traverse((m) => { assert.ok(m.matrixWorld.elements.every(Number.isFinite), m.name); if (geo && m.geometry) for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) assert.fail('toạ độ hỏng'); }); };
   const base = A.normalize({});
+  assert.strictEqual(figureOf({ ...base, outfit: 5 }), 'female');
   for (const k of ['hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
-    const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, face);
-    c.pose('idle', 0.3);
-    const n = finite(c.root);
-    assert.ok(n >= 6 && n <= 12, `${k}=${i}: ${n} lưới (mỗi lưới một lệnh vẽ)`);
-    c.dispose();
+    const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, H);
+    c.pose('idle', 0.3); finite(c.root, true); c.dispose();
   }
-  const c = new Character({ ...base, prop: 2 }, A, face);
-  for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking']) {
-    const at = (t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return [...c.head.matrixWorld.elements]; };
-    const a = at(0), b = at(0.99999);
-    a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.02, `${emo}: cuối vòng khớp đầu vòng (không giật)`));
-    for (let t = 0; t < 1; t += 0.1) { c.pose(emo, t); finite(c.root); }
+  const { Vector3 } = await import('three');
+  for (const cfg of [{ ...base, prop: 2 }, { ...base, hair: 2, pose: 3 }]) {
+    const c = new Character(cfg, A, H);
+    for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking']) {
+      const at = (t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return ['head', 'handL', 'handR', 'footL'].flatMap((b) => c.B[b].getWorldPosition(new Vector3()).toArray()); };
+      const a = at(0), b = at(0.99999);
+      a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.02, `${emo}: cuối vòng khớp đầu vòng (không giật)`));
+      for (let t = 0; t < 1; t += 0.1) { c.pose(emo, t); finite(c.root); }
+    }
+    c.dispose();
   }
   // bật 3D: ô trống mang mã nhân vật; hình nhỏ vẫn là SVG
   A.use3d = true;
