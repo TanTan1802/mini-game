@@ -4,6 +4,8 @@
  * - Cảm xúc "trạng thái" (còn 1 lá, all-in, ở tù, đang tới lượt) suy ra từ state hiện tại.
  */
 (function () {
+  // Động tác làm một lần (chỉ nhân vật 3D diễn được): đánh bài, đặt tiền / gõ bàn, đổ xúc xắc, bỏ lượt
+  const ACTS = { play: 950, put: 900, roll: 1250, pass: 1500 };
   const timed = new Map(); // id -> { emo, until }
   let timer = null;
   let onChange = () => {};
@@ -14,6 +16,36 @@
     timed.set(id, { emo, until: Date.now() + ms });
     schedule();
   }
+  function act(id, kind) {
+    if (!id || !window.Avatar || !Avatar.use3d) return;
+    const t = timed.get(id);
+    if (t && !ACTS[t.emo] && t.until > Date.now()) return; // đang vui / buồn thì thôi
+    set(id, kind, ACTS[kind] + 40);
+  }
+
+  /** So hai state liên tiếp: ai vừa làm gì trên bàn */
+  function observeActs(s, p0, old) {
+    if (s.result && !p0.result) return;
+    const each = (fn) => s.players.forEach((p) => { const o = old.get(p.id); if (o) fn(p, o); });
+    switch (s.game) {
+      case 'tienlen': case 'samloc':
+        if (s.gameNo !== p0.gameNo) return;
+        each((p, o) => { if (p.count < o.count) act(p.id, 'play'); else if (p.passed && !o.passed) act(p.id, 'pass'); }); break;
+      case 'phom':
+        if (s.dealId !== p0.dealId) return;
+        each((p, o) => { if (p.made > o.made) act(p.id, 'play'); else if (p.count > o.count) act(p.id, 'put'); }); break;
+      case 'poker':
+        each((p, o) => { if (p.lastAction && p.lastAction !== o.lastAction && !p.allIn) act(p.id, /Úp/.test(p.lastAction) ? 'pass' : 'put'); }); break;
+      case 'xidach':
+        if (s.dealId !== p0.dealId) return;
+        each((p, o) => { if (p.count > o.count) act(p.id, 'put'); else if (p.stood && !o.stood) act(p.id, 'pass'); }); break;
+      case 'cangua': case 'typhu':
+        if (s.rollId && s.rollId !== p0.rollId) act(p0.turn || s.turn, 'roll'); break;
+      case 'oanquan':
+        if (s.lastMove && s.lastMove.by && (!p0.lastMove || s.lastMove.id !== p0.lastMove.id)) act(s.lastMove.by, 'put'); break;
+    }
+  }
+
   function schedule() {
     clearTimeout(timer);
     let next = Infinity;
@@ -30,7 +62,7 @@
   /** Cảm xúc hiện tại của người chơi id trong state s */
   function get(id, s) {
     const t = timed.get(id);
-    if (t && t.until > Date.now()) return t.emo;
+    if (t && t.until > Date.now() && (!ACTS[t.emo] || Avatar.use3d)) return t.emo;
     if (!s || !s.players) return null;
     const p = s.players.find((x) => x.id === id);
     if (!p) return null;
@@ -55,6 +87,7 @@
     prev = s;
     if (!p0 || !s.players) return;
     const old = new Map(p0.players.map((p) => [p.id, p]));
+    observeActs(s, p0, old);
 
     // Kết quả ván mới: người được điểm vui, người mất điểm buồn
     if (s.result && key(s.result) !== key(p0.result) && s.result.ranking) {

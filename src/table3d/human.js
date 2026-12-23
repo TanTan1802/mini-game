@@ -1,5 +1,5 @@
 // Đọc lưới người public/models/human.bin (rút từ MakeHuman, CC0 — xem scripts/build-human.js)
-const T = { Uint16Array, Int16Array, Uint8Array, Float32Array };
+const T = { Int8Array, Uint16Array, Int16Array, Uint8Array, Float32Array };
 
 export function parseHuman(ab) {
   const dv = new DataView(ab); const n = dv.getUint32(0, true);
@@ -14,7 +14,9 @@ export function parseHuman(ab) {
     const pos = Float32Array.from(get(g + '_p'), (v) => v / h.scale);
     const morphs = {};
     for (const m of f.morphs) morphs[m] = { i: get(`${g}_${m}_i`), d: Float32Array.from(get(`${g}_${m}_d`), (v) => v / h.mscale) };
-    figs[g] = { pos, joints: f.joints, eyes: f.eyes, morphs };
+    // kiểu mặt: cộng phần chênh lệch vào các đỉnh thuộc đầu
+    const face = (k) => { const F = (f.faces || [])[k - 1]; if (!F) return figs[g]; const p = pos.slice(); const hv = get(g + '_hv'); const d = get(`${g}_face${k - 1}`); hv.forEach((v, i) => { for (let a = 0; a < 3; a++) p[v * 3 + a] += d[i * 3 + a] * F.s; }); return { ...figs[g], pos: p, eyes: F.eyes }; };
+    figs[g] = { face, nface: (f.faces || []).length + 1, pos, joints: f.joints, eyes: f.eyes, morphs };
   }
   return { n: h.n, bones: h.bones, bone, parts: h.parts, quads, skinI: get('skinI'), skinW: get('skinW'), lashUV: get('lashUV'), figs };
 }

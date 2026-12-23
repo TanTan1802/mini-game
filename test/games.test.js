@@ -1263,13 +1263,14 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'avatar.js'), 'utf8'), { window: win, document: {} });
   const A = win.Avatar;
   const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
-  const { Character, figureOf } = await imp('char-model.js'); const { parseHuman } = await imp('human.js');
+  const { Character, figureOf, ONCE } = await imp('char-model.js'); const { parseHuman } = await imp('human.js');
   const bin = fs.readFileSync(path.join(__dirname, '..', 'public', 'models', 'human.bin'));
   const H = parseHuman(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
   const finite = (root, geo) => { root.updateMatrixWorld(true); root.traverse((m) => { assert.ok(m.matrixWorld.elements.every(Number.isFinite), m.name); if (geo && m.geometry) for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) assert.fail('toạ độ hỏng'); }); };
   const base = A.normalize({});
   assert.strictEqual(figureOf({ ...base, outfit: 5 }), 'female');
   assert.strictEqual(figureOf({ ...base, hair: 2, figure: 1 }), 'male'); assert.strictEqual(figureOf({ ...base, figure: 2 }), 'female');
+  for (const g of [1, 2]) for (let f = 1; f < A.OPTIONS.face.count; f++) { const c = new Character({ ...base, figure: g, face: f }, A, H); assert.ok(c.M.fig !== H.figs[c.g], 'có lưới riêng'); c.pose('happy', 0.2); finite(c.root, true); c.dispose(); }
   for (const k of ['hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
     const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, H);
     c.pose('idle', 0.3); finite(c.root, true); c.dispose();
@@ -1277,7 +1278,12 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   const { Vector3 } = await import('three');
   for (const cfg of [{ ...base, prop: 2 }, { ...base, hair: 2, pose: 3 }]) {
     const c = new Character(cfg, A, H);
-    for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking']) {
+    // đoạn chuyển vào màn cảm xúc: đi từ đúng tư thế đứng chơi tới đúng khung đầu
+    const spot = (emo, t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return ['head', 'handL', 'handR'].flatMap((b) => c.B[b].getWorldPosition(new Vector3()).toArray()); };
+    const near = (a, b, msg) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.02, msg));
+    for (const emo of ['happy', 'sad', 'smug', 'nervous', 'thinking']) { near(spot(emo, -1), spot('idle', 0), `${emo}: đầu đoạn chuyển`); near(spot(emo, -1e-6), spot(emo, 0), `${emo}: cuối đoạn chuyển`); }
+    for (const emo of ONCE) near(spot(emo, 0), spot('idle', 0), `${emo}: bắt đầu từ tư thế đứng chơi`);
+    for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking', ...ONCE]) {
       const tm = c.times(emo, 24); assert.strictEqual(tm.length, 24); assert.strictEqual(tm[0], 0); tm.forEach((x, i) => assert.ok(x < 1 && (!i || x > tm[i - 1]), `${emo}: thời điểm quay phải tăng dần`));
       const at = (t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return ['head', 'handL', 'handR', 'footL'].flatMap((b) => c.B[b].getWorldPosition(new Vector3()).toArray()); };
       const a = at(0), b = at(0.99999);

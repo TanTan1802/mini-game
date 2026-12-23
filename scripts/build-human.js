@@ -44,13 +44,25 @@ const FACE = {
   female: { asian: 0.55, head: 1.2, eye: 0.2, t: { 'eyes/*-eye-scale-incr': 0.5, 'mouth/mouth-upperlip-volume-incr': 0.5, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.25 } },
   male: { asian: 0.55, head: 1.18, eye: 0.22, t: { 'eyes/*-eye-scale-incr': 0.55, 'eyes/*-eye-height2-incr': 0.2, 'nose/nose-scale-horiz-decr': 0.3, 'chin/chin-prominent-incr': 0.4, 'chin/chin-width-incr': 0.6, 'chin/chin-jaw-drop-incr': 0.4, 'head/head-rectangular': 0.2, 'eyes/*-eye-bag-decr': 0.6 } },
 };
-if (process.env.FACE) { const o = JSON.parse(process.env.FACE); for (const g in o) Object.assign(FACE[g], o[g]); } // thử phương án
-const G = (g) => [
-  [`macrodetails/asian-${g}-young`, FACE[g].asian], [`macrodetails/caucasian-${g}-young`, 1 - FACE[g].asian],
-  [`macrodetails/universal-${g}-young-averagemuscle-averageweight`, 0.55], [`macrodetails/universal-${g}-young-averagemuscle-minweight`, 0.45],
-  [`macrodetails/proportions/${g}-young-averagemuscle-averageweight-idealproportions`, 0.8],
-  ...Object.entries(FACE[g].t).flatMap(([f, k]) => (f.includes('*') ? both(f, k) : [[f, k]])),
+// Các kiểu mặt (0 = mặt gốc ở trên). Mỗi kiểu là phần cộng thêm vào mặt gốc; old: tuổi (0..1)
+const FACES = [
+  {},
+  { name: 'thanh tú', t: { 'head/head-oval': 0.8, 'chin/chin-width-decr': 0.7, 'chin/chin-height-incr': 0.35, 'nose/nose-scale-horiz-decr': 0.3, 'nose/nose-point-up': 0.5, 'cheek/*-cheek-volume-decr': 0.6, 'eyes/*-eye-scale-incr': 0.2 } },
+  { name: 'tròn', t: { 'head/head-round': 0.9, 'cheek/*-cheek-volume-incr': 0.9, 'chin/chin-height-decr': 0.6, 'nose/nose-scale-vert-decr': 0.7, 'nose/nose-point-up': 0.5, 'eyes/*-eye-height2-incr': 0.6 } },
+  { name: 'góc cạnh', t: { 'head/head-square': 0.8, 'chin/chin-bones-incr': 0.9, 'chin/chin-width-incr': 0.4, 'cheek/*-cheek-bones-incr': 0.9, 'cheek/*-cheek-volume-decr': 0.7, 'eyebrows/eyebrows-trans-down': 0.6 } },
+  { name: 'dài', t: { 'head/head-rectangular': 0.9, 'head/head-scale-vert-incr': 0.3, 'nose/nose-scale-vert-incr': 0.7, 'nose/nose-hump-incr': 0.3, 'chin/chin-height-incr': 0.8, 'mouth/mouth-scale-horiz-incr': 0.4 } },
+  { name: 'sắc sảo', asian: -0.45, t: { 'head/head-invertedtriangular': 0.8, 'eyes/*-eye-corner2-up': 0.9, 'cheek/*-cheek-bones-incr': 0.9, 'nose/nose-hump-incr': 0.3, 'nose/nose-scale-depth-incr': 0.3, 'chin/chin-triangle': 0.6, 'mouth/mouth-upperlip-volume-incr': 0.3 } },
+  { name: 'phúc hậu', asian: 0.45, t: { 'head/head-fat-incr': 0.9, 'cheek/*-cheek-volume-incr': 0.6, 'nose/nose-scale-horiz-incr': 0.7, 'nose/nose-width3-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.5, 'ears/*-ear-lobe-incr': 0.7 } },
+  { name: 'lớn tuổi', old: 0.85, t: { 'eyes/*-eye-bag-incr': 0.3, 'nose/nose-scale-vert-incr': 0.2, 'mouth/mouth-laugh-lines-in': 0.4 } },
 ];
+if (process.env.FACES) FACES.splice(1, 99, ...JSON.parse(process.env.FACES));
+if (process.env.FACE) { const o = JSON.parse(process.env.FACE); for (const g in o) Object.assign(FACE[g], o[g]); } // thử phương án
+const G = (g, f = {}) => { const as = Math.max(0, Math.min(1, FACE[g].asian + (f.asian || 0))); return [
+  ...[['young', 1 - (f.old || 0)], ['old', f.old || 0]].filter((x) => x[1]).flatMap(([a, k]) => [[`macrodetails/asian-${g}-${a}`, as * k], [`macrodetails/caucasian-${g}-${a}`, (1 - as) * k],
+    [`macrodetails/universal-${g}-${a}-averagemuscle-averageweight`, 0.55 * k], [`macrodetails/universal-${g}-${a}-averagemuscle-minweight`, 0.45 * k]]),
+  [`macrodetails/proportions/${g}-young-averagemuscle-averageweight-idealproportions`, 0.8],
+  ...[...Object.entries(FACE[g].t), ...Object.entries(f.t || {})].flatMap(([n, k]) => (n.includes('*') ? both(n, k) : [[n, k]])),
+]; };
 const skel = JSON.parse(fs.readFileSync(path.join(D, 'rigs/default.mhskel')));
 const weights = JSON.parse(fs.readFileSync(path.join(D, 'rigs/default_weights.mhw'))).weights;
 
@@ -94,8 +106,8 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 const figs = {};
 let V0; let BUST; let KNEE;
 for (const g of ['female', 'male']) {
-  const P = V.map((v) => v.slice());
-  for (const [f, k] of G(g)) for (const [i, x, y, z] of target(f)) { P[i][0] += x * k; P[i][1] += y * k; P[i][2] += z * k; }
+  const make = (f) => { const P = V.map((v) => v.slice()); for (const [n, k] of G(g, f)) for (const [i, x, y, z] of target(n)) { P[i][0] += x * k; P[i][1] += y * k; P[i][2] += z * k; } return P; };
+  const P = make();
   if (g === 'female') V0 = P;
   { const yn = [0, 0]; skel.joints[skel.bones.neck01.head].forEach((i) => { yn[0] += P[i][1] / 8; }); P.forEach((p) => { p[0] *= 0.92 + 0.08 * smooth(yn[0], yn[0] + 0.9, p[1]); }); } // vai, thân gọn lại một chút
   const joint = (name) => { const c = [0, 0, 0]; const l = skel.joints[name]; l.forEach((i) => P[i].forEach((v, a) => { c[a] += v / l.length; })); return c; };
@@ -116,10 +128,20 @@ for (const g of ['female', 'male']) {
   }
   // mắt to kiểu hoạt hình: phóng vùng quanh mắt, nhạt dần ra ngoài
   const EK = FACE[g].eye;
-  const big = (p, i) => { let q = p; eyes.forEach((e, s) => { const ball = partOf(i) === 2 + s; if (!ball && (Math.sign(p[0]) !== Math.sign(e[0]) || p[2] < e[2] - 0.25)) return; const d = Math.hypot(p[0] - e[0], (p[1] - e[1]) * 1.15); const nz = smooth(0.02, 0.24, Math.abs(p[0])); const k = 1 + EK * (ball ? 1 : (1 - smooth(0.2, 0.62, d)) * nz); q = [e[0] + (p[0] - e[0]) * k, e[1] + (p[1] - e[1]) * k, ball ? e[2] + (p[2] - e[2]) * k : p[2] + EK * 0.17 * nz * (1 - smooth(0.12, 0.5, d))]; }); return q; };
+  const bigAt = (eyes) => (p, i) => { let q = p; eyes.forEach((e, s) => { const ball = partOf(i) === 2 + s; if (!ball && (Math.sign(p[0]) !== Math.sign(e[0]) || p[2] < e[2] - 0.25)) return; const d = Math.hypot(p[0] - e[0], (p[1] - e[1]) * 1.15); const nz = smooth(0.02, 0.24, Math.abs(p[0])); const k = 1 + EK * (ball ? 1 : (1 - smooth(0.2, 0.62, d)) * nz); q = [e[0] + (p[0] - e[0]) * k, e[1] + (p[1] - e[1]) * k, ball ? e[2] + (p[2] - e[2]) * k : p[2] + EK * 0.17 * nz * (1 - smooth(0.12, 0.5, d))]; }); return q; };
+  const big = bigAt(eyes);
   const eyeK = (i) => { const p = scale(P[i]); return 1 + EK * Math.max(...eyes.map((e) => 1 - smooth(0.2, 0.62, Math.hypot(p[0] - e[0], p[1] - e[1])))); };
   for (const m in morphs) if (/^(blink|wide|squint)/.test(m)) for (const x of morphs[m]) { const k = eyeK(src[x[0]]); x[1] = x[1].map((v) => v * k); }
-  figs[g] = { P: src.map((i) => big(scale(P[i]), i)), J, eyes, morphs };
+  figs[g] = { P: src.map((i) => big(scale(P[i]), i)), J, eyes, morphs, faces: [] };
+  // kiểu mặt khác: nặn lại rồi ghi phần chênh lệch của các đỉnh thuộc đầu (tan dần xuống cổ)
+  const HV = figs[g].HV = src.map((s, i) => [s, i]).filter(([s]) => partOf(s) < 6 && ((W[s][bi.head] || 0) + (W[s][bi.neck] || 0) > 0 || partOf(s) > 0)).map((x) => x[1]);
+  for (const f of FACES.slice(1)) {
+    const Q = make(f); const jo = (name) => { const c = [0, 0, 0]; const l = skel.joints[name]; l.forEach((i) => Q[i].forEach((v, a) => { c[a] += v / l.length; })); return c; };
+    const h0 = joint(skel.bones.head.head); const h1 = jo(skel.bones.head.head); const sh = [0, 1, 2].map((a) => h0[a] - h1[a]); // đầu giữ nguyên chỗ trên cổ
+    Q.forEach((p) => { for (let a = 0; a < 3; a++) p[a] += sh[a]; });
+    const e2 = ['L', 'R'].map((s) => scale(jo(skel.bones[`eye.${s}`].head))); const bg = bigAt(e2);
+    figs[g].faces.push({ eyes: e2, d: HV.map((i) => { const s = src[i]; const q = bg(scale(Q[s]), s); const k = partOf(s) > 0 ? 1 : smooth(J[bi.neck][1], J[bi.head][1] - 0.1, P[s][1]); return q.map((v, a) => (v - figs[g].P[i][a]) * k); }) });
+  }
 }
 
 // ---------- Ghi tệp ----------
@@ -149,7 +171,8 @@ for (const g in figs) {
   put(`${g}_p`, Int16Array.from(f.P.flat().map((v) => { const q = Math.round(v * SC); if (Math.abs(q) > 32767) throw new Error('tràn số ' + v); return q; })));
   for (const m in f.morphs) { put(`${g}_${m}_i`, Uint16Array.from(f.morphs[m].map((x) => x[0]))); put(`${g}_${m}_d`, Int16Array.from(f.morphs[m].flatMap((x) => x[1].map((v) => Math.round(v * MS))))); }
   const r = (p) => p.map((v) => Math.round(v * 1e4) / 1e4);
-  head.figs[g] = { joints: f.J.map(r), eyes: f.eyes.map(r), morphs: Object.keys(f.morphs) };
+  put(`${g}_hv`, Uint16Array.from(f.HV)); const faces = f.faces.map((c, k) => { const mx = Math.max(...c.d.flat().map(Math.abs)); put(`${g}_face${k}`, Int8Array.from(c.d.flatMap((v) => v.map((x) => Math.round(x / mx * 127))))); return { eyes: c.eyes.map(r), s: mx / 127 }; });
+  head.figs[g] = { joints: f.J.map(r), eyes: f.eyes.map(r), faces, morphs: Object.keys(f.morphs) };
 }
 let js = Buffer.from(JSON.stringify(head)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 32)]);
 const len = Buffer.alloc(4); len.writeUInt32LE(js.length);

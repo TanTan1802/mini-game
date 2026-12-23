@@ -513,7 +513,7 @@
   // ---------- Tạo hình nhân vật ----------
   let draft = null;
   let aeTab = 'hair';
-  const TAB_ORDER = ['figure', 'skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'prop', 'acc', 'bg'];
+  const TAB_ORDER = ['figure', 'face', 'skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'prop', 'acc', 'bg'];
   const FULL_TABS = new Set(['outfit', 'outfitColor', 'pose', 'prop']);
   function openEditor() {
     draft = { ...myAvatar };

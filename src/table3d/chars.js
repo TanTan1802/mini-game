@@ -4,13 +4,18 @@
 // Riêng khung "Tạo nhân vật" vẽ trực tiếp để vuốt xoay được.
 import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Group, PMREMGenerator, PCFShadowMap, NeutralToneMapping } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Character } from './char-model.js';
+import { Character, ONCE } from './char-model.js';
 import { parseHuman } from './human.js';
 
 /** Màn diễn: số khung hình, thời lượng một vòng (ms) */
 export const CLIPS = {
-  idle: { n: 30, ms: 4600 }, happy: { n: 32, ms: 1700 }, sad: { n: 26, ms: 3400 }, smug: { n: 26, ms: 3400 }, nervous: { n: 20, ms: 1000 }, thinking: { n: 28, ms: 3600 },
+  idle: { n: 30, ms: 4600 }, happy: { n: 30, ms: 1700, in: 8 }, sad: { n: 24, ms: 3400, in: 8 }, smug: { n: 24, ms: 3400, in: 8 }, nervous: { n: 20, ms: 1000, in: 7 }, thinking: { n: 26, ms: 3600, in: 8 },
+  play: { n: 20, ms: 950, once: true }, put: { n: 18, ms: 900, once: true }, roll: { n: 26, ms: 1250, once: true }, pass: { n: 24, ms: 1500, once: true }, fidget: { n: 26, ms: 2800, once: true },
 };
+const IN_MS = 300; const OUT_MS = 260; // đoạn vào / ra của màn cảm xúc
+const DEED = { tienlen: ['play', 'pass'], samloc: ['play', 'pass'], phom: ['play', 'put'], poker: ['put', 'pass'], xidach: ['put', 'pass'], cangua: ['roll'], typhu: ['roll'], oanquan: ['put'] };
+/** Màn diễn quay sẵn lúc rảnh, tuỳ game, để tới lúc cần là có ngay */
+const warmList = () => { const d = DEED[document.body.dataset.game] || []; return LOW ? ['thinking', ...d] : ['thinking', ...d, 'fidget', 'happy', 'sad', 'smug']; };
 const LOW = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
 const SHEET_MAX = LOW ? 8e6 : 14e6;    // byte tối đa cho một dải
 const TOTAL_MAX = LOW ? 80e6 : 140e6;  // tổng bộ nhớ dải khung hình
@@ -27,12 +32,12 @@ const VIEW = {
   full: { ar: 198 / 112, unit: 4.5, cy: -2.95, l: 0.1, r: 0.1, t: 0.1, b: 0.03 },                             // cả người: phòng chờ
   pawn: { ar: 198 / 112, unit: 4.7, cy: -2.75, l: 0.1, r: 0.1, t: 0.1, b: 0.03, chibi: 1.75 },                // quân cờ: đầu to cho dễ nhận
 };
-const viewOf = (kind, emo) => { const V = VIEW[kind]; return V.wide && (emo === 'happy' || emo === 'smug') ? { ...V, ...V.wide } : V; };
+const viewOf = (kind, emo) => { const V = VIEW[kind]; return V.wide && !['idle', 'thinking', 'sad', 'nervous'].includes(emo) ? { ...V, ...V.wide } : V; };
 /** Nơi nhân vật cử động; chỗ khác (danh sách, bảng điểm, ô chọn đồ) là ảnh 3D tĩnh. */
 const ANIM = '.seat-av, .pill-av, .cn-av, .dock-av, .base-av, .lu-fig, .profile-avatar, .pawn, .bc-dealer, .xd-dfig, .tl-me-av, .pk-me-av';
 
 const HALF = '.seat-av, .pill-av, .cn-av, .oq-hud, .tl-me-av, .pk-me-av'; // trong ván: nửa người, không khung tròn
-const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
+const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1, pass: 1, fidget: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
 
 /** Số khung hình thật sự quay: vừa đủ mượt, không quá trần bộ nhớ. */
 export function frameCount(n, bytes, max = SHEET_MAX) { return Math.max(12, Math.min(n, Math.floor(max / bytes))); }
@@ -70,7 +75,7 @@ export class CharStage {
     this.jobs = [];
     this.on = new Map();      // phần tử → trạng thái
     this.live = document.getElementsByClassName('c3d');
-    this.raf = 0; this.gap = 0; this.nextBake = 0; this.sumDt = 0; this.cntDt = 0; this.ema = 16; this.last = 0; this.calm = false;
+    this.raf = 0; this.gap = 0; this.nextBake = 0; this.gone = new Set(); this.sumDt = 0; this.cntDt = 0; this.ema = 16; this.last = 0; this.calm = false;
     this._tick = this._tick.bind(this);
     fetch(o.model || 'models/human.bin').then((x) => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }).then((b) => { this.H = parseHuman(b); this.wake(); }).catch((e) => { if (!this.dead) { console.warn('Không tải được lưới nhân vật:', e); if (o.onLost) o.onLost(); } });
     this.mo = new MutationObserver(() => this.scan());
@@ -99,56 +104,105 @@ export class CharStage {
 
   _mount(el) {
     const inf = this.A.info(el.dataset.av3);
-    const st = { el, inf, emo: (inf && inf.emotion) || 'idle', t0: performance.now(), frame: -1, sheet: null, cv: null };
+    const st = { el, inf, emo: (inf && inf.emotion) || 'idle', t0: performance.now(), frame: '', sheet: null, cv: null };
+    // cùng nhân vật vừa đứng đúng chỗ này (trang vẽ lại, đổi cảm xúc): nối tiếp cử động, không bắt đầu lại từ đầu
+    let old = null;
+    if (inf) for (const o of this.on.values()) if (!o.el.isConnected && o.cv && o.inf.id === inf.id && !o.liveView && !!o.inf.full === !!inf.full) old = o;
     this.on.set(el, st);
     if (!inf) return;
     st.anim = !!el.closest(ANIM);
     st.liveView = !!el.closest('.ae-preview');
     st.kind = !inf.full ? (el.closest(HALF) ? 'half' : 'bust') : el.closest('.pawn') ? 'pawn' : st.liveView || el.closest('.bc-dealer, .xd-dfig') ? 'three' : 'full';
-    if (!st.liveView && this._ready(st)) return; // đã quay sẵn: hiện ngay, không nháy
-    if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else el.appendChild(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
+    if (st.kind !== 'half' && ONCE.includes(st.emo)) st.emo = 'idle'; // động tác tay chỉ dành cho người ngồi quanh bàn
+    st.fid = st.t0 + 7000 + Math.random() * 16000;
+    if (old && (old.kind !== st.kind || !st.anim)) old = null;
+    if (st.liveView || !this._ready(st, old)) {
+      if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else if (!st.cv) el.appendChild(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
+    }
     if (inf.emotion && this.o.onEmote) this.o.onEmote(el, inf.emotion);
   }
 
-  /** Gắn dải khung hình cho ô (tạo việc quay nếu chưa có). Trả về true nếu đã có hình để hiện. */
-  _ready(st) {
-    if (!st.sheet) {
-      const w = st.el.offsetWidth;
-      if (!w) return false; // đang ẩn
-      const V = viewOf(st.kind, st.emo);
-      const dpr = Math.min(window.devicePixelRatio || 1, LOW || w > 130 ? 2 : 3); // đúng từng điểm ảnh của màn hình: phóng to/thu nhỏ là nhoè
-      const px = Math.max(24, Math.round(w * dpr));
-      const fw = Math.round(px * (1 + V.l + V.r)); const fh = Math.round(px * V.ar * (1 + V.t + V.b));
-      const inf = st.inf;
-      const id = [inf.id, st.kind, st.emo, px, inf.ring || '', inf.noBg ? 1 : 0, st.anim ? 'a' : 's'].join('|');
-      let s = this.sheets.get(id);
-      if (!s) {
-        const clip = CLIPS[st.emo] || CLIPS.idle;
-        const n = st.anim ? frameCount(clip.n, fw * fh * 4) : 1;
-        const cols = Math.min(n, Math.max(1, Math.floor(4096 / fw)), Math.ceil(Math.sqrt(n * fh / fw)));
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1; // chỉ cấp bộ nhớ khi thật sự quay
-        s = { id, inf, kind: st.kind, emo: st.emo, px, fw, fh, n, cols, ms: clip.ms, canvas, g: canvas.getContext('2d'), done: 0, bytes: 0 };
-        this.sheets.set(id, s);
-        this.jobs.push(s);
-      }
-      st.sheet = s;
+  /** Dải khung hình của một màn diễn cho ô này (chưa có thì tạo việc quay). peek: chỉ xem, không tạo. */
+  _sheet(st, emo, peek) {
+    if (!st.w) st.w = st.el.offsetWidth;
+    const w = st.w; if (!w) return null; // đang ẩn
+    const V = viewOf(st.kind, emo);
+    const dpr = Math.min(window.devicePixelRatio || 1, LOW || w > 130 ? 2 : 3); // đúng từng điểm ảnh của màn hình: phóng to/thu nhỏ là nhoè
+    const px = Math.max(24, Math.round(w * dpr));
+    const fw = Math.round(px * (1 + V.l + V.r)); const fh = Math.round(px * V.ar * (1 + V.t + V.b));
+    const inf = st.inf;
+    const base = [inf.id, st.kind, px, inf.ring || '', inf.noBg ? 1 : 0, st.anim ? 'a' : 's'].join('|'); const id = base + '|' + emo;
+    let s = this.sheets.get(id);
+    if (!s && !peek) {
+      const clip = CLIPS[emo] || CLIPS.idle;
+      const ni = st.anim && clip.in ? (LOW ? 5 : clip.in) : 0; // khung chuyển từ đứng chơi sang màn này
+      const n = st.anim ? frameCount(clip.n, fw * fh * 4) : 1; const tot = n + ni;
+      const cols = Math.min(tot, Math.max(1, Math.floor(4096 / fw)), Math.ceil(Math.sqrt(tot * fh / fw)));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1; // chỉ cấp bộ nhớ khi thật sự quay
+      s = { id, base, inf, kind: st.kind, emo, px, fw, fh, n, ni, tot, cols, ms: clip.ms, once: !!clip.once, canvas, g: canvas.getContext('2d'), done: 0, bytes: 0, est: cols * fw * Math.ceil(tot / cols) * fh * 4, seen: true };
+      this.sheets.set(id, s);
+      this.jobs.push(s);
     }
-    st.sheet.used = performance.now();
-    if (!st.sheet.done) return false;
-    this._show(st);
+    return s;
+  }
+
+  /** Bắt đầu phát khi đã có hình. old: ô cũ của cùng nhân vật để nối cử động. */
+  _ready(st, old) {
+    const s = st.sheet || (st.sheet = this._sheet(st, st.emo)); if (!s) return false;
+    const now = s.used = performance.now(); if (old) st.old = old; old = st.old;
+    const full = s.done >= s.tot;
+    if (old && old.cur && old.cur.s === s && !s.once) { st.cur = old.cur; st.fid = old.fid; st.old = null; this._paint(st, now); return true; } // cùng màn diễn: chạy tiếp
+    if (old && !full && old.cur) { // màn mới chưa quay xong: giữ màn cũ (hoặc đứng chơi) cho tới khi xong
+      if (!st.cur) { const idle = this._sheet(st, 'idle', true); st.cur = !old.cur.s.once || !idle || idle.done < idle.tot ? old.cur : { s: idle, t0: now, seg: 'loop' }; }
+      if (st.cur.s.emo !== st.emo) { this._paint(st, now); return false; }
+    }
+    if (!s.done) return false;
+    if (st.cur && st.cur.s === s) return true;
+    const from = st.cur && st.cv ? st : old && old.cv ? old : null; st.old = null;
+    if (from && full) {
+      const c = from.cur; const F = c.s;
+      if (st.emo === 'idle' && F.ni && F.done >= F.tot && c.seg !== 'out') { st.cur = { s: F, t0: now, seg: 'out', next: s }; if (c.seg !== 'in') this._ghost(st, from, now, 110); } else { st.cur = { s, t0: now, seg: s.ni ? 'in' : 'loop' }; this._ghost(st, from, now, 130); }
+    } else st.cur = { s, t0: s.emo === 'idle' ? now - this._phase(st) * s.ms : now, seg: 'loop' };
+    this._paint(st, now);
     return true;
   }
 
-  _show(st) {
-    const s = st.sheet;
-    st.cv = document.createElement('canvas');
-    st.cv.width = s.fw; st.cv.height = s.fh;
-    this._place(st.cv, st.kind, st.emo);
-    st.g = st.cv.getContext('2d');
-    st.el.replaceChildren(st.cv);
-    st.frame = -1;
-    this._draw(st, 0);
+  /** Giữ lại hình cuối của màn cũ, mờ dần trong lúc màn mới bắt đầu */
+  _ghost(st, from, now, ms) {
+    const cv = document.createElement('canvas'); cv.width = from.cv.width; cv.height = from.cv.height; cv.getContext('2d').drawImage(from.cv, 0, 0);
+    st.gh = { cv, V: from.view, t0: now, ms };
+  }
+
+  /** Khung hình (có phần lẻ) của ô tại thời điểm now; tự chuyển đoạn vào → lặp → ra → đứng chơi */
+  _frame(st, now) {
+    let c = st.cur; let e = now - c.t0;
+    if (c.seg === 'in') { if (e < IN_MS) return { s: c.s, a: c.s.n + e / IN_MS * c.s.ni }; c.seg = 'loop'; c.t0 += IN_MS; e = now - c.t0; }
+    if (c.seg === 'out') { if (e < OUT_MS) return { s: c.s, a: c.s.n + (1 - e / OUT_MS) * (c.s.ni - 0.01) }; c = st.cur = { s: c.next, t0: c.t0 + OUT_MS, seg: 'loop' }; e = now - c.t0; }
+    const s = c.s; if (s.n === 1 || s.done < s.tot) return { s, a: 0 };
+    if (s.once && e >= s.ms) { // làm xong một lần → về đứng chơi (đầu vòng: đúng tư thế kết thúc)
+      const idle = this._sheet(st, 'idle'); if (!idle || idle.done < idle.tot) { if (idle) idle.used = now; return { s, a: s.n - 0.01 }; }
+      st.cur = { s: idle, t0: now, seg: 'loop' }; st.fid = now + 9000 + Math.random() * 18000; return { s: idle, a: 0 };
+    }
+    if (s.emo === 'idle' && st.emo === 'idle' && now > st.fid && !this.calm) { // rảnh lâu: đúng lúc về đầu vòng thì gãi đầu, ngáp, đẩy kính...
+      const lap = Math.floor(e / s.ms); if (c.lap !== undefined && lap > c.lap) { const f = this._sheet(st, 'fidget', true); c.lap = lap; if (f && f.done >= f.tot) { f.used = now; st.cur = { s: f, t0: now, seg: 'loop' }; return { s: f, a: 0 }; } st.fid = now + 5000; } c.lap = lap;
+    } else if (s.emo === 'idle') c.lap = Math.floor(e / s.ms);
+    return { s, a: frameAt(s.at, s.once ? Math.min(0.999, e / s.ms) : (e / s.ms) % 1) };
+  }
+
+  /** Vẽ hình hiện tại của ô. Màn chậm thì hoà khung sau đè lên khung trước theo phần lẻ. */
+  _paint(st, now) {
+    const { s, a: f } = this._frame(st, now); s.used = now;
+    if (!st.cv) { st.cv = document.createElement('canvas'); st.g = st.cv.getContext('2d'); st.el.replaceChildren(st.cv); }
+    if (st.shown !== s.id) { st.shown = s.id; st.view = viewOf(s.kind, s.emo); st.px = s.px; if (st.cv.width !== s.fw || st.cv.height !== s.fh) { st.cv.width = s.fw; st.cv.height = s.fh; } this._place(st.cv, s.kind, s.emo); st.frame = ''; }
+    const a = Math.min(s.tot - 1, Math.floor(f)); const mix = (BLEND[s.emo] || a >= s.n) && s.done >= s.tot && s.n > 1 ? Math.round((f - Math.floor(f)) * 4) / 4 : 0;
+    const gh = st.gh; const ga = gh ? 1 - (now - gh.t0) / gh.ms : 0; if (gh && ga <= 0) { st.gh = null; st.frame = ''; }
+    const key = `${a}:${mix}`; if (key === st.frame && !st.gh) return;
+    st.frame = key;
+    const g = st.g; const put = (i) => g.drawImage(s.canvas, (i % s.cols) * s.fw, Math.floor(i / s.cols) * s.fh, s.fw, s.fh, 0, 0, s.fw, s.fh);
+    g.clearRect(0, 0, s.fw, s.fh); put(a);
+    if (mix) { g.globalAlpha = mix; put(a >= s.n - 1 && (a === s.tot - 1 || a === s.n - 1) ? (s.once ? a : 0) : a + 1); g.globalAlpha = 1; }
+    if (st.gh) { const V = st.view; const W = gh.V; const ar = V.ar; g.globalAlpha = Math.min(1, ga); g.drawImage(gh.cv, (V.l - W.l) * s.px, (V.t - W.t) * s.px * ar); g.globalAlpha = 1; }
   }
 
   _place(cv, kind, emo) {
@@ -157,24 +211,15 @@ export class CharStage {
     cv.style.cssText = `left:${-V.l * 100}%;top:${-V.t * 100}%;width:${(1 + V.l + V.r) * 100}%;height:${(1 + V.t + V.b) * 100}%`;
   }
 
-  /** f: số khung (có phần lẻ). Màn diễn chậm thì hoà khung sau đè lên khung trước theo phần lẻ. */
-  _draw(st, f) {
-    const s = st.sheet; const a = Math.floor(f) % s.n; const mix = BLEND[s.emo] && s.done >= s.n && s.n > 1 ? Math.round((f - Math.floor(f)) * 4) / 4 : 0;
-    const key = a + mix; if (key === st.frame) return;
-    st.frame = key;
-    const g = st.g; const put = (i) => g.drawImage(s.canvas, (i % s.cols) * s.fw, Math.floor(i / s.cols) * s.fh, s.fw, s.fh, 0, 0, s.fw, s.fh);
-    g.clearRect(0, 0, s.fw, s.fh); put(a);
-    if (mix) { g.globalAlpha = mix; put((a + 1) % s.n); g.globalAlpha = 1; }
-  }
-
   _evict() {
     let sum = 0;
     for (const s of this.sheets.values()) sum += s.bytes;
     if (sum < TOTAL_MAX) return;
-    const busy = new Set([...this.on.values()].map((x) => x.sheet));
+    const busy = new Set([...this.on.values()].flatMap((x) => [x.sheet, x.cur && x.cur.s, x.cur && x.cur.next]));
     for (const s of [...this.sheets.values()].sort((a, b) => (a.used || 0) - (b.used || 0))) {
       if (sum < TOTAL_MAX * 0.7) break;
       if (busy.has(s) || !s.used || !s.bytes) continue;
+      this.gone.add(s.id);
       sum -= s.bytes; s.canvas.width = 0; this.sheets.delete(s.id);
       this.jobs = this.jobs.filter((j) => j !== s);
     }
@@ -191,49 +236,69 @@ export class CharStage {
     let again = false;
     // nửa giây một lần: ô nào đang ẩn (màn hình khác) thì thôi cử động, thôi quay phim
     const look = now - (this.lookAt || 0) > 500;
-    if (look) { this.lookAt = now; for (const s of this.sheets.values()) s.seen = false; }
+    if (look) { this.lookAt = now; for (const s of this.sheets.values()) s.seen = false; this.bases = new Set(); }
     for (const [el, st] of this.on) {
       if (!el.isConnected) { this._unmount(st); this.on.delete(el); continue; }
       if (!st.inf) continue;
       if (look || st.vis === undefined) st.vis = el.offsetWidth > 0;
-      if (st.sheet && st.vis) st.sheet.seen = true;
+      if (look && st.vis && st.sheet) this.bases.add(st.sheet.base);
       if (!st.vis) { st.wait = true; continue; }
       st.wait = false;
       if (st.liveView) { this._liveFrame(st, now); again = true; continue; }
-      if (!st.cv) { if (!this._ready(st)) { again = true; } continue; }
-      if (!st.anim) continue;
+      if (!st.cur || (st.sheet !== st.cur.s && st.old)) { again = true; if (!this._ready(st) && st.cur && st.cv) this._paint(st, now); continue; }
+      if (!st.anim) { if (st.cur.s.done && !st.still) { st.still = true; this._paint(st, now); } continue; }
       again = true;
-      const s = st.sheet;
-      if (s.done < s.n) continue;
-      if (this.calm && st.emo === 'idle' && !el.closest('.turn')) continue;
-      this._draw(st, frameAt(s.at, ((now - st.t0) / s.ms + this._phase(st)) % 1));
-      s.used = now;
+      if (this.calm && st.cur.s.emo === 'idle' && !st.gh && !el.closest('.turn')) continue;
+      this._paint(st, now);
     }
+    if (look) { for (const s of this.sheets.values()) s.seen = this.bases.has(s.base); this._warm(); }
     this._bake();
     if (this.jobs.some((j) => j.seen)) again = true;
     if (again) this.wake();
     else if ([...this.on.values()].some((x) => x.wait)) { clearTimeout(this.tm); this.tm = setTimeout(() => this.wake(), 400); } // ô đang ẩn: lát nữa xem lại
   }
 
+  /** Lúc rảnh: quay sẵn từng màn diễn cho người đang ngồi trong ván */
+  _warm() {
+    if (this.calm || this.gap > 400 || !this.H || this.jobs.some((j) => j.seen)) return;
+    let sum = 0; for (const s of this.sheets.values()) sum += s.bytes;
+    for (const emo of warmList()) for (const st of this.on.values()) {
+      if (!st.vis || !st.anim || st.kind !== 'half' || !st.cur || this._sheet(st, emo, true)) continue;
+      const id = st.sheet.base + '|' + emo; if (this.gone.has(id)) continue;
+      const s = this._sheet(st, emo); if (!s) continue; s.used = performance.now();
+      if (sum + s.est > TOTAL_MAX * 0.8) { this.sheets.delete(s.id); this.jobs.pop(); this.gone.add(id); }
+      return;
+    }
+  }
+
   _phase(st) { if (st.ph === undefined) { let h = 0; for (const ch of st.inf.id) h = (h * 31 + ch.charCodeAt(0)) % 997; st.ph = st.emo === 'idle' ? h / 997 : 0; } return st.ph; }
 
   // ---------- Quay phim ----------
+  /** Việc quay cần nhất: ô chưa có hình → dáng đứng chơi → cảm xúc đang chờ → quay sẵn. Cùng hạng thì làm nốt dải đang dở. */
+  _pick() {
+    const want = new Map();
+    for (const st of this.on.values()) if (st.vis !== false && st.sheet && st.sheet.done < st.sheet.tot) want.set(st.sheet, Math.max(want.get(st.sheet) || 0, st.cv || st.sheet.done ? 2 : 4));
+    let best = null; let top = -1;
+    for (const j of this.jobs) { if (!j.seen) continue; const v = (j.emo === 'idle' && want.get(j) !== 4 ? 3 : want.get(j) || 0) + j.done / j.tot * 0.9; if (v > top) { top = v; best = j; } }
+    return best;
+  }
+
   _bake() {
     // mỗi khung tốn quá lâu hoặc trang đang ì → quay thưa lại, nhường ván bài và thao tác chạm
     const t0 = performance.now();
     if (!this.H || t0 < this.nextBake) return;
     // nhịp quay tự điều chỉnh: từ lần quay trước tới giờ trang chạy ì → giãn thêm; mượt → rút ngắn lại
-    if (this.cntDt && this.jobs.length) { const avg = this.sumDt / this.cntDt; this.gap = avg > 26 ? Math.min(2500, this.gap * 1.6 + 40) : this.gap * 0.75; if (this.gap < 12) this.gap = 0; this.sumDt = this.cntDt = 0; }
+    if (this.cntDt && this.jobs.length) { const avg = this.sumDt / this.cntDt; this.gap = window.C3D_RUSH ? 0 : avg > 26 ? Math.min(2500, this.gap * 1.6 + 40) : this.gap * 0.75; if (this.gap < 12) this.gap = 0; this.sumDt = this.cntDt = 0; }
     while (this.jobs.length) {
-      // ưu tiên: mọi nhân vật có khung đầu tiên trước, rồi mới quay trọn từng dải
-      const s = this.jobs.find((j) => j.seen && !j.done) || this.jobs.find((j) => j.seen);
+      // quay trọn từng dải một, dải cần gấp trước
+      const s = this._pick();
       if (!s) return;
       const ch = this._char(s.inf);
       if (!ch.ready) { if (this.jobs.length > 1) this.jobs.push(this.jobs.splice(this.jobs.indexOf(s), 1)[0]); return; } // đang biên dịch ngầm: để người khác quay trước
-      if (!s.bytes) { s.canvas.width = s.cols * s.fw; s.canvas.height = Math.ceil(s.n / s.cols) * s.fh; s.bytes = s.canvas.width * s.canvas.height * 4; this._evict(); }
-      this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : (s.at || (s.at = ch.times(s.emo, s.n)))[s.done], s.fw, s.fh);
+      if (!s.bytes) { s.canvas.width = s.cols * s.fw; s.canvas.height = Math.ceil(s.tot / s.cols) * s.fh; s.bytes = s.canvas.width * s.canvas.height * 4; this._evict(); }
+      this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : s.done >= s.n ? (s.done - s.n) / s.ni - 1 : (s.at || (s.at = ch.times(s.emo, s.n)))[s.done], s.fw, s.fh);
       this._compose(s.g, (s.done % s.cols) * s.fw, Math.floor(s.done / s.cols) * s.fh, s);
-      if (++s.done >= s.n) this.jobs.splice(this.jobs.indexOf(s), 1);
+      if (++s.done >= s.tot) this.jobs.splice(this.jobs.indexOf(s), 1);
       const used = performance.now() - t0;
       if (used > 6 || this.gap) { this.nextBake = performance.now() + this.gap; return; }
     }
@@ -325,5 +390,5 @@ export class CharStage {
 
   _unmount(st) { if (st.liveView && st.cv) this.lastLive = st.cv; }
 
-  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.n}`), gap: Math.round(this.gap), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm }; }
+  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.tot}`), gap: Math.round(this.gap), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm, now: [...this.on.values()].filter((x) => x.cur && x.anim && x.vis).map((x) => `${x.kind} ${x.emo}>${x.cur.s.emo}:${x.cur.seg}${x.gh ? '+' : ''}`) }; }
 }

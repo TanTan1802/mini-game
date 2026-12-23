@@ -15,15 +15,16 @@ export function measureSkull(pos, tris, C) {
   for (let i = 0; i < tris.length; i += 3) {
     const g = (v, k) => v.set(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]).sub(C);
     g(a, tris[i]); g(b, tris[i + 1]); g(c, tris[i + 2]);
-    const es = [a, b, c].map((v) => Math.asin(v.y / v.length())); list.push([a.clone(), b.clone().sub(a), c.clone().sub(a), Math.min(...es) - 0.12, Math.max(...es) + 0.12]);
+    const es = [a, b, c].map((v) => Math.asin(v.y / v.length())); list.push([a.clone(), b.clone().sub(a), c.clone().sub(a), Math.min(...es) - 0.12, Math.max(...es) + 0.12, a.clone().normalize()]);
   }
+  const rows = Array.from({ length: NE + 1 }, (_, e) => { const el = (e / NE - 0.5) * PI; return list.filter((t) => el >= t[3] && el <= t[4]); });
   const d = new Vector3(); const p = new Vector3(); const q = new Vector3(); const s = new Vector3();
   for (let e = 0; e <= NE; e++) for (let k = 0; k <= NA; k++) {
     const el = (e / NE - 0.5) * PI; const az = k / NA * PI * 2;
     d.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     let best = 0;
-    for (const [A, e1, e2, lo, hi] of list) {
-      if (el < lo || el > hi) continue;
+    for (const [A, e1, e2, , , m] of rows[e]) {
+      if (m.dot(d) < 0.5) continue; // tam giác ở phía khác của đầu
       p.crossVectors(d, e2); const det = e1.dot(p); if (Math.abs(det) < 1e-9) continue;
       s.copy(A).negate(); const u = s.dot(p) / det; if (u < -1e-3 || u > 1.001) continue;
       q.crossVectors(s, e1); const v = d.dot(q) / det; if (v < -1e-3 || u + v > 1.001) continue;
