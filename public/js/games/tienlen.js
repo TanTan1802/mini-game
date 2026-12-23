@@ -232,12 +232,14 @@
         if (p.place === 1 && !before) {
           setTimeout(() => {
             if (!(isSam && s.result && s.result.sam)) FX.banner(isSam ? 'THẮNG!' : 'VỀ NHẤT', { sub: UI.esc(p.name) });
-            FX.zoom(table);
-            if (window.Table3D) Table3D.fx('win', 'seat-' + p.id);
+            if (g3d) Table3D.fx('win', 'seat-' + p.id); else FX.zoom(table);
             if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); UI.buzz('win'); } else UI.sfx('win');
           }, 500);
         }
       });
+      // về bét (hết ván, mình là người cuối): bài trên tay xỉu xuống
+      const meP = s.players.find((q) => q.id === ctx.me);
+      if (g3d && meP && prev.phase !== 'ended' && s.phase === 'ended' && meP.place === s.players.length && !meP.burned) setTimeout(() => Table3D.fx('lose'), 700);
       if (isSam && s.result && s.result.sam && prev.phase !== 'ended' && s.phase === 'ended') {
         const r = s.result.sam;
         setTimeout(() => {
@@ -272,7 +274,7 @@
         f.textContent = `${d > 0 ? '+' : ''}${d} điểm`;
         plate.appendChild(f);
         setTimeout(() => f.remove(), 1700);
-        if (p.burned && !prev.burned[p.id]) setTimeout(() => { FX.banner('CHÁY BÀI!', { kind: 'red', sub: `${UI.esc(p.name)} chưa đánh được lá nào`, duration: 1600 }); UI.sfx('bad'); }, 900);
+        if (p.burned && !prev.burned[p.id]) setTimeout(() => { FX.banner('CHÁY BÀI!', { kind: 'red', sub: `${UI.esc(p.name)} chưa đánh được lá nào`, duration: 1600 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose'); }, 900);
       });
     }
 

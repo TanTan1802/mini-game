@@ -148,7 +148,7 @@
         });
         if (me && me.delta >= 4) { FX.banner('THẮNG ĐẬM!', { sub: `+${me.delta} điểm`, duration: 1600 }); FX.confetti(); if (g3d) Table3D.fx('win', 'hand'); UI.sfx('fanfare'); UI.buzz && UI.buzz('win'); }
         else if (me && me.delta > 0) { UI.sfx('win'); UI.buzz && UI.buzz('hit'); }
-        else if (me && me.delta < 0) UI.sfx('bad');
+        else if (me && me.delta < 0) { UI.sfx('bad'); if (g3d) Table3D.fx('lose'); }
       }, 350);
     }
     if (ended && prevScores) {

@@ -32,6 +32,7 @@ function create(host, opts = {}) {
     fx(name, arg) {
       if (name === 'win') anim.win(arg);
       else if (name === 'chop') anim.chop();
+      else if (name === 'lose') anim.lose();
       else if (name === 'fly' && arg) anim.flight(arg.from, arg.to, arg.delay);
     },
     setSlow(f) { gsap.globalTimeline.timeScale(f ? 1 / f : 1); },

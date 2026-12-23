@@ -128,11 +128,51 @@ export class CardAnimationController {
     const at = (anchor && this.snap && this.snap.anchors[anchor]) || (this.snap && this.snap.table) || { x: sc.W / 2, y: sc.H / 2 };
     const src = pile.length ? new Vector3(pile[0].x, pile[0].y, pile[0].z) : sc.onTable(at.x, at.y, 20);
     sc.burst.fire(src, 150);
+    // vệt sáng vàng quét qua từng lá thắng (lần lượt), đèn treo loé sáng ấm rồi dịu lại
+    const t0 = sc.uTime.value + 0.25;
+    pile.forEach((c, k) => { c.shineAt = t0 + k * 0.07; });
+    sc.cards.dirty = true;
+    this.lampFlash(2.6, 1.2);
+    sc.keepAlive(1600);
     sc.requestRender();
+  }
+
+  /** Đèn treo loé sáng (thắng / chặt). */
+  lampFlash(peak, dur, color) {
+    const sc = this.scene;
+    const lamp = sc.lamp;
+    if (!lamp) return;
+    if (color) lamp.color.set(color);
+    const tl = this.gsap.timeline({ onComplete: () => lamp.color.set(0xffe1ac) });
+    tl.to(lamp, { intensity: peak, duration: dur * 0.18, ease: 'power2.out' })
+      .to(lamp, { intensity: sc.lampBase, duration: dur * 0.82, ease: 'power2.inOut' });
+    this._track(tl);
+  }
+
+  /** Thua (về bét, móm, quắc…): bài trên tay xỉu xuống, ngả ra sau và tối đi một lúc. */
+  lose() {
+    const hand = [...this.cards.values()].filter((c) => c.zone === 'hand' && !this._busyCard(c));
+    hand.forEach((c, k) => {
+      const base = { y: c.y, z: c.z, rx: c.rx, dim: c.dim };
+      const tl = this._timeline(c, 'pos', { delay: k * 0.03 });
+      tl.to(c, { y: base.y - 16, z: base.z - 6, rx: base.rx - 0.32, dim: 0.85, duration: 0.55, ease: 'power2.in' })
+        .to(c, { rz: c.rz + 0.06, duration: 0.07, ease: 'sine.inOut', yoyo: true, repeat: 3 })
+        .to(c, { y: base.y, z: base.z, rx: base.rx, dim: base.dim, duration: 0.6, ease: 'power2.out' }, '+=0.9');
+    });
+    this.scene.requestRender();
   }
 
   /** Chặt: camera rung nhẹ khi bộ chặt đập xuống. */
   chop() {
+    const sc = this.scene;
+    // sóng hạt đỏ cam toả ra từ bộ vừa chặt + đèn loé đỏ
+    const pile = [...this.cards.values()].filter((c) => c.zone === 'pile');
+    if (pile.length) {
+      const c = pile[Math.floor(pile.length / 2)];
+      setTimeout(() => sc.burst.fire(new Vector3(c.x, c.y, c.z), 120, { ring: true, red: true }), 380);
+    }
+    this.lampFlash(2.2, 0.9, 0xff7a4a);
+    sc.keepAlive(1200);
     const sh = this.scene.shake;
     const cam = this.scene.camera;
     const tl = this.gsap.timeline({ onUpdate: () => { cam.position.x = sh.x; cam.position.y = sh.y; } });

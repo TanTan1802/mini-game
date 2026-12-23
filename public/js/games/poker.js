@@ -276,6 +276,8 @@
           } else {
             FX.banner(`${UI.esc(top.winners.join(', '))} thắng`, { sub: top.hand ? UI.esc(top.hand) : 'Mọi người đã úp bài', duration: 1500 });
             UI.sfx('win');
+            // mình theo tới lúc lật bài mà thua: bài tẩy xỉu xuống
+            if (g3d && me && me.hole && me.hole.length && !me.folded) setTimeout(() => Table3D.fx('lose'), 400);
           }
           s.players.filter((p) => winners.has(p.name)).forEach((p) => FX.sparkle(seatAv(p.id), 14));
         }, delay + 300);

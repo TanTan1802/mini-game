@@ -3,7 +3,7 @@
 // chỉ LÁ BÀI được vẽ bằng WebGL. Đơn vị thế giới = 1px CSS: camera đặt sao cho mặt phẳng z = 0
 // trùng khít với màn hình → một điểm DOM (x, y) nằm ở (x − W/2, H/2 − y, 0).
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry,
+  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight, Mesh, PlaneGeometry,
   ShadowMaterial, CanvasTexture, SRGBColorSpace, VSMShadowMap, Vector3, Points, PointsMaterial,
   BufferGeometry, BufferAttribute, AdditiveBlending, MathUtils,
 } from 'three';
@@ -37,6 +37,10 @@ export class TableScene {
     this.scene.add(this.hemi);
     this.sun = new DirectionalLight(0xfff3e0, 1.35);
     this.scene.add(this.sun, this.sun.target);
+    // Đèn treo trên giữa bàn: ánh vàng ấm, cho lá bóng loáng khi nghiêng / lật; loé sáng khi thắng ván
+    this.lamp = new PointLight(0xffe1ac, 0.55, 0, 0);
+    this.lampBase = 0.55;
+    this.scene.add(this.lamp);
 
     // Mặt hứng bóng: mặt bàn nghiêng + vùng tay bài (trong suốt, chỉ hiện bóng)
     const shadowMat = (o) => { const m = new ShadowMaterial({ opacity: o }); m.depthWrite = false; return m; };
@@ -163,6 +167,7 @@ export class TableScene {
     this.tablePlane.position.copy(t.p);
     this.tablePlane.rotation.set(-tilt, 0, 0);
     this.tablePlane.scale.set(w * 1.25, h * 1.4, 1);
+    this.lamp.position.copy(t.p).addScaledVector(t.n, this.D * 0.45);
     this.needs = true;
   }
 
@@ -297,18 +302,25 @@ class GoldBurst {
   setScale(s) { this.scale = s; this.mat.size = Math.max(9, s * 0.03); }
 
   /** Bắn hạt từ điểm p (thế giới). */
-  fire(p, n = 140) {
+  /**
+   * Bắn hạt từ điểm p (thế giới).
+   * o.ring: vòng sóng toả ra mặt phẳng (chặt) · o.red: màu đỏ cam thay cho vàng
+   */
+  fire(p, n = 140, o = {}) {
     n = Math.min(n, this.max);
     const sp = this.scale;
+    this.kind = o.ring ? 'ring' : 'burst';
     for (let i = 0; i < this.max; i++) {
       const on = i < n;
       const a = Math.random() * Math.PI * 2;
       const up = 0.35 + Math.random() * 0.9;
       const v = sp * (0.35 + Math.random() * 0.75);
       this.pos.set(on ? [p.x, p.y, p.z + 10] : [0, 0, -1e5], i * 3);
-      this.vel.set([Math.cos(a) * v * 0.9, Math.sin(a) * v * 0.6 + up * sp * 0.7, (Math.random() * 0.8 + 0.2) * sp * 0.6], i * 3);
+      if (o.ring) this.vel.set([Math.cos(a) * sp * 1.25, Math.sin(a) * sp * 0.8, (Math.random() - 0.3) * sp * 0.25], i * 3);
+      else this.vel.set([Math.cos(a) * v * 0.9, Math.sin(a) * v * 0.6 + up * sp * 0.7, (Math.random() * 0.8 + 0.2) * sp * 0.6], i * 3);
       const warm = Math.random();
-      this.col.set([1, 0.72 + warm * 0.25, 0.25 + warm * 0.35], i * 3);
+      if (o.red) this.col.set([1, 0.25 + warm * 0.35, 0.12 + warm * 0.1], i * 3);
+      else this.col.set([1, 0.72 + warm * 0.25, 0.25 + warm * 0.35], i * 3);
     }
     this.n = n;
     this.t0 = performance.now();
@@ -324,18 +336,22 @@ class GoldBurst {
     const dt = Math.min(0.05, (now - this.prev) / 1000);
     this.prev = now;
     const age = (now - this.t0) / 1000;
-    const gravity = this.scale * 1.6;
+    const ring = this.kind === 'ring';
+    const gravity = ring ? 0 : this.scale * 1.6;
+    const drag = ring ? 0.93 : 0.985;
     for (let i = 0; i < this.n; i++) {
       const k = i * 3;
       this.vel[k + 1] -= gravity * dt;
-      this.vel[k] *= 0.985; this.vel[k + 2] *= 0.97;
+      this.vel[k] *= drag; this.vel[k + 2] *= 0.97;
+      if (ring) this.vel[k + 1] *= drag;
       this.pos[k] += this.vel[k] * dt;
       this.pos[k + 1] += this.vel[k + 1] * dt;
       this.pos[k + 2] += this.vel[k + 2] * dt;
     }
     this.points.geometry.attributes.position.needsUpdate = true;
-    this.mat.opacity = Math.max(0, 1 - Math.max(0, age - 0.7) / 0.7);
-    if (age > 1.4) { this.alive = false; this.points.visible = false; }
+    const life = ring ? 0.75 : 1.4;
+    this.mat.opacity = Math.max(0, 1 - Math.max(0, age - life / 2) / (life / 2));
+    if (age > life) { this.alive = false; this.points.visible = false; }
   }
 
   dispose() { this.points.geometry.dispose(); this.mat.dispose(); this.tex.dispose(); }

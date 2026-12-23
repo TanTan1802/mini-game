@@ -166,8 +166,13 @@ body.lite .bg-deco { display: none; }
   box-shadow: inset 0 2px 2px rgba(255, 200, 160, .25), inset 0 -3px 6px rgba(0, 0, 0, .6);
 }
 .ct-felt {
-  box-shadow: inset 0 10px 20px rgba(0, 0, 0, .55), inset 0 -4px 12px rgba(0, 0, 0, .35), inset 0 0 0 2px rgba(246, 226, 122, .22);
+  box-shadow: inset 0 10px 20px rgba(0, 0, 0, .55), inset 0 -4px 12px rgba(0, 0, 0, .35), inset 0 0 70px rgba(0, 0, 0, .42), inset 0 0 0 2px rgba(246, 226, 122, .22);
 }
+/* vùng sáng của đèn treo trên giữa bàn: ấm ở giữa, tối dần ra mép (cùng chỗ với đèn của bàn 3D) */
+.ct-felt::after {
+  background: radial-gradient(ellipse 72% 64% at 50% 44%, rgba(255, 228, 172, .2), rgba(255, 228, 172, .07) 42%, transparent 72%);
+}
+body.lite .ct-felt::after { background: none; }
 /* vân nỉ: nhiễu mịn (SVG ~400 byte, vẽ một lần rồi lát gạch) */
 .ct-felt::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .3; mix-blend-mode: multiply;

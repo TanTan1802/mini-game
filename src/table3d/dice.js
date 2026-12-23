@@ -9,7 +9,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry,
   ShadowMaterial, MeshStandardMaterial, CanvasTexture, SRGBColorSpace, Quaternion, Vector3, Matrix4,
-  PCFSoftShadowMap, MathUtils,
+  PCFSoftShadowMap, MathUtils, Points, PointsMaterial, BufferGeometry, BufferAttribute, AdditiveBlending, NormalBlending,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -106,7 +106,8 @@ export function drawDiceAtlas(cell, faces, onLate, doc = document) {
 }
 
 function diceMaterial(tex) {
-  const mat = new MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0 });
+  // nhựa bóng: điểm sáng của đèn chạy trên mặt xúc xắc khi lăn
+  const mat = new MeshStandardMaterial({ map: tex, roughness: 0.26, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjN;')
@@ -132,6 +133,99 @@ function diceMaterial(tex) {
 }
 
 const easeOut = (t, p = 3) => 1 - (1 - t) ** p;
+
+/** Kết quả đáng ăn mừng: một viên ra 6 (Cá Ngựa) hoặc mọi viên giống nhau (đôi Tỷ Phú, ba con Bầu Cua). */
+export function isSpecial(values, pips = true) {
+  if (!values.length) return false;
+  if (values.length === 1) return pips && values[0] === 6;
+  return values.every((v) => v === values[0]);
+}
+
+/** Hạt: bụi khi xúc xắc chạm bàn (xám nhạt, tan nhanh) và hạt vàng khi ra kết quả đặc biệt. */
+class Sparks {
+  constructor(scene, max = 160) {
+    this.max = max;
+    // mỗi lớp hạt: mảng vị trí / màu (gắn vào geometry) + vận tốc / tuổi / thọ (chỉ CPU)
+    const layer = () => ({ pos: new Float32Array(max * 3), col: new Float32Array(max * 3), vel: new Float32Array(max * 3), age: new Float32Array(max), life: new Float32Array(max), n: 0 });
+    this.d = layer();
+    this.g = layer();
+    const geoOf = (L) => {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(L.pos, 3));
+      geo.setAttribute('color', new BufferAttribute(L.col, 3));
+      return geo;
+    };
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 32;
+    const g = dot.getContext('2d');
+    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 32, 32);
+    this.tex = new CanvasTexture(dot);
+    // hai lớp: bụi (trộn thường) và hạt vàng (cộng sáng)
+    this.dust = new Points(geoOf(this.d), new PointsMaterial({ size: 10, map: this.tex, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: NormalBlending }));
+    this.gold = new Points(geoOf(this.g), new PointsMaterial({ size: 12, map: this.tex, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
+    for (const p of [this.dust, this.gold]) { p.frustumCulled = false; scene.add(p); }
+    this.clear();
+  }
+
+  clear() {
+    for (const L of [this.d, this.g]) { L.pos.fill(-1e5); L.n = 0; L.life.fill(0); }
+    this.dust.geometry.attributes.position.needsUpdate = true;
+    this.gold.geometry.attributes.position.needsUpdate = true;
+  }
+
+  _emit(L, x, y, z, vx, vy, vz, life, r, g, b) {
+    const i = L.n++ % this.max;
+    L.pos.set([x, y, z], i * 3);
+    L.vel.set([vx, vy, vz], i * 3);
+    L.col.set([r, g, b], i * 3);
+    L.age[i] = 0;
+    L.life[i] = life;
+  }
+
+  /** Bụi toả ra quanh chân xúc xắc (cạnh s) khi chạm bàn. */
+  puff(x, y, z, s, n = 9) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = s * (0.9 + Math.random() * 0.9);
+      this._emit(this.d, x + Math.cos(a) * s * 0.45, y + Math.sin(a) * s * 0.35, z, Math.cos(a) * v, Math.sin(a) * v * 0.7, s * 0.3 * Math.random(), 0.45 + Math.random() * 0.2, 0.92, 0.88, 0.8);
+    }
+    this.dust.material.size = Math.max(6, s * 0.28);
+    this.dust.geometry.attributes.color.needsUpdate = true;
+  }
+
+  /** Hạt vàng bắn lên (kết quả đặc biệt). */
+  burst(x, y, z, s, n = 70) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = s * (2 + Math.random() * 3.2);
+      const w = Math.random();
+      this._emit(this.g, x, y, z + s * 0.3, Math.cos(a) * v, Math.sin(a) * v * 0.8 + s * 2.2, s * (1 + Math.random() * 2), 0.9 + Math.random() * 0.5, 1, 0.72 + w * 0.25, 0.25 + w * 0.35);
+    }
+    this.gold.material.size = Math.max(8, s * 0.32);
+    this.gold.geometry.attributes.color.needsUpdate = true;
+  }
+
+  get alive() { return this.d.life.some((l, i) => this.d.age[i] < l) || this.g.life.some((l, i) => this.g.age[i] < l); }
+
+  update(dt, s) {
+    for (const [L, gravity, drag] of [[this.d, 0, 0.9], [this.g, s * 9, 0.985]]) {
+      for (let i = 0; i < this.max; i++) {
+        if (L.age[i] >= L.life[i]) { L.pos[i * 3 + 2] = -1e5; continue; }
+        L.age[i] += dt;
+        const k = i * 3;
+        L.vel[k + 1] -= gravity * dt;
+        L.vel[k] *= drag; L.vel[k + 1] *= L === this.d ? drag : 1; L.vel[k + 2] *= drag;
+        L.pos[k] += L.vel[k] * dt; L.pos[k + 1] += L.vel[k + 1] * dt; L.pos[k + 2] += L.vel[k + 2] * dt;
+      }
+    }
+    this.dust.geometry.attributes.position.needsUpdate = true;
+    this.gold.geometry.attributes.position.needsUpdate = true;
+  }
+}
 
 /**
  * Bộ đổ xúc xắc: một canvas cố định (position: fixed) đi theo các xúc xắc DOM đang lăn.
@@ -168,6 +262,7 @@ export class DiceRoller {
     this.floor.receiveShadow = true;
     this.scene.add(this.floor);
     this.geo = new RoundedBoxGeometry(1, 1, 1, 4, 0.13);
+    this.sparks = new Sparks(this.scene);
     this.mats = new Map();
     this.pool = [];
     this.active = [];
@@ -241,6 +336,9 @@ export class DiceRoller {
     this.floor.position.set(0, 0, -b.s);
 
     const t0 = performance.now();
+    this.prevNow = t0;
+    this.sparks.clear();
+    this.special = isSpecial(list.map((d) => d.value), !list[0].faces);
     this.dice = list.map((d, i) => {
       const s = d.el.offsetWidth || 40;
       const mesh = this._mesh(this._material(d.faces || null));
@@ -251,7 +349,7 @@ export class DiceRoller {
       const turns = mode === 'throw' ? (2.2 + Math.random() * 1.2) * Math.PI * 2 : 0.9 + Math.random() * 0.5;
       // bay vào từ phía trên-trái, mỗi viên lệch nhau một chút
       const off = mode === 'throw' ? { x: -(2.1 + Math.random() * 0.4) * s + i * 0.35 * s, y: (1.4 + Math.random() * 0.5) * s - i * 0.3 * s } : { x: 0, y: 0 };
-      return { ...d, s, mesh, mode, final, axis, turns, off, t0: t0 + (d.delay || 0), dur: Math.max(250, d.duration || (mode === 'throw' ? 1050 : 520)), done: false };
+      return { ...d, s, mesh, mode, final, axis, turns, off, t0: t0 + (d.delay || 0), dur: Math.max(250, d.duration || (mode === 'throw' ? 1050 : 520)), done: false, lastT: 0 };
     });
     this.host.classList.remove('hidden', 'fade');
     this.gsap.ticker.add(this._tick);
@@ -270,7 +368,7 @@ export class DiceRoller {
     let all = true;
     const q = new Quaternion();
     for (const d of this.dice) {
-      d.el.style.opacity = '0';
+      if (!this.settledAt) d.el.style.opacity = '0';
       const r = d.el.getBoundingClientRect();
       const px = r.left + r.width / 2 - b.x - this.W / 2;
       const py = this.H / 2 - (r.top + r.height / 2 - b.y);
@@ -287,10 +385,30 @@ export class DiceRoller {
       const spin = d.turns * (1 - easeOut(t, d.mode === 'throw' ? 2.4 : 2));
       q.setFromAxisAngle(d.axis, spin);
       m.quaternion.copy(d.final).multiply(q);
-      m.visible = now >= d.t0 || d.mode === 'settle';
+      m.visible = !this.settledAt && (now >= d.t0 || d.mode === 'settle');
+      // chạm bàn (cuối mỗi đoạn rơi / nảy): toả bụi
+      const hits = d.mode === 'throw' ? [0.4, 0.66, 0.82] : [0.6];
+      for (const hT of hits) if (d.lastT < hT && t >= hT) this.sparks.puff(m.position.x, m.position.y, -s, s, hT === hits[0] ? 10 : 6);
+      if (d.lastT < 1 && t >= 1 && this.special) this.sparks.burst(m.position.x, m.position.y, -s / 2, s);
+      d.lastT = t;
     }
+    const dt = Math.min(0.05, (now - this.prevNow) / 1000);
+    this.prevNow = now;
+    this.sparks.update(dt, this.box.s);
     this.renderer.render(this.scene, this.camera);
-    if (all) this._finish(false);
+    // xong: chờ hạt vàng tan hết rồi mới trả lại cho DOM (xúc xắc DOM vẫn hiện bên dưới)
+    if (all) {
+      if (!this.settledAt) {
+        this.settledAt = now;
+        for (const d of this.dice) d.el.style.opacity = '';
+        for (const d of this.dice) d.mesh.visible = false;
+        // báo xong ngay khi xúc xắc dừng (hạt còn bay thêm một lúc trên canvas)
+        const res = this._resolve;
+        this._resolve = null;
+        if (res) res();
+      }
+      if (!this.sparks.alive || now - this.settledAt > 1600) this._finish(false);
+    }
   }
 
   /** Kết thúc: trả xúc xắc lại cho DOM (cùng mặt, cùng chỗ) rồi ẩn canvas. */
@@ -304,6 +422,8 @@ export class DiceRoller {
       this.pool.push(d.mesh);
     }
     this.dice = null;
+    this.settledAt = 0;
+    this.sparks.clear();
     if (now) this.host.classList.add('hidden');
     else {
       this.host.classList.add('fade');

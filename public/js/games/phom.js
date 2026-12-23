@@ -218,7 +218,7 @@
       s.players.forEach((p) => {
         if (p.done && !prev.done[p.id] && !p.u) {
           setTimeout(() => {
-            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); }
+            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose'); }
             else UI.sfx('land');
             const pond = root.querySelector(`[data-key="pond-${p.id}"]`);
             if (pond && !p.mom) FX.sparkle(pond, 8);
@@ -231,6 +231,8 @@
           if (s.result.u) { FX.banner('Ù!', { sub: UI.esc(s.result.u), duration: 2200 }); FX.confetti(); UI.sfx('fanfare'); }
           else { FX.banner('VỀ NHẤT', { sub: `${UI.esc(win.name)} · ${win.points} điểm`, duration: 1800 }); UI.sfx(win.id === ctx.me ? 'fanfare' : 'win'); if (win.id === ctx.me) FX.confetti(); }
           if (g3d) Table3D.fx('win', 'seat-' + win.id); else FX.zoom(table);
+          const lastR = s.result.ranking[s.result.ranking.length - 1];
+          if (g3d && lastR && lastR.id === ctx.me && !lastR.mom) setTimeout(() => Table3D.fx('lose'), 500);
         }, 600);
       }
       // điểm thay đổi
