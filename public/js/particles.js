@@ -4,7 +4,7 @@
  * Loại hạt: confetti (pháo giấy), sparkle (lấp lánh), dust (bụi), ring (sóng lan trên nỉ).
  */
 (function () {
-  const MAX = 320;
+  const MAX = 520;
   let cv = null, g = null, raf = 0, last = 0, dpr = 1;
   const parts = [];
 
@@ -38,6 +38,8 @@
   function tick(now) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
+    // máy đuối (khung hình > 30ms) mà đang nhiều hạt → bỏ bớt pháo giấy cũ nhất, giữ hình mượt
+    if (dt > 0.03 && parts.length > 160) parts.splice(0, 24);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, cv.width / dpr, cv.height / dpr);
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -84,10 +86,19 @@
       g.fillStyle = p.color;
       g.beginPath(); g.ellipse(p.x, p.y, p.s * (0.6 + k), p.s * (0.6 + k) * 0.6, 0, 0, 6.283); g.fill();
     },
+    /** Tia lửa: vệt sáng kéo dài theo hướng bay, rơi dần */
+    spark(p, dt) {
+      p.vy += p.g * dt; p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const k = p.t / p.life;
+      g.globalAlpha = k > 0.5 ? (1 - k) / 0.5 : 1;
+      g.strokeStyle = p.color; g.lineWidth = p.s * (1 - k * 0.6); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); g.stroke();
+    },
     ring(p) {
       const k = p.t / p.life, e = 1 - (1 - k) * (1 - k);
       g.globalAlpha = 0.7 * (1 - k);
-      g.strokeStyle = p.color; g.lineWidth = 3 * (1 - k) + 1;
+      g.strokeStyle = p.color; g.lineWidth = (p.w || 3) * (1 - k) + 1;
       g.beginPath(); g.ellipse(p.x, p.y, p.r * e, p.r * e * p.flat, 0, 0, 6.283); g.stroke();
     },
   };
@@ -97,7 +108,28 @@
   const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
   window.Particles = {
-    /** Pháo giấy bung từ (x, y) — tối đa 120 hạt (Nhẹ: 40) */
+    /** Chùm tia lửa bắn ra từ (x, y). up: thiên về phía trên (va chạm trên bàn) */
+    sparks(x, y, n = 24, o = {}) {
+      if (reduced()) return;
+      if (lite()) n = Math.ceil(n / 4);
+      const colors = o.colors || ['#fff4c7', '#f6e27a', '#ffb347'];
+      const sp = o.speed || 420;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + rnd(-0.2, 0.2), v = sp * rnd(0.45, 1);
+        add({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (o.flat || 1) - (o.up || 0), g: o.gravity ?? 700, drag: o.drag ?? 1.6,
+          s: rnd(2, 3.6), color: colors[i % colors.length], t: 0, life: rnd(0.45, 0.8) * (o.life || 1), delay: o.delay || 0 });
+      }
+    },
+    /** Pháo hoa: vài chùm nổ lần lượt ở nửa trên màn hình */
+    fireworks(count = 5) {
+      if (reduced() || lite()) return;
+      const W = window.innerWidth, H = window.innerHeight;
+      const sets = [['#ffe58a', '#fff4c7'], ['#ff7a6b', '#ffd0c0'], ['#7be0a8', '#e2ffe9'], ['#8ec5ff', '#eaf4ff'], ['#ffb347', '#fff0c9']];
+      for (let k = 0; k < count; k++) {
+        this.sparks(W * rnd(0.15, 0.85), H * rnd(0.12, 0.42), 34, { speed: Math.min(520, W * 0.9), gravity: 260, drag: 2, life: 1.6, delay: 0.25 + k * 0.32, colors: sets[k % sets.length] });
+      }
+    },
+    /** Pháo giấy bung từ (x, y) — tối đa 120 hạt (Nhẹ: 40). Không chỉ định chỗ → thêm 2 ụ pháo bắn chéo từ hai góc dưới */
     confetti(o = {}) {
       if (reduced()) return;
       const n = Math.min(o.count || 120, lite() ? 40 : 120);
@@ -108,6 +140,13 @@
         add({ kind: 'confetti', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 420, rot: rnd(0, 6), vr: rnd(-12, 12),
           flip: rnd(6, 14), wob: rnd(2, 5), s: rnd(7, 11), round: i % 5 === 0, color: colors[i % colors.length],
           t: 0, life: rnd(1.6, 3), delay: Math.random() * 0.12 });
+      }
+      if (o.x !== undefined || lite()) return;
+      const W = window.innerWidth, H = window.innerHeight;
+      for (let i = 0; i < 80; i++) {
+        const left = i % 2 === 0, a = rnd(0.95, 1.4), sp = rnd(0.9, 1.7) * H;
+        add({ kind: 'confetti', x: left ? -10 : W + 10, y: H * 0.95, vx: Math.cos(a) * sp * (left ? 1 : -1), vy: -Math.sin(a) * sp, rot: rnd(0, 6), vr: rnd(-14, 14),
+          flip: rnd(6, 14), wob: rnd(2, 5), s: rnd(8, 13), round: i % 7 === 0, color: colors[i % colors.length], t: 0, life: rnd(2, 3.4), delay: 0.1 + Math.floor(i / 27) * 0.35 });
       }
     },
     /** Lấp lánh trong khung chữ nhật r */
@@ -135,7 +174,7 @@
       const c = center(r);
       const rings = lite() ? 1 : (o.count || 2);
       for (let i = 0; i < rings; i++) {
-        add({ kind: 'ring', x: c.x, y: c.y, r: o.radius || 160, flat: o.flat || 0.42, color: o.color || 'rgba(246, 226, 122, 1)',
+        add({ kind: 'ring', x: c.x, y: c.y, r: o.radius || 160, w: o.width, flat: o.flat || 0.42, color: o.color || 'rgba(246, 226, 122, 1)',
           t: 0, life: 0.75, delay: i * 0.14 });
       }
     },

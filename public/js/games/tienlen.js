@@ -209,27 +209,26 @@
       }
     }
     if (newPlay) {
-      if (!isChop) setTimeout(() => UI.sfx('land'), 480); // lá chạm nỉ
+      if (!isChop) setTimeout(() => { UI.sfx('land'); if (!g3d) FX.impact(root.querySelector('.pile-cur'), 0.35); }, 540); // lá chạm nỉ
       if (isChop) {
         // Bộ chặt đập xuống mạnh, nảy 2 lần, sóng lan trên nỉ, bụi bay
         setTimeout(() => {
           const cur = root.querySelector('.pile-cur');
           if (g3d) Table3D.fx('chop');
           if (cur && !UI.reducedMotion && !g3d) cur.animate([
-            { translate: '0 0', scale: '1' }, { translate: '0 5px', scale: '1.06 .94', offset: 0.18 },
-            { translate: '0 -7px', scale: '1', offset: 0.42 }, { translate: '0 2px', scale: '1.02 .98', offset: 0.62 },
+            { translate: '0 0', scale: '1' }, { translate: '0 9px', scale: '1.12 .88', offset: 0.18 },
+            { translate: '0 -18px', scale: '1.04', offset: 0.42 }, { translate: '0 2px', scale: '1.02 .98', offset: 0.62 },
             { translate: '0 -2px', offset: 0.8 }, { translate: '0 0', scale: '1' },
           ], { duration: 520, easing: 'ease-out' });
-          FX.ring(cur, { radius: Math.min(220, window.innerWidth * 0.35) });
-          FX.dust(cur, 10);
+          if (!g3d) FX.impact(cur, 1, { red: true }); // 3D: tự bắn đúng lúc lá chạm bàn
           UI.sfx('chop');
           UI.buzz('hit');
-        }, 460);
+        }, 560);
         setTimeout(() => {
           const paid = (s.log.slice().reverse().find((l) => /đền \d+ điểm/.test(l)) || '').match(/đền (\d+) điểm/);
           FX.banner('CHẶT!', { kind: 'red', sub: `${UI.esc(s.lastPlay.byName)} chặt bằng ${UI.esc(s.lastPlay.label)}${paid ? ` · +${paid[1]} điểm` : ''}` });
-          FX.shake(table, 6);
-        }, 520);
+          FX.shake(table, 16);
+        }, 580);
       }
     }
     if (prev) {
@@ -240,17 +239,17 @@
             if (!(isSam && s.result && s.result.sam)) FX.banner(isSam ? 'THẮNG!' : 'VỀ NHẤT', { sub: UI.esc(p.name) });
             if (g3d) Table3D.fx('win', 'seat-' + p.id); else FX.zoom(table);
             if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); UI.buzz('win'); } else UI.sfx('win');
-          }, 500);
+          }, 850); // chờ lá cuối đập xuống bàn xong
         }
       });
       // về bét (hết ván, mình là người cuối): bài trên tay xỉu xuống
       const meP = s.players.find((q) => q.id === ctx.me);
-      if (g3d && meP && prev.phase !== 'ended' && s.phase === 'ended' && meP.place === s.players.length && !meP.burned) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 700);
+      if (g3d && meP && prev.phase !== 'ended' && s.phase === 'ended' && meP.place === s.players.length && !meP.burned) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 1100);
       if (isSam && s.result && s.result.sam && prev.phase !== 'ended' && s.phase === 'ended') {
         const r = s.result.sam;
         setTimeout(() => {
           FX.banner(r.ok ? 'ĂN SÂM!' : 'CHẶN SÂM!', { kind: r.ok ? 'gold' : 'red', sub: r.ok ? UI.esc(r.player) : `${UI.esc(r.by)} chặn ${UI.esc(r.player)}` });
-          FX.shake(table, 6);
+          FX.shake(table, 14);
           if (r.ok) FX.confetti();
           UI.sfx(r.ok ? 'fanfare' : 'chop');
         }, 300);

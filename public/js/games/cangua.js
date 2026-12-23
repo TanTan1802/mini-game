@@ -77,13 +77,15 @@
     }
     if (rolled) UI.sfx('dice');
     if (kicked.size) {
+      const before = prevHorses;
       setTimeout(() => {
         UI.sfx('kick');
         UI.buzz('hit');
         FX.banner('ĐÁ NGỰA!', { kind: 'red', duration: 1200 });
         const board = root.querySelector('#cn-board');
-        FX.ring(board, { radius: Math.min(200, window.innerWidth * 0.3), flat: 0.85, color: 'rgba(255, 140, 110, 1)' });
-        FX.shake(board, 6);
+        const hit = [...kicked][0];
+        FX.impact(root.querySelector(`[data-cell="t${before[hit].abs}"]`) || board, 1, { red: true, flat: 0.7 });
+        FX.shake(board, 15);
       }, walkMs);
     }
     if (lastPhase && lastPhase !== 'ended' && s.phase === 'ended') {
@@ -212,15 +214,15 @@
       el.getAnimations().forEach((a) => a.cancel());
       const a = UI.centerIn(fromCell), b = UI.centerIn(el);
       const dx = a.x - b.x, dy = a.y - b.y;
-      const lift = -Math.min(160, 60 + Math.hypot(dx, dy) * 0.35);
-      const N = 8, frames = [];
+      const lift = -Math.min(260, 120 + Math.hypot(dx, dy) * 0.45);
+      const N = 14, frames = [];
       for (let k = 0; k <= N; k++) {
         const t = k / N, e = 1 - t;
-        frames.push({ transform: `translate(${dx * e}px, ${dy * e + 4 * lift * t * e}px) rotate(${t * 720}deg) scale(${1 + 0.5 * Math.sin(t * Math.PI)})` });
+        frames.push({ transform: `translate(${dx * e}px, ${dy * e + 4 * lift * t * e}px) rotate(${t * 1080}deg) scale(${1 + 1.1 * Math.sin(t * Math.PI)})` });
       }
-      frames[N].transform = 'translate(0, 0) rotate(720deg) scale(1)';
-      el.animate(frames, { duration: 720, delay: walkMs, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' });
-      setTimeout(() => { UI.sfx('land'); FX.dust(el, 6); }, walkMs + 720);
+      frames[N].transform = 'translate(0, 0) rotate(1080deg) scale(1)';
+      el.animate(frames, { duration: 900, delay: walkMs, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'backwards' });
+      setTimeout(() => { UI.sfx('land'); FX.impact(el, 0.45); }, walkMs + 900);
     });
 
     if (walk) {
@@ -231,20 +233,20 @@
         const col = HORSE_COLORS[mover.color];
         const n = pts.length - 1;
         UI.walk(horse, pts, {
-          stepMs: STEP_MS, delay: walk.delay, hop: horse.closest('.iso-iso') ? 13 : 9,
+          stepMs: STEP_MS, delay: walk.delay, hop: horse.closest('.iso-iso') ? 24 : 15,
           // Ô vừa đáp xuống nảy lên và sáng màu đội; ô cuối sáng lâu hơn, có bụi
           onLand: (k, at) => {
             const last = k === n;
             setTimeout(() => UI.sfx(last ? 'land' : 'step'), at);
             const cell = root.querySelector(`[data-cell="${walk.cells[k]}"]`);
             if (!cell || kicked.size && last) return;
-            cell.animate([{ transform: 'translateZ(0) scale(1)' }, { transform: 'translateZ(2px) scale(1.12)', offset: 0.3 }, { transform: 'translateZ(0) scale(1)' }],
+            cell.animate([{ transform: 'translateZ(0) scale(1)' }, { transform: 'translateZ(2px) scale(1.2)', offset: 0.3 }, { transform: 'translateZ(0) scale(1)' }],
               { duration: last ? 480 : 300, delay: at, easing: 'ease-out' });
             cell.animate(last
               ? [{ boxShadow: `inset 0 0 0 0 ${col}, 0 0 0 0 ${col}` }, { boxShadow: `inset 0 0 0 3px ${col}, 0 0 14px 3px ${col}`, offset: 0.15 }, { boxShadow: `inset 0 0 0 2px ${col}, 0 0 8px 1px ${col}`, offset: 0.6 }, { boxShadow: `inset 0 0 0 0 transparent, 0 0 0 0 transparent` }]
               : [{ boxShadow: `inset 0 0 0 0 ${col}` }, { boxShadow: `inset 0 0 0 3px ${col}, 0 0 8px 1px ${col}`, offset: 0.25 }, { boxShadow: 'inset 0 0 0 0 transparent' }],
               { duration: last ? 1300 : 380, delay: at, easing: 'ease-out' });
-            if (last) setTimeout(() => FX.dust(cell, 5), at);
+            if (last) setTimeout(() => FX.impact(cell, 0.3), at);
           },
         });
         // Đang phóng to: cuộn khung theo con ngựa

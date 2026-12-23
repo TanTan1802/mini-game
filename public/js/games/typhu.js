@@ -340,13 +340,13 @@
         pawn.animate(frames, { duration: total, delay, fill: 'backwards' });
         // Nhảy lên theo đường cong (đi lên chậm dần, rơi xuống nhanh dần), chạm đất thì nhún nhẹ
         const body = pawn.querySelector('.pawn-body');
-        const hop = jump ? 70 : 16;
+        const hop = jump ? 120 : 28;
         const bf = [];
         for (let k = 0; k < n; k++) {
           const t0 = times[k] / total, t1 = times[k + 1] / total, dt = t1 - t0;
           bf.push({ transform: 'translateY(0) scale(1, 1)', offset: t0, easing: 'cubic-bezier(.2,.6,.4,1)' });
-          bf.push({ transform: `translateY(${-hop}px) scale(.96, 1.05)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' });
-          bf.push({ transform: 'translateY(0) scale(1.08, .9)', offset: t0 + dt * 0.88, easing: 'ease-out' });
+          bf.push({ transform: `translateY(${-hop}px) scale(.9, 1.14)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' });
+          bf.push({ transform: 'translateY(0) scale(1.2, .76)', offset: t0 + dt * 0.88, easing: 'ease-out' });
         }
         bf.push({ transform: 'translateY(0) scale(1, 1)', offset: 1 });
         body.style.transformOrigin = '50% 100%';
@@ -378,10 +378,10 @@
             hl.animate(last ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0.8, offset: 0.6 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0.75, offset: 0.25 }, { opacity: 0 }],
               { duration: last ? 1400 : 420, delay: land, easing: 'ease-out' });
           }
-          if (last && !jump) setTimeout(() => FX.dust(sqEl, 5), land);
+          if (last && !jump) setTimeout(() => FX.impact(sqEl, 0.35), land);
           // Biểu tượng trên ô (sân bay, cảng, góc bàn…) bật lên chào quân cờ
           const icon = last && sqEl.querySelector('.stand, .bld');
-          if (icon) icon.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-8px) scale(1.25)', offset: 0.35 }, { transform: 'translateY(0) scale(.95)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }],
+          if (icon) icon.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-16px) scale(1.45)', offset: 0.35 }, { transform: 'translateY(0) scale(.95)', offset: 0.7 }, { transform: 'translateY(0) scale(1)' }],
             { duration: 620, delay: land + 60, composite: 'add', easing: 'ease-out' });
         }
         // Đang phóng to: cuộn khung theo quân cờ cho khỏi lạc
@@ -418,16 +418,16 @@
           const sq = () => root.querySelector(`[data-sq="${i}"]`);
           if (q.houses > old.houses) {
             // Nhà mọc lên: bụi nhỏ ở chân nhà + lấp lánh
-            setTimeout(() => { FX.dust(sq(), 8); FX.sparkle(sq(), 8); UI.sfx('land'); }, 380);
+            setTimeout(() => { FX.impact(sq(), 0.5); FX.sparkle(sq(), 14); FX.shake(root.querySelector('#tp-board'), 4); UI.sfx('land'); }, 380);
             UI.sfx('coin');
-          } else setTimeout(() => FX.sparkle(sq(), 12), walkEnd);
+          } else setTimeout(() => { FX.impact(sq(), 0.4); FX.sparkle(sq(), 16); }, walkEnd);
         }
       });
       s.players.forEach((p) => {
         const o = prevState.players.find((x) => x.id === p.id);
         if (!o) return;
-        if (p.inJail && !o.inJail) setTimeout(() => { FX.banner('VÀO TÙ!', { kind: 'red', sub: UI.esc(p.name), duration: 1400 }); UI.sfx('bad'); }, walkEnd);
-        if (p.bankrupt && !o.bankrupt) { FX.banner('PHÁ SẢN', { kind: 'red', sub: UI.esc(p.name), duration: 1800 }); UI.sfx('boom'); }
+        if (p.inJail && !o.inJail) setTimeout(() => { FX.banner('VÀO TÙ!', { kind: 'red', sub: UI.esc(p.name), duration: 1400 }); FX.shake(root.querySelector('#tp-board'), 12); UI.sfx('bad'); }, walkEnd);
+        if (p.bankrupt && !o.bankrupt) { FX.banner('PHÁ SẢN', { kind: 'red', sub: UI.esc(p.name), duration: 1800 }); FX.shake(root.querySelector('#tp-board'), 16); UI.sfx('boom'); }
       });
       if (prevState.phase !== 'ended' && s.phase === 'ended') {
         const w = s.players.find((p) => p.id === s.winner);

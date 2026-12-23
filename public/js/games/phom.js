@@ -218,7 +218,7 @@
       s.players.forEach((p) => {
         if (p.done && !prev.done[p.id] && !p.u) {
           setTimeout(() => {
-            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose', 'seat-' + ctx.me); }
+            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 650); } // chờ bài hạ xuống bàn xong
             else UI.sfx('land');
             const pond = root.querySelector(`[data-key="pond-${p.id}"]`);
             if (pond && !p.mom) FX.sparkle(pond, 8);
@@ -233,7 +233,7 @@
           if (g3d) Table3D.fx('win', 'seat-' + win.id); else FX.zoom(table);
           const lastR = s.result.ranking[s.result.ranking.length - 1];
           if (g3d && lastR && lastR.id === ctx.me && !lastR.mom) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 500);
-        }, 600);
+        }, 850);
       }
       // điểm thay đổi
       s.players.forEach((p) => {

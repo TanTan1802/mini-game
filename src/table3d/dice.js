@@ -36,8 +36,8 @@ export function restQuat(v, rz = 0) {
 }
 
 /** Độ cao (về phía camera, theo cạnh xúc xắc) tại tiến độ t của cú ném: rơi xuống rồi nảy nhỏ dần. */
-export function bounceHeight(t, h0 = 2.2) {
-  const seg = [[0.4, 0.5], [0.66, 0.16], [0.82, 0.04]];
+export function bounceHeight(t, h0 = 3.4) {
+  const seg = [[0.4, 1], [0.68, 0.34], [0.84, 0.1]];
   if (t < seg[0][0]) { const u = t / seg[0][0]; return h0 * (1 - u * u); }
   for (let i = 1; i < seg.length; i++) {
     if (t < seg[i][0]) { const a = seg[i - 1][0]; const u = (t - a) / (seg[i][0] - a); return seg[i - 1][1] * 4 * u * (1 - u); }
@@ -300,7 +300,7 @@ export class DiceRoller {
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
       s = Math.max(s, d.el.offsetWidth || r.width);
     }
-    const m = s * 2.8;
+    const m = s * 4;
     return { x: x0 - m, y: y0 - m, w: x1 - x0 + m * 2, h: y1 - y0 + m * 2, s };
   }
 
@@ -346,9 +346,9 @@ export class DiceRoller {
       const rz = d.rz != null ? d.rz : 0;
       const final = restQuat(d.value, rz);
       const axis = new Vector3(Math.random() - 0.5, Math.random() - 0.5, (Math.random() - 0.5) * 0.6).normalize();
-      const turns = mode === 'throw' ? (2.2 + Math.random() * 1.2) * Math.PI * 2 : 0.9 + Math.random() * 0.5;
+      const turns = mode === 'throw' ? (3.4 + Math.random() * 1.4) * Math.PI * 2 : Math.PI * 2 + Math.random();
       // bay vào từ phía trên-trái, mỗi viên lệch nhau một chút
-      const off = mode === 'throw' ? { x: -(2.1 + Math.random() * 0.4) * s + i * 0.35 * s, y: (1.4 + Math.random() * 0.5) * s - i * 0.3 * s } : { x: 0, y: 0 };
+      const off = mode === 'throw' ? { x: -(2.9 + Math.random() * 0.5) * s + i * 0.35 * s, y: (2 + Math.random() * 0.5) * s - i * 0.3 * s } : { x: 0, y: 0 };
       return { ...d, s, mesh, mode, final, axis, turns, off, t0: t0 + (d.delay || 0), dur: Math.max(250, d.duration || (mode === 'throw' ? 1050 : 520)), done: false, lastT: 0 };
     });
     this.host.classList.remove('hidden', 'fade');
@@ -377,7 +377,7 @@ export class DiceRoller {
       const s = d.s;
       let h;
       let k;
-      if (d.mode === 'throw') { h = bounceHeight(t) * s; k = easeOut(t, 3); } else { h = (t < 0.6 ? 0.55 * 4 * (t / 0.6) * (1 - t / 0.6) : 0.08 * 4 * ((t - 0.6) / 0.4) * (1 - (t - 0.6) / 0.4)) * s; k = easeOut(t, 2); }
+      if (d.mode === 'throw') { h = bounceHeight(t) * s; k = easeOut(t, 3); } else { h = (t < 0.6 ? 1.1 * 4 * (t / 0.6) * (1 - t / 0.6) : 0.2 * 4 * ((t - 0.6) / 0.4) * (1 - (t - 0.6) / 0.4)) * s; k = easeOut(t, 2); }
       const m = d.mesh;
       m.scale.setScalar(s);
       m.position.set(px + d.off.x * (1 - k), py + d.off.y * (1 - k), -s / 2 + h);
@@ -387,8 +387,8 @@ export class DiceRoller {
       m.quaternion.copy(d.final).multiply(q);
       m.visible = !this.settledAt && (now >= d.t0 || d.mode === 'settle');
       // chạm bàn (cuối mỗi đoạn rơi / nảy): toả bụi
-      const hits = d.mode === 'throw' ? [0.4, 0.66, 0.82] : [0.6];
-      for (const hT of hits) if (d.lastT < hT && t >= hT) this.sparks.puff(m.position.x, m.position.y, -s, s, hT === hits[0] ? 10 : 6);
+      const hits = d.mode === 'throw' ? [0.4, 0.68, 0.84] : [0.6];
+      for (const hT of hits) if (d.lastT < hT && t >= hT) this.sparks.puff(m.position.x, m.position.y, -s, s, hT === hits[0] ? 18 : 9);
       if (d.lastT < 1 && t >= 1 && this.special) this.sparks.burst(m.position.x, m.position.y, -s / 2, s);
       d.lastT = t;
     }

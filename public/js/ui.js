@@ -360,8 +360,8 @@ const UI = {
     for (let k = 0; k < n; k++) {
       const t0 = times[k] / total, dt = durs[k] / total;
       bf.push({ transform: 'translateY(0) scale(1, 1)', offset: t0, easing: 'cubic-bezier(.2,.6,.4,1)' },
-        { transform: `translateY(${-hop}px) scale(.96, 1.05)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' },
-        { transform: 'translateY(0) scale(1.08, .9)', offset: t0 + dt * 0.88, easing: 'ease-out' });
+        { transform: `translateY(${-hop}px) scale(.9, 1.14)`, offset: t0 + dt * 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' },
+        { transform: 'translateY(0) scale(1.2, .76)', offset: t0 + dt * 0.88, easing: 'ease-out' });
       sf.push({ transform: 'translateY(0) scale(1)', opacity: 1, offset: t0 },
         { transform: `translateY(${hop * 0.6}px) scale(.62)`, opacity: 0.45, offset: t0 + dt * 0.45 },
         { transform: 'translateY(0) scale(1.08)', opacity: 1, offset: t0 + dt * 0.88 });

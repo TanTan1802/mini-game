@@ -13,8 +13,8 @@ const EXTRA_TILT = 14;
 
 // Thời gian (giây) — theo đặc tả, nghiêng về phía chậm cho ông bà dễ theo dõi
 export const TIMING = {
-  deal: 0.74, dealScale: 0.6, play: 0.56, lift: 0.11, land: 0.26, hover: 0.22,
-  move: 0.42, handMove: 0.24, clear: 0.52, remove: 0.3, reveal: 0.5, win: 1.25,
+  deal: 0.74, dealScale: 0.6, play: 0.44, lift: 0.13, land: 0.34, hover: 0.22,
+  move: 0.42, handMove: 0.24, clear: 0.52, remove: 0.3, reveal: 0.5, win: 1.7,
 };
 
 /** Độ nhấc khỏi mặt bàn theo vùng (px) — vùng nằm trên phải cao hơn để không lẫn chiều sâu. */
@@ -114,27 +114,28 @@ export class CardAnimationController {
     // Xì Dách: bài trên tay mình
     if (!pile.length && anchor === 'hand') pile = [...this.cards.values()].filter((c) => c.zone === 'hand');
     pile.forEach((c, k) => {
-      const base = { z: c.z, s: c.s, rz: c.rz };
+      const base = c.item ? this._target(c.item) : { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: c.ry, s: c.s, rz: c.rz }; // đích thật: lá có thể còn đang bay dở
       const tl = this._timeline(c, 'pos', { delay: k * 0.05 });
-      tl.to(c, { z: base.z + 46, s: base.s * 1.12, duration: TIMING.win * 0.55, ease: 'elastic.out(1, 0.55)' }, 0)
-        .to(c, { rz: base.rz + Math.PI * 2, duration: TIMING.win * 0.75, ease: 'power3.out' }, 0)
-        .to(c, { z: base.z, s: base.s, duration: TIMING.win * 0.4, ease: 'power2.inOut' }, TIMING.win * 0.6)
-        .add(() => { c.rz = base.rz; });
+      tl.to(c, { z: base.z + 130, s: base.s * 1.3, duration: TIMING.win * 0.55, ease: 'elastic.out(1, 0.55)' }, 0)
+        .to(c, { x: base.x, y: base.y, rx: base.rx, ry: base.ry, duration: 0.25, ease: 'power2.out' }, 0)
+        .to(c, { rz: base.rz + Math.PI * 4, duration: TIMING.win * 0.8, ease: 'power3.out' }, 0)
+        .to(c, { z: base.z, s: base.s, duration: TIMING.win * 0.25, ease: 'power3.in' }, TIMING.win * 0.75)
+        .add(() => { c.rz = base.rz; if (k === pile.length - 1) this._impact(c, 0.6); });
     });
     const cam = sc.camera;
     const zt = this.gsap.timeline({ onUpdate: () => cam.updateProjectionMatrix() });
-    zt.to(cam, { zoom: 1.055, duration: 0.38, ease: 'power2.out' }).to(cam, { zoom: 1, duration: 0.85, ease: 'elastic.out(1, 0.5)' });
+    zt.to(cam, { zoom: 1.035, duration: 0.42, ease: 'power2.out' }).to(cam, { zoom: 1, duration: 1, ease: 'elastic.out(1, 0.5)' });
     this._track(zt);
     const at = (anchor && this.snap && this.snap.anchors[anchor]) || (this.snap && this.snap.table) || { x: sc.W / 2, y: sc.H / 2 };
     const src = pile.length ? new Vector3(pile[0].x, pile[0].y, pile[0].z) : sc.onTable(at.x, at.y, 20);
-    sc.burst.fire(src, 150);
+    sc.burst.fire(src, 240);
     // vệt sáng vàng quét qua từng lá thắng (lần lượt), đèn treo loé sáng ấm rồi dịu lại
     // (đồng hồ GSAP, không phải uTime: uTime đứng lại khi cảnh nghỉ vẽ)
     const t0 = this.gsap.ticker.time + 0.25;
     pile.forEach((c, k) => { c.shineAt = t0 + k * 0.07; });
     sc.cards.dirty = true;
-    this.lampFlash(1.9, 1.2);
-    sc.keepAlive(1100 + pile.length * 70);
+    this.lampFlash(2.2, 1.5);
+    sc.keepAlive(1900 + pile.length * 70);
     sc.requestRender();
   }
 
@@ -154,38 +155,64 @@ export class CardAnimationController {
    * Thua (về bét, móm, quắc…): bài của mình xỉu xuống, ngả ra sau và tối đi một lúc.
    * Hết ván mà tay bài đã nhường chỗ cho bảng kết quả → dùng các lá đang ngửa trước ghế mình (`anchor`).
    */
-  lose(anchor) {
+  lose(anchor, tries = 8) {
     const idle = (c) => c.item && (!this._busyCard(c) || c.tw.pos.sliding);
     let mine = [...this.cards.values()].filter((c) => c.zone === 'hand' && idle(c));
     if (!mine.length && anchor) mine = [...this.cards.values()].filter((c) => c.item && c.item.seat === anchor && c.card && idle(c));
+    // bài còn đang bay (vừa hạ xuống bàn) → chờ đáp xong, tối đa ~2 giây
+    const flying = [...this.cards.values()].some((c) => c.item && c.card && (c.zone === 'hand' || c.item.seat === anchor) && !idle(c));
+    if (flying && tries > 0) { setTimeout(() => this.lose(anchor, tries - 1), 250); return; }
     mine.forEach((c, k) => {
       const t = this._target(c.item); // đích thật, không phải chỗ đang trượt dở
       const dim = this._fx(c.item).dim;
-      const drop = Math.max(9, t.s * 0.24);
+      const drop = Math.max(14, t.s * 0.4);
       const tl = this._timeline(c, 'pos', { delay: k * 0.04 });
-      tl.to(c, { x: t.x, y: t.y - drop, z: t.z, rx: t.rx - 0.42, rz: t.rz + (k % 2 ? -0.07 : 0.07), s: t.s, dim: 1, duration: 0.6, ease: 'bounce.out' })
+      tl.to(c, { x: t.x, y: t.y - drop, z: t.z, rx: t.rx - 0.7, rz: t.rz + (k % 2 ? -0.16 : 0.16), s: t.s, dim: 1, duration: 0.6, ease: 'bounce.out' })
         .to(c, { ...t, dim, duration: 0.6, ease: 'power2.inOut' }, '+=1.1');
     });
     this.scene.requestRender();
   }
 
-  /** Chặt: camera rung nhẹ khi bộ chặt đập xuống. */
+  /** Chặt: camera chồm vào rồi rung mạnh khi bộ chặt đập xuống. */
   chop() {
     const sc = this.scene;
     // sóng hạt đỏ cam toả ra từ bộ vừa chặt + đèn loé đỏ
     const pile = [...this.cards.values()].filter((c) => c.zone === 'pile');
     if (pile.length) {
       const c = pile[Math.floor(pile.length / 2)];
-      setTimeout(() => sc.burst.fire(new Vector3(c.x, c.y, c.z), 120, { ring: true, red: true }), 170);
+      setTimeout(() => sc.burst.fire(new Vector3(c.x, c.y, c.z), 220, { ring: true, red: true }), 60);
     }
     this.lampFlash(2.2, 0.9, 0xff7a4a);
     sc.keepAlive(1200);
     const sh = this.scene.shake;
     const cam = this.scene.camera;
     const tl = this.gsap.timeline({ onUpdate: () => { cam.position.x = sh.x; cam.position.y = sh.y; } });
-    for (let i = 0; i < 6; i++) tl.to(sh, { x: (Math.random() - 0.5) * 14 * (1 - i / 6), y: (Math.random() - 0.5) * 10 * (1 - i / 6), duration: 0.05, ease: 'none' });
+    const N = 9;
+    for (let i = 0; i < N; i++) tl.to(sh, { x: (i % 2 ? -1 : 1) * (12 + Math.random() * 8) * (1 - i / N), y: (Math.random() - 0.5) * 26 * (1 - i / N), duration: 0.045, ease: 'none' });
     tl.to(sh, { x: 0, y: 0, duration: 0.06 });
     this._track(tl);
+    const zt = this.gsap.timeline({ onUpdate: () => cam.updateProjectionMatrix() });
+    zt.to(cam, { zoom: 1.05, duration: 0.09, ease: 'power3.out' }).to(cam, { zoom: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)' });
+    this._track(zt);
+  }
+
+  /**
+   * Lá vừa đập xuống bàn: camera giật nhẹ, các lá cũ quanh đó nảy lên, báo ra ngoài để vẽ sóng / tia lửa.
+   * Cả bộ nhiều lá đáp gần như cùng lúc → chỉ tính một cú.
+   */
+  _impact(c, power) {
+    const now = this.gsap.ticker.time;
+    if (now - (this.hitAt || -1) < 0.18) return;
+    this.hitAt = now;
+    for (const o of this.cards.values()) {
+      if (o === c || !o.item || (o.zone !== 'pile' && o.zone !== 'old' && o.zone !== 'pond') || this._busyCard(o)) continue;
+      const t = this._target(o.item);
+      const tl = this._timeline(o, 'pos');
+      tl.sliding = true; // bố cục đổi giữa chừng thì được ngắt ngay
+      tl.to(o, { z: t.z + 16 + 22 * power, rz: t.rz + (Math.random() - 0.5) * 0.3 * power, duration: 0.1, ease: 'power2.out' })
+        .to(o, { ...t, duration: 0.24, ease: 'bounce.out' });
+    }
+    if (this.onImpact && c.item) this.onImpact(c.item, power);
   }
 
   // ---------- Từng loại animation ----------
@@ -194,7 +221,7 @@ export class CardAnimationController {
     const c = this._create(it, this._fromAnchor('deck', t.s * 0.3, true, 6 + Math.random() * 3));
     c.rz += (Math.random() - 0.5) * 0.9;
     this._fly(c, t, {
-      delay: delayMs / 1000, duration: TIMING.deal, ease: 'power2.out', arc: t.s * 1.1,
+      delay: delayMs / 1000, duration: TIMING.deal, ease: 'power2.out', arc: t.s * 1.7, turns: Math.random() < 0.5 ? 1 : -1,
       scaleEase: 'back.out(1.5)', scaleDuration: TIMING.dealScale,
     });
   }
@@ -207,14 +234,23 @@ export class CardAnimationController {
     c.zone = it.zone;
     this._fly(c, t, {
       delay: (delayMs || 0) / 1000 + (fromHand ? 0 : 0.04),
-      lift: fromHand ? 28 : 0,
-      duration: TIMING.play * (chop ? 0.92 : 1),
-      ease: 'power3.out',
-      arc: t.s * (chop ? 3.0 : 2.4),
-      wobble: 0.38,
-      bump: chop ? 1.16 : 1.09,
+      // lấy đà → vút lên cao, xoay một vòng → tăng tốc đập xuống mặt bàn
+      lift: fromHand ? 40 : 0,
+      duration: TIMING.play * (chop ? 1.05 : 1),
+      ease: 'power1.in',
+      arc: t.s * (chop ? 3.6 : 2.6),
+      wobble: 0.5,
+      turns: this._turn(it),
+      bump: chop ? 1.24 : 1.13,
       flash: true,
+      impact: chop ? 0.9 : 0.35,
     });
+  }
+
+  /** Cả bộ xoay cùng một chiều để các lá không cắt nhau trên đường bay */
+  _turn(it) {
+    if (it.order === 0 || !this.turnDir) this.turnDir = Math.random() < 0.5 ? 1 : -1;
+    return this.turnDir;
   }
 
   _reveal(it, from, delayMs) {
@@ -237,7 +273,7 @@ export class CardAnimationController {
     c.zone = it.zone;
     c.item = it;
     const t = this._target(it);
-    this._fly(c, t, { delay: (delayMs || 0) / 1000, lift: 14, duration: TIMING.play, ease: 'power3.out', arc: Math.max(t.s, c.s) * 1.8, wobble: 0.3, bump: 1.1, flash: true });
+    this._fly(c, t, { delay: (delayMs || 0) / 1000, lift: 14, duration: TIMING.play, ease: 'power1.inOut', arc: Math.max(t.s, c.s) * 2.4, wobble: 0.4, turns: 1, bump: 1.15, flash: true });
   }
 
   /** Lá úp bay từ mốc này sang mốc kia rồi biến mất (bốc bài của đối thủ). */
@@ -289,8 +325,8 @@ export class CardAnimationController {
     const a = (this.snap && this.snap.anchors[to]) || null;
     const dest = a ? this.scene.onTable(a.x, a.y, 14) : new Vector3(c.x, c.y, c.z);
     const tl = this._timeline(c, 'pos', { delay: delayMs / 1000, onComplete: () => this._free(c) });
-    tl.to(c, { z: c.z + 18, duration: 0.1, ease: 'power2.out' })
-      .to(c, { x: dest.x, y: dest.y, z: dest.z, s: c.s * 0.22, rz: c.rz + (Math.random() - 0.5) * 1.6, duration: TIMING.clear, ease: 'power2.in' })
+    tl.to(c, { z: c.z + 60, rz: c.rz + (Math.random() - 0.5) * 0.8, duration: 0.16, ease: 'power2.out' })
+      .to(c, { x: dest.x, y: dest.y, z: dest.z, s: c.s * 0.22, rz: c.rz + (Math.random() < 0.5 ? -1 : 1) * Math.PI * 1.5, duration: TIMING.clear, ease: 'power2.in' })
       .to(c, { s: 0.0001, duration: 0.08 });
   }
 
@@ -340,6 +376,7 @@ export class CardAnimationController {
     const pr = { t: 0 };
     const wob = o.wobble ? (Math.random() - 0.5) * o.wobble : 0;
     const spinZ = (Math.random() - 0.5) * 0.5;
+    const turn = (o.turns || 0) * Math.PI * 2; // số vòng xoay trọn: tới nơi vẫn đúng góc
     // lật mặt: ry đi đường ngắn nhất (π → 0 hoặc 0 → π)
     tl.add(() => {
       Object.assign(from, { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: c.ry, rz: c.rz, s: c.s });
@@ -355,14 +392,16 @@ export class CardAnimationController {
         c.z = lerp(from.z, to.z, t) + hump * (o.arc || 0);
         c.rx = lerp(from.rx, to.rx, t) + hump * -0.32 * (o.arc ? 1 : 0);
         c.ry = lerp(from.ry, to.ry, t) + hump * wob;
-        c.rz = lerp(from.rz, to.rz, t) + hump * spinZ;
+        c.rz = lerp(from.rz, to.rz, t) + hump * spinZ - turn * (1 - t);
         if (!o.scaleEase) c.s = lerp(from.s, to.s, t);
       },
     });
     if (o.scaleEase) tl.fromTo(c, { s: c.s }, { s: to.s, duration: o.scaleDuration || o.duration, ease: o.scaleEase, immediateRender: false }, '<');
+    if (o.impact) tl.add(() => this._impact(c, o.impact));
     if (o.bump) {
-      tl.to(c, { s: to.s * o.bump, duration: TIMING.land * 0.4, ease: 'power2.out' })
-        .to(c, { s: to.s, duration: TIMING.land * 0.6, ease: 'power2.in' });
+      // dội lên khỏi mặt bàn rồi đáp lại
+      tl.to(c, { s: to.s * o.bump, z: to.z + to.s * (o.bump - 1) * 2, duration: TIMING.land * 0.35, ease: 'power2.out' })
+        .to(c, { s: to.s, z: to.z, duration: TIMING.land * 0.65, ease: 'bounce.out' });
     }
     if (o.flash) tl.fromTo(c, { glow: 1 }, { glow: () => this._fx(c.item || {}).glow, duration: 0.8, ease: 'power2.out' }, '<');
     return tl;

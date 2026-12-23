@@ -154,11 +154,12 @@
     const bowl = root.querySelector('[data-key="bowl"]');
     if (shaken && bowl && !UI.reducedMotion) {
       UI.sfx('dice');
-      bowl.animate([0, 1, 2, 3, 4, 5, 6, 7, 0].map((k, i, a) => ({ transform: `translate(${i === a.length - 1 ? 0 : (k % 2 ? 7 : -7)}px, ${i % 3 ? -4 : 0}px) rotate(${i === a.length - 1 ? 0 : (k % 2 ? 4 : -4)}deg)` })), { duration: 900, easing: 'ease-in-out' });
+      bowl.animate([0, 1, 2, 3, 4, 5, 6, 7, 0].map((k, i, a) => ({ transform: `translate(${i === a.length - 1 ? 0 : (k % 2 ? 18 : -18)}px, ${i % 3 ? -16 : 0}px) rotate(${i === a.length - 1 ? 0 : (k % 2 ? 11 : -11)}deg)` })), { duration: 1000, easing: 'ease-in-out' });
     }
     if (window.Table3D) Table3D.preload();
     if (opened) {
       UI.sfx('land');
+      setTimeout(() => FX.impact(root.querySelector('.bc-plate'), 0.6), 420);
       // Xúc xắc 3D: mở bát thì 3 viên nảy nhẹ, xoay về mặt kết quả (giữ đúng độ nghiêng của từng viên)
       const dieEls = [...root.querySelectorAll('.bc-die')];
       const faces = SYMS.map((x) => ({ svg: x.art }));

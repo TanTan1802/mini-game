@@ -80,42 +80,85 @@
   }
 
   // ---------- Pháo giấy: vẽ trên canvas (particles.js) ----------
-  function confetti(o = {}) { Particles.confetti(o); }
+  function confetti(o = {}) {
+    Particles.confetti(o);
+    if (o.x === undefined) { Particles.fireworks(5); flash('rgba(255, 226, 140, .55)'); }
+  }
+
+  /** Loé sáng MỘT lần từ giữa màn hình (không nhấp nháy, để an toàn cho mắt) */
+  let lastFlash = 0;
+  function flash(color = 'rgba(255, 240, 200, .5)', ms = 420) {
+    const now = Date.now();
+    if (reduced() || now - lastFlash < 700) return;
+    lastFlash = now;
+    const f = document.createElement('div');
+    f.className = 'fx-flash';
+    f.style.background = `radial-gradient(circle at 50% 42%, ${color}, transparent 72%)`;
+    layer().appendChild(f);
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: ms, easing: 'ease-out' }).onfinish = () => f.remove();
+  }
+
+  /** Cú đập xuống bàn tại el: sóng lan + tia lửa + bụi. power 0..1 (1 = chặt / đá ngựa) */
+  function impact(el, power = 0.5, o = {}) {
+    const r = rectOf(el);
+    if (!r || reduced()) return;
+    const c = centerOf(r);
+    const red = o.red;
+    Particles.ring(r, { radius: (90 + 190 * power) * (window.innerWidth < 500 ? 0.8 : 1), count: power > 0.7 ? 3 : 1, width: 2 + 7 * power, flat: o.flat, color: red ? 'rgba(255, 130, 90, 1)' : undefined });
+    Particles.sparks(c.x, c.y, Math.round(8 + 34 * power), { speed: 260 + 480 * power, flat: 0.6, up: 60 + 140 * power, colors: red ? ['#ffd9a0', '#ff8a4a', '#ff5a3c'] : undefined });
+    Particles.dust(r, Math.round(6 + 8 * power));
+    if (power > 0.7) flash(red ? 'rgba(255, 110, 70, .5)' : undefined);
+  }
 
   // ---------- Banner lớn giữa màn hình ----------
   function banner(text, o = {}) {
     if (!text) return;
     const L = layer();
+    const d = o.duration || 1700;
     const b = document.createElement('div');
     b.className = 'fx-banner ' + (o.kind || 'gold');
-    b.innerHTML = `<div class="fb-ribbon"><span class="fb-text">${text}</span>${o.sub ? `<span class="fb-sub">${o.sub}</span>` : ''}</div>`;
+    b.innerHTML = `${d >= 1500 ? '<i class="fb-rays"></i>' : ''}<div class="fb-ribbon"><span class="fb-text">${text}</span>${o.sub ? `<span class="fb-sub">${o.sub}</span>` : ''}</div>`;
     L.appendChild(b);
-    const d = o.duration || 1700;
-    b.animate([
-      { opacity: 0, transform: 'translate(-50%, -50%) scale(.4) rotate(-6deg)' },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1.12) rotate(1deg)', offset: 0.12 },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.2 },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.82 },
-      { opacity: 0, transform: 'translate(-50%, -60%) scale(.96)' },
-    ], { duration: d, easing: 'ease-out', delay: o.delay || 0, fill: 'both' }).onfinish = () => b.remove();
+    // Đóng dấu: lao từ ngoài màn hình vào, đập xuống, dội lại hai nhịp
+    const T = (s, r = 0, y = -50) => `translate(-50%, ${y}%) scale(${s}) rotate(${r}deg)`;
+    const at = (ms) => Math.min(0.6, ms / d);
+    b.animate(reduced() ? [{ opacity: 0, transform: T(1) }, { opacity: 1, transform: T(1), offset: 0.1 }, { opacity: 1, transform: T(1), offset: 0.85 }, { opacity: 0, transform: T(1) }] : [
+      { opacity: 0, transform: T(3.2, -10), easing: 'cubic-bezier(.6,0,.9,.4)' },
+      { opacity: 1, transform: T(0.86, 2), offset: at(210), easing: 'ease-out' },
+      { opacity: 1, transform: T(1.14, -1.5), offset: at(310), easing: 'ease-in-out' },
+      { opacity: 1, transform: T(0.97), offset: at(400), easing: 'ease-in-out' },
+      { opacity: 1, transform: T(1), offset: at(480) },
+      { opacity: 1, transform: T(1.04), offset: 0.86, easing: 'ease-in' },
+      { opacity: 0, transform: T(1.5, 0, -70) },
+    ], { duration: d, delay: o.delay || 0, fill: 'both' }).onfinish = () => b.remove();
+    if (!reduced()) setTimeout(() => {
+      const rb = b.isConnected && b.querySelector('.fb-ribbon').getBoundingClientRect();
+      if (!rb) return;
+      const red = o.kind === 'red';
+      const y = rb.top + rb.height / 2;
+      const c = red ? ['#ffd9a0', '#ff8a4a', '#ff5a3c'] : undefined;
+      Particles.sparks(Math.max(20, rb.left), y, 18, { speed: 560, colors: c });
+      Particles.sparks(Math.min(window.innerWidth - 20, rb.right), y, 18, { speed: 560, colors: c });
+    }, (o.delay || 0) + 210);
   }
 
-  /** Rung có kiểm soát: biên độ tối đa 6px, tắt khi giảm chuyển động */
+  /** Rung tắt dần: biên độ tối đa 16px, tắt khi giảm chuyển động */
   function shake(el, strength = 6) {
     if (!el || reduced()) return;
-    const A = Math.min(6, strength);
-    const seq = [1, -0.8, 0.6, -0.4, 0.2, 0];
-    el.animate(seq.map((k, i) => ({ transform: `translate(${k * A}px, ${(i % 2 ? -1 : 1) * k * A * 0.4}px)` })), { duration: 380, easing: 'ease-out' });
+    const A = Math.min(16, strength);
+    const seq = [0, 1, -0.9, 0.7, -0.5, 0.32, -0.16, 0];
+    el.animate(seq.map((k, i) => ({ transform: `translate(${k * A}px, ${(i % 2 ? -1 : 1) * k * A * 0.5}px) rotate(${k * A * 0.07}deg)` })),
+      { duration: 300 + A * 14, easing: 'ease-out', composite: 'add' });
   }
 
   function sparkle(el, n = 10) { Particles.sparkle(rectOf(el), n); }
   function dust(el, n) { Particles.dust(rectOf(el), n); }
   function ring(el, o) { Particles.ring(rectOf(el), o); }
 
-  /** Khoảnh khắc lớn: zoom nhẹ 1.03 vào giữa bàn trong 600ms rồi trả về */
+  /** Khoảnh khắc lớn: zoom 1.08 vào giữa bàn trong 800ms rồi trả về */
   function zoom(el) {
     if (!el || reduced() || document.body.classList.contains('lite')) return;
-    el.animate([{ scale: '1' }, { scale: '1.03', offset: 0.35 }, { scale: '1' }], { duration: 600, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    el.animate([{ scale: '1' }, { scale: '1.08', offset: 0.28 }, { scale: '.985', offset: 0.65 }, { scale: '1' }], { duration: 800, easing: 'cubic-bezier(.3,.7,.3,1)' });
   }
 
   // ---------- Xúc xắc 3D ----------
@@ -140,6 +183,9 @@
     if (!wrap) return;
     const cube = wrap.querySelector('.die3d');
     if (reduced()) return setDie(wrap, v);
+    // cú chạm bàn đầu tiên: sóng + tia lửa (ra 6: mạnh hơn)
+    const hitAt = (o.delay || 0) + (o.duration || 1100) * 0.4;
+    setTimeout(() => { if (wrap.isConnected) impact(wrap, v === 6 ? 0.55 : 0.3); }, hitAt);
     // Xúc xắc 3D (WebGL) nếu bật: lăn trên canvas rồi trả lại đúng mặt cho xúc xắc DOM
     if (window.Table3D && Table3D.dice([{ el: wrap, value: v, delay: o.delay || 0, duration: o.duration || 1100 }])) {
       wrap.dataset.rolling = '1';
@@ -160,11 +206,11 @@
       { transform: end },
     ], { duration: dur, delay: o.delay || 0, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'backwards' });
     wrap.animate([
-      { transform: 'translate(-34px, -40px) scale(.85)' },
+      { transform: 'translate(-90px, -120px) scale(1.25)' },
       { transform: 'translate(-20px, 0) scale(1)', offset: 0.35 },
-      { transform: 'translate(-8px, -26px) scale(1)', offset: 0.55 },
+      { transform: 'translate(-8px, -48px) scale(1.06)', offset: 0.55 },
       { transform: 'translate(0, 0)', offset: 0.75 },
-      { transform: 'translate(0, -6px)', offset: 0.87 },
+      { transform: 'translate(0, -14px)', offset: 0.87 },
       { transform: 'translate(0, 0)' },
     ], { duration: dur, delay: o.delay || 0, easing: 'ease-out', fill: 'backwards' });
     cube.style.transform = end;
@@ -198,5 +244,5 @@
   }
 
   window.FX = {
-    deckStack, fly, chips, chipStack, coins, confetti, banner, shake, sparkle, dust, ring, zoom, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
+    deckStack, fly, chips, chipStack, coins, confetti, banner, shake, sparkle, dust, ring, zoom, flash, impact, diceHTML, rollDie, setDie, syncDice, centerOf, rectOf };
 })();

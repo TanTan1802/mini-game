@@ -14,6 +14,12 @@ function create(host, opts = {}) {
   const scene = new TableScene(host, { tier: opts.tier || 0, onSlow: opts.onSlow });
   scene.useTicker(gsap);
   const anim = new CardAnimationController(scene, gsap);
+  // lá đập xuống bàn → sóng + tia lửa của lớp hiệu ứng chung, đúng chỗ lá trên màn hình
+  anim.onImpact = (it, power) => {
+    if (!window.FX || !window.FX.impact) return;
+    const r = host.getBoundingClientRect();
+    window.FX.impact({ left: r.left + it.x - it.w / 2, top: r.top + it.y - it.w * 0.7, width: it.w, height: it.w * 1.4 }, power, { red: power > 0.7 });
+  };
   gsap.globalTimeline.timeScale(opts.slow ? 1 / opts.slow : 1);
   // Phông chữ (Playfair Display) tải xong sau → vẽ lại atlas cho chữ trên lá đẹp như bản DOM
   if (document.fonts && document.fonts.load) {

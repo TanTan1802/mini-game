@@ -214,7 +214,7 @@
       f.className = 'oq-flash ' + cls;
       f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: cls === 'cap' ? 900 : 360, easing: 'ease-out' });
     };
-    const bounce = (i) => cellEl(i).animate([{ transform: 'translateZ(0) scale(1)' }, { transform: 'translateZ(2px) scale(1.06)', offset: 0.3 }, { transform: 'translateZ(0) scale(1)' }], { duration: 260, easing: 'ease-out' });
+    const bounce = (i) => cellEl(i).animate([{ transform: 'translateZ(0) scale(1)' }, { transform: 'translateZ(2px) scale(1.14)', offset: 0.3 }, { transform: 'translateZ(0) scale(1)' }], { duration: 260, easing: 'ease-out' });
     const trace = lm.trace;
     const T = stepMs(trace.length);
     hand.style.setProperty('--oq-t', Math.round(T * 0.8) + 'ms');
@@ -247,8 +247,8 @@
         const v = e.dan + (e.quan ? 10 : 0);
         setTimeout(() => {
           cells[e.i].dan = 0; cells[e.i].quan = false; paint(e.i); flash(e.i, 'cap');
-          if (pill) for (let q = 0; q < Math.min(6, e.dan); q++) FX.fly('<i class="pb solo"></i>', el, pill, { duration: 520, delay: q * 50, arc: -50, cls: 'pb-ghost' });
-          if (e.quan && pill) FX.fly('<b class="oq-quanstone solo"></b>', el, pill, { duration: 700, arc: -80, cls: 'pb-ghost' });
+          if (pill) for (let q = 0; q < Math.min(6, e.dan); q++) FX.fly('<i class="pb solo"></i>', el, pill, { duration: 520, delay: q * 50, arc: -110, rotate: 360, pop: 1.5, cls: 'pb-ghost' });
+          if (e.quan && pill) FX.fly('<b class="oq-quanstone solo"></b>', el, pill, { duration: 850, arc: -160, rotate: 540, pop: 1.9, cls: 'pb-ghost' });
           const st = scores[mover];
           st.score += v; st.dan += e.dan; if (e.quan) st.quan++;
           const sc = pill && pill.querySelector('.oq-score');
@@ -256,8 +256,8 @@
           const cn = pill && pill.querySelector('.oq-cnt');
           if (cn) cn.textContent = cntText(st);
           UI.sfx('coin');
-          if (e.quan) { FX.banner('ĂN QUAN!', { sub: `+${v} điểm`, duration: 1100 }); UI.sfx('win'); }
-          else FX.sparkle(el, 6);
+          if (e.quan) { FX.banner('ĂN QUAN!', { sub: `+${v} điểm`, duration: 1300 }); FX.impact(el, 0.9); FX.shake(root.querySelector('.oq-board'), 13); UI.sfx('win'); }
+          else FX.impact(el, Math.min(0.6, 0.25 + e.dan * 0.04));
         }, T * 0.4);
         wait = Math.max(560, T * 2.4);
       } else {

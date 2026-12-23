@@ -271,7 +271,7 @@ export class TableScene {
 
 /** Hạt vàng khi thắng: một khối Points (1 draw call), vật lý đơn giản trên CPU. */
 class GoldBurst {
-  constructor(scene, max = 160) {
+  constructor(scene, max = 260) {
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.col = new Float32Array(max * 3);

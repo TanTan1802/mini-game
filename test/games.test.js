@@ -1215,9 +1215,9 @@ test('Xúc xắc 3D: dừng đúng mặt kết quả, chữ đứng thẳng, n�
     assert.ok(near(new Vector3(...N[f]).applyQuaternion(restQuat(v, 0.3)), 0, 0, 1));
   }
   assert.strictEqual(FACE_VAL[0] + FACE_VAL[1], 7, 'mặt đối nhau cộng lại bằng 7');
-  assert.strictEqual(bounceHeight(0), 2.2);
+  assert.strictEqual(bounceHeight(0), 3.4);
   assert.strictEqual(bounceHeight(1), 0);
-  assert.ok(bounceHeight(0.4) < 1e-9 && bounceHeight(0.53) > 0.4 && bounceHeight(0.74) < 0.2, 'nảy nhỏ dần');
+  assert.ok(bounceHeight(0.4) < 1e-9 && bounceHeight(0.53) > 0.4 && bounceHeight(0.76) < 0.4, 'nảy nhỏ dần');
   for (let t = 0; t <= 1; t += 0.01) assert.ok(bounceHeight(t) >= 0, 'không chìm xuống bàn');
 });
 
