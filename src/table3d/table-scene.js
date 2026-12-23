@@ -209,12 +209,13 @@ export class TableScene {
     const now = performance.now();
     const animating = (this.isBusy && this.isBusy()) || now < this.busyUntil || this.burst.alive;
     // Hiệu ứng nền (nhấp nhô / nháy viền) chỉ cần ~30 khung hình/giây
-    const ambientFrame = this.ambient && (!this._lastAmbient || now - this._lastAmbient > 31);
+    const ambientFrame = this.ambient && !this.noAmbient && (!this._lastAmbient || now - this._lastAmbient > 31);
     if (!animating && !ambientFrame && !this.needs) {
-      if (!this.ambient) this.stop();
+      if (!this.ambient || this.noAmbient) this.stop();
       return;
     }
-    if (ambientFrame) this._lastAmbient = now;
+    // chỉ nháy viền mà mỗi khung đã > 60 ms (máy không theo kịp) → thôi nháy, để viền sáng đứng yên
+    if (ambientFrame) { if (!animating) { this._ambSlow = now - this._lastAmbient > 60 && now - this._lastAmbient < 400 ? (this._ambSlow || 0) + 1 : 0; if (this._ambSlow > 12) this.noAmbient = true; } this._lastAmbient = now; }
     if (animating) this._watch(now);
     else this._prevNow = 0; // khung đứng yên không tính (chỉ đo lúc có chuyển động), số đo cũ vẫn giữ
     this.uTime.value = time;

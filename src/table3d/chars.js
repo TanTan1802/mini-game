@@ -70,7 +70,7 @@ export class CharStage {
     this.jobs = [];
     this.on = new Map();      // phần tử → trạng thái
     this.live = document.getElementsByClassName('c3d');
-    this.raf = 0; this.ema = 16; this.last = 0; this.calm = false;
+    this.raf = 0; this.gap = 0; this.nextBake = 0; this.sumDt = 0; this.cntDt = 0; this.ema = 16; this.last = 0; this.calm = false;
     this._tick = this._tick.bind(this);
     fetch(o.model || 'models/human.bin').then((x) => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }).then((b) => { this.H = parseHuman(b); this.wake(); }).catch((e) => { if (!this.dead) { console.warn('Không tải được lưới nhân vật:', e); if (o.onLost) o.onLost(); } });
     this.mo = new MutationObserver(() => this.scan());
@@ -186,8 +186,7 @@ export class CharStage {
     if (this.dead) return;
     const dt = Math.min(200, now - (this.last || now)); this.last = now;
     if (dt) this.ema += (dt - this.ema) * 0.02;
-    if (this.baked && dt > 40) this.rest = Math.max(this.rest || 0, Math.min(14, Math.ceil(dt / 8))); // khung vừa quay làm trang khựng (GPU đuối) → nghỉ lâu hơn
-    this.baked = false;
+    if (dt) { this.sumDt += dt; this.cntDt++; }
     if (this.ema > 34 && !this.jobs.length) this.calm = true; else if (this.ema < 22) this.calm = false; // máy đuối: chỉ người tới lượt / đang có cảm xúc cử động
     let again = false;
     // nửa giây một lần: ô nào đang ẩn (màn hình khác) thì thôi cử động, thôi quay phim
@@ -221,8 +220,10 @@ export class CharStage {
   // ---------- Quay phim ----------
   _bake() {
     // mỗi khung tốn quá lâu hoặc trang đang ì → quay thưa lại, nhường ván bài và thao tác chạm
-    if (!this.H || (this.rest = (this.rest || 0) - 1) > 0) return;
     const t0 = performance.now();
+    if (!this.H || t0 < this.nextBake) return;
+    // nhịp quay tự điều chỉnh: từ lần quay trước tới giờ trang chạy ì → giãn thêm; mượt → rút ngắn lại
+    if (this.cntDt && this.jobs.length) { const avg = this.sumDt / this.cntDt; this.gap = avg > 26 ? Math.min(2500, this.gap * 1.6 + 40) : this.gap * 0.75; if (this.gap < 12) this.gap = 0; this.sumDt = this.cntDt = 0; }
     while (this.jobs.length) {
       // ưu tiên: mọi nhân vật có khung đầu tiên trước, rồi mới quay trọn từng dải
       const s = this.jobs.find((j) => j.seen && !j.done) || this.jobs.find((j) => j.seen);
@@ -232,10 +233,9 @@ export class CharStage {
       if (!s.bytes) { s.canvas.width = s.cols * s.fw; s.canvas.height = Math.ceil(s.n / s.cols) * s.fh; s.bytes = s.canvas.width * s.canvas.height * 4; this._evict(); }
       this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : (s.at || (s.at = ch.times(s.emo, s.n)))[s.done], s.fw, s.fh);
       this._compose(s.g, (s.done % s.cols) * s.fw, Math.floor(s.done / s.cols) * s.fh, s);
-      this.baked = true;
       if (++s.done >= s.n) this.jobs.splice(this.jobs.indexOf(s), 1);
       const used = performance.now() - t0;
-      if (used > 6) { this.rest = used > 20 ? Math.min(8, Math.ceil(used / 12)) : this.ema > 24 ? 2 : 0; return; }
+      if (used > 6 || this.gap) { this.nextBake = performance.now() + this.gap; return; }
     }
   }
 
@@ -325,5 +325,5 @@ export class CharStage {
 
   _unmount(st) { if (st.liveView && st.cv) this.lastLive = st.cv; }
 
-  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.n}`), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm }; }
+  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.n}`), gap: Math.round(this.gap), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm }; }
 }
