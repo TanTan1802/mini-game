@@ -153,13 +153,14 @@ input::placeholder { color: #6d6658; }
 .game-option:disabled { cursor: default; }
 .game-option:disabled:not(.active) { opacity: .45; }
 .go-table {
-  width: 74px; height: 50px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
+  width: 92px; height: 60px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
   background: radial-gradient(ellipse at 50% 40%, var(--felt-hi), var(--felt) 60%, var(--felt-lo));
   box-shadow: 0 0 0 4px #4a2a12, 0 0 0 5px var(--gold), 0 8px 14px rgba(0, 0, 0, .6);
 }
 .g-typhu .go-table, .g-cangua .go-table { border-radius: 12px; background: radial-gradient(circle, #f4ecd8, #d9c79c); }
 .g-tienlen .go-table { background: radial-gradient(ellipse at 50% 40%, #b02239, #7a1424 60%, #3f0912); }
 .go-icon { font-size: 26px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+.game-art { width: 76px; height: 57px; display: block; }
 .game-option.active .go-icon { animation: bob 1.4s ease-in-out infinite; }
 .go-name { font-weight: 800; font-size: 15px; font-family: var(--serif); color: var(--gold-hi); }
 .go-desc { font-size: 12px; color: var(--muted); }
@@ -812,7 +813,7 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .my-panel, .ct-wrap > details, .ct-wrap > .status-banner { flex-shrink: 0; }
 .btn-icon { width: 48px; min-width: 48px !important; flex: 0 0 48px !important; padding: 0 !important; font-size: 20px; }
 .tl-actions { flex-wrap: nowrap; }
-.tl-actions .btn:not(.btn-icon) { flex: 1 1 0; max-width: 220px; }
+.tl-actions .btn:not(.btn-icon) { flex: 1 1 auto; max-width: 220px; padding-left: 12px; padding-right: 12px; }
 .hand-fan { height: clamp(112px, 19vh, 150px); }
 .pk-row { display: flex; gap: 16px; align-items: center; justify-content: center; width: 100%; flex-wrap: wrap; }
 .pk-acts { display: flex; flex-direction: column; gap: 8px; align-items: stretch; flex: 1 1 340px; max-width: 560px; }
@@ -824,7 +825,7 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .wait-note { color: var(--muted); margin: 0; font-style: italic; text-align: center; }
 .hole .playing-card { --w: clamp(56px, 10vh, 84px); }
 @media (max-width: 700px) {
-  .ct-table { min-height: 300px; margin: 30px auto 18px; }
+  .ct-table { min-height: 300px; margin: 38px auto 18px; }
   .pk-row { gap: 8px; }
   .hole { gap: 6px; }
   .hole .playing-card { --w: 50px; }

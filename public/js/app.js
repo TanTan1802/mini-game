@@ -53,7 +53,12 @@
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   }
 
-  function emit(ev, data) {
+  // Chế độ máy chủ: bấm nút ngay khi trang vừa mở (chưa chào máy chủ xong) → chờ chào xong rồi mới gửi,
+  // nếu không lệnh bị từ chối vì máy chủ chưa biết mình là ai.
+  let helloDone;
+  let greeted = new Promise((r) => { helloDone = r; });
+  async function emit(ev, data) {
+    if (!P2P) await greeted;
     return new Promise((resolve) => {
       socket.emit(ev, data, (res) => {
         if (res && res.error) UI.toast(res.error, 'error');
@@ -62,18 +67,22 @@
     });
   }
 
-  socket.on('connect', () => {
+  const greet = () => {
     $('conn-status').classList.add('hidden');
     socket.emit('hello', { playerId, name: $('inp-name').value || store.get('vct-name'), avatar: myAvatar }, (res) => {
       if (!res || !res.room) { room = null; gameState = null; showScreen(); }
+      helloDone();
     });
-  });
+  };
+  socket.on('connect', greet);
+  // net.js mở kết nối trước khi file này tải xong: nếu đã nối rồi thì sự kiện 'connect' trôi qua mất → chào ngay
+  if (socket.connected) greet();
   function connStatus(text, canLeave) {
     $('conn-text').textContent = text;
     $('conn-leave').classList.toggle('hidden', !canLeave);
     $('conn-status').classList.remove('hidden');
   }
-  socket.on('disconnect', () => { if (!P2P || room) connStatus('Mất kết nối — đang thử kết nối lại…', false); });
+  socket.on('disconnect', () => { greeted = new Promise((r) => { helloDone = r; }); if (!P2P || room) connStatus('Mất kết nối — đang thử kết nối lại…', false); });
   // Khách: chủ phòng tạm vắng (tải lại trang, tắt màn hình, rớt mạng) — ván vẫn được giữ, chờ quay lại
   socket.on('host-wait', ({ left }) => {
     if (!room) return;
@@ -221,7 +230,7 @@
   function pickerHTML(current, disabled) {
     return GAME_ORDER.map((id) => `
       <button class="game-option g-${id} ${id === current ? 'active' : ''}" data-game="${id}" ${disabled ? 'disabled' : ''}>
-        <span class="go-table"><span class="go-icon">${GAME_INFO[id].icon}</span></span>
+        <span class="go-table"><span class="go-icon">${ART.gameIcon(id) || GAME_INFO[id].icon}</span></span>
         <span class="go-name">${GAME_NAMES[id]}</span>
         <span class="go-desc">${GAME_INFO[id].desc}</span>
       </button>`).join('');

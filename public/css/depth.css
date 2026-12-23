@@ -49,7 +49,7 @@
 /* ánh bóng: dải sáng chéo theo hướng đèn */
 .pc-front::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(125deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .12) 100%);
+  background: linear-gradient(125deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .12) 100%);
   background-size: 220% 220%; background-position: 0 0; transition: background-position .5s ease-out;
 }
 .pc-back {
@@ -82,18 +82,14 @@
 .playing-card.selected .pc-front::after { background-position: 100% 100%; }
 
 /* Chỉ số & hình trên mặt bài */
-.c-idx { position: absolute; top: 4%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: .95; }
+.c-idx { z-index: 1; position: absolute; top: 4%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: .95; }
 .c-idx b { font-size: calc(var(--w) * .3); font-weight: 800; letter-spacing: -1px; }
 .c-idx i { font-style: normal; font-size: calc(var(--w) * .22); }
 .c-idx.br { top: auto; left: auto; bottom: 4%; right: 7%; transform: rotate(180deg); }
 .c-big { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .58); padding-top: 6%; }
 .c-ace { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--w) * .82); padding-top: 4%; text-shadow: 1px 2px 0 rgba(0, 0, 0, .12); }
-.c-face {
-  position: absolute; left: 22%; right: 22%; top: 18%; bottom: 18%; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border: 1.5px solid currentColor; background: linear-gradient(160deg, rgba(212, 175, 55, .35), rgba(212, 175, 55, .08));
-}
-.c-face b { font-size: calc(var(--w) * .42); line-height: 1; }
-.c-face i { font-style: normal; font-size: calc(var(--w) * .24); }
+/* hình J/Q/K (js/art.js): khung 48 × 84 trên lá 100 × 140 */
+.c-court { position: absolute; left: 26%; top: 20%; width: 48%; height: 60%; display: block; }
 
 /* ---------- Bài trên tay (Tiến Lên): quạt cong parabol, lá chọn nhô lên & nghiêng về người chơi ---------- */
 .hand-fan { perspective: 900px; }
@@ -483,3 +479,46 @@ body.lite .lineup .avatar-svg g, body.lite .ae-preview .avatar-svg g { animation
 .tour-count { flex: 1; font-size: 12px; font-weight: 800; color: #a08a5c; }
 .tour-bubble .btn-ghost { color: #6b5636; border-color: rgba(107, 86, 54, .4); }
 @keyframes tourIn { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+/* =========================================================
+   Khung cảnh quanh bàn: nền gạch bông của phòng khách dưới ánh đèn treo (game bài, Xì Dách, Bầu Cua)
+   Một lớp tĩnh duy nhất, không animation; tắt ở chế độ Nhẹ.
+   ========================================================= */
+body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]) #screen-game {
+  background:
+    radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%),
+    linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%);
+}
+body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]) #screen-game::before {
+  content: ''; position: fixed; inset: -10% -45%; z-index: -1; pointer-events: none; opacity: .5;
+  transform: perspective(900px) rotateX(34deg); transform-origin: 50% 40%;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23c9a777'/><path d='M0 0h60v60H0zM60 60h60v60H60z' fill='%23bd9966'/><g fill='%237a2f2a'><path d='M60 22L70 50L98 60L70 70L60 98L50 70L22 60L50 50Z'/><path d='M0 0H24Q22 22 0 24ZM120 0V24Q98 22 96 0ZM120 120H96Q98 98 120 96ZM0 120V96Q22 98 24 120Z'/></g><g fill='%232f5a55'><path d='M60 38L65 55L82 60L65 65L60 82L55 65L38 60L55 55Z'/><circle cx='60' cy='8' r='5'/><circle cx='60' cy='112' r='5'/><circle cx='8' cy='60' r='5'/><circle cx='112' cy='60' r='5'/></g><circle cx='60' cy='60' r='5' fill='%23f0dcae'/><g fill='none' stroke='%23614326' stroke-width='1.6'><path d='M0 0H120V120H0Z'/><path d='M0 36Q34 34 36 0M84 0Q86 34 120 36M120 84Q86 86 84 120M36 120Q34 86 0 84'/></g></svg>") 50% 0 / 84px 84px;
+  -webkit-mask-image: radial-gradient(ellipse 34% 46% at 50% 42%, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%);
+  mask-image: radial-gradient(ellipse 34% 46% at 50% 42%, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%);
+}
+body.lite #screen-game::before { display: none; }
+
+/* Laptop thấp: nút bấm + lời nhắc nằm bên phải tay bài → bàn chơi cao hơn, bớt dẹt */
+@media (min-width: 1240px) and (max-height: 980px) {
+  html:not(.big-mode) .my-panel:has(> .hand-fan):has(> .tl-actions):not(:has(> .sam-ask)) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-auto-rows: min-content; column-gap: 18px; row-gap: 8px; align-items: center;
+  }
+  html:not(.big-mode) .my-panel:has(> .sam-ask) .hand-fan { grid-row: auto; }
+  html:not(.big-mode) .my-panel:has(> .tl-actions):not(:has(> .sam-ask)) > .mp-head { grid-column: 1 / -1; }
+  html:not(.big-mode) .my-panel:has(> .tl-actions):not(:has(> .sam-ask)) > .hand-fan { grid-column: 1; grid-row: 2 / span 4; margin-top: 4px; }
+  html:not(.big-mode) .my-panel:has(> .tl-actions):not(:has(> .sam-ask)) > :not(.mp-head):not(.hand-fan) { grid-column: 2; width: 100%; }
+}
+@media (min-width: 701px) { .ct-table { margin-top: 48px; } }
+@media (min-width: 701px) { .ct-table.pk { margin-top: 62px; } }
+/* Chữ hướng dẫn nằm trực tiếp trên nền gạch: lót nền tối cho dễ đọc */
+.oq-wrap .tl-guide, .ct-wrap > .log-box, .oq-wrap > .log-box { background: rgba(12, 8, 6, .72); border-radius: 12px; padding: 6px 12px; }
+/* Sảnh trên màn hình rộng: 3 cột, thấy đủ 9 trò chơi không phải cuộn nhiều */
+@media (min-width: 900px) {
+  .home-wrap { max-width: 820px; }
+  .home-wrap .game-picker { grid-template-columns: repeat(3, 1fr); }
+  .home-wrap .game-picker > .game-option:last-child:nth-child(odd) { grid-column: auto; }
+}
+/* Hết ván: bài mình chưa đánh hết, xếp một hàng nhỏ trong bảng kết quả */
+.hand-left { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; font-size: 13px; color: var(--muted); }
+.hand-left .hand-fan { height: 74px; margin: 0; }
+html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }

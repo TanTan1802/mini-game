@@ -299,3 +299,10 @@ body.lite .iso-bill.hero { animation: none; }
   .oq-score { font-size: 22px; }
   .oq-hud .pill-av { display: none; }
 }
+
+/* Ô Ăn Quan trên điện thoại dọc: bàn bớt nghiêng và sâu hơn → ô to, dễ bấm, đỡ trống nửa dưới màn hình */
+@media (max-width: 700px) and (orientation: portrait) {
+  .oq-stage { --tilt: 34deg; --cy: 1.18; }
+  .oq-stage.iso-iso .iso-slab { height: calc(var(--slab) * .7); }
+  .oq-stage.iso-iso .iso-space { height: calc(var(--slab) * .64 + 46px); }
+}

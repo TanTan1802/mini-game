@@ -30,7 +30,7 @@ export function cellOf(index) {
  * Vẽ atlas. cell = chiều rộng một lá (px); cao = 1.4 × rộng.
  * Trả về canvas (kích thước COLS*cell × ROWS*cell*1.4).
  */
-export function drawAtlas(cell = 150, doc = document) {
+export function drawAtlas(cell = 150, big = false, doc = document) {
   const W = Math.round(cell);
   const H = Math.round(cell * 1.4);
   const cv = doc.createElement('canvas');
@@ -39,7 +39,7 @@ export function drawAtlas(cell = 150, doc = document) {
   const g = cv.getContext('2d');
   const serif = '"Playfair Display", Georgia, "Times New Roman", serif';
   for (let s = 0; s < 4; s++) {
-    for (let r = 0; r < 13; r++) drawFace(g, r * W, s * H, W, H, RANKS[r], SUITS[s], serif);
+    for (let r = 0; r < 13; r++) drawFace(g, r * W, s * H, W, H, RANKS[r], SUITS[s], serif, big);
   }
   drawBack(g, 0, 4 * H, W, H, serif);
   drawBadge(g, W, 4 * H, W, H);
@@ -60,42 +60,21 @@ function paper(g, x, y, w, h) {
   g.stroke();
 }
 
-function drawFace(g, x, y, w, h, rank, suit, serif) {
+function drawFace(g, x, y, w, h, rank, suit, serif, big) {
   paper(g, x, y, w, h);
+  gloss(g, x, y, w, h); // bóng giấy nằm DƯỚI mực: chữ và chất bài luôn đậm, dễ đọc
   const red = suit === 'H' || suit === 'D';
-  const col = red ? '#b3172f' : '#15171c';
+  const col = red ? '#b3172f' : '#0b0c10';
   const sym = SYM[suit] + TEXT;
   g.save();
   g.fillStyle = col;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
-  // Góc trên-trái và dưới-phải (xoay 180°)
-  const corner = () => {
-    const cx = x + w * 0.17;
-    g.font = `800 ${Math.round(w * 0.3)}px ${serif}`;
-    g.fillText(rank, cx, y + h * 0.04 + w * 0.29);
-    g.font = `${Math.round(w * 0.22)}px ${serif}`;
-    g.fillText(sym, cx, y + h * 0.04 + w * 0.29 + w * 0.22);
-  };
-  corner();
-  g.save();
-  g.translate(x + w / 2, y + h / 2);
-  g.rotate(Math.PI);
-  g.translate(-(x + w / 2), -(y + h / 2));
-  corner();
-  g.restore();
   // Giữa lá
   g.textBaseline = 'middle';
-  if (['J', 'Q', 'K'].includes(rank)) {
-    // khung hình mặt người (đơn giản: viền màu + chữ lớn) giống lá DOM
-    g.strokeStyle = red ? 'rgba(179, 23, 47, .45)' : 'rgba(21, 23, 28, .4)';
-    g.lineWidth = Math.max(1, w * 0.02);
-    roundRect(g, x + w * 0.26, y + h * 0.2, w * 0.48, h * 0.6, w * 0.06);
-    g.stroke();
-    g.font = `800 ${Math.round(w * 0.42)}px ${serif}`;
-    g.fillText(rank, x + w / 2, y + h * 0.45);
-    g.font = `${Math.round(w * 0.24)}px ${serif}`;
-    g.fillText(sym, x + w / 2, y + h * 0.66);
+  const art = typeof window !== 'undefined' && window.ART;
+  if (art && ['J', 'Q', 'K'].includes(rank)) {
+    art.drawCourt(g, x, y, w, rank, red); // cùng hình với lá DOM (public/js/art.js)
   } else if (rank === 'A') {
     // bóng chữ tự vẽ (lớp mờ lệch xuống) — không dùng shadowColor: chép canvas có bóng lên texture
     // WebGL bị lỗi trên một số trình vẽ (ô lá Át bị lẫn)
@@ -108,8 +87,26 @@ function drawFace(g, x, y, w, h, rank, suit, serif) {
     g.font = `${Math.round(w * 0.58)}px ${serif}`;
     g.fillText(sym, x + w / 2, y + h * 0.54);
   }
+  // Góc trên-trái và dưới-phải (xoay 180°)
+  const corner = () => {
+    const f = big ? (rank === '10' ? 0.34 : 0.38) : 0.3; // chữ to cho ông bà: số to hơn như lá DOM
+    const cx = x + w * (big ? 0.2 : 0.17);
+    g.font = `800 ${Math.round(w * f)}px ${serif}`;
+    g.fillText(rank, cx, y + h * 0.03 + w * f);
+    g.font = `${Math.round(w * (big ? 0.28 : 0.22))}px ${serif}`;
+    g.fillText(sym, cx, y + h * 0.03 + w * (f + (big ? 0.27 : 0.23)));
+  };
+  g.fillStyle = col;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  corner();
+  g.save();
+  g.translate(x + w / 2, y + h / 2);
+  g.rotate(Math.PI);
+  g.translate(-(x + w / 2), -(y + h / 2));
+  corner();
   g.restore();
-  gloss(g, x, y, w, h);
+  g.restore();
 }
 
 /** Dải bóng chéo theo hướng đèn (giống .pc-front::after) */

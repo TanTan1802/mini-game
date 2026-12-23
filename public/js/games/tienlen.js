@@ -111,7 +111,13 @@
               <td class="pts">${sign(r.total)}</td>
             </tr>`).join('')}</tbody>
         </table>`;
-      panel = `<div class="result-box" data-key="result-${s.gameNo}"><h3>Kết quả ván ${s.gameNo}</h3>${rows}
+      // bài mình chưa đánh hết: vẫn hiện một hàng nhỏ trong bảng kết quả
+      const left = (me && me.hand) || [];
+      const gapL = Math.min(24, 250 / Math.max(1, left.length - 1));
+      const leftHTML = left.length ? `<div class="hand-left"><span>Bài còn lại</span><div class="hand-fan" data-key="left-${s.gameNo}">${left.map((c, i) => UI.card(c, {
+        key: 'h-' + c, style: `--x:${((i - (left.length - 1) / 2) * gapL).toFixed(1)}px;--y:0px;--r:0deg;z-index:${i + 1}`,
+      })).join('')}</div></div>` : '';
+      panel = `<div class="result-box" data-key="result-${s.gameNo}"><h3>Kết quả ván ${s.gameNo}</h3>${leftHTML}${rows}
         ${ctx.spectator ? '' : '<button class="btn btn-primary btn-big" data-act="next">🔄 Chia ván mới</button>'}</div>`;
     } else if (me) {
       const tap = myTurn ? s.tap : null;
@@ -239,7 +245,7 @@
       });
       // về bét (hết ván, mình là người cuối): bài trên tay xỉu xuống
       const meP = s.players.find((q) => q.id === ctx.me);
-      if (g3d && meP && prev.phase !== 'ended' && s.phase === 'ended' && meP.place === s.players.length && !meP.burned) setTimeout(() => Table3D.fx('lose'), 700);
+      if (g3d && meP && prev.phase !== 'ended' && s.phase === 'ended' && meP.place === s.players.length && !meP.burned) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 700);
       if (isSam && s.result && s.result.sam && prev.phase !== 'ended' && s.phase === 'ended') {
         const r = s.result.sam;
         setTimeout(() => {
@@ -274,7 +280,7 @@
         f.textContent = `${d > 0 ? '+' : ''}${d} điểm`;
         plate.appendChild(f);
         setTimeout(() => f.remove(), 1700);
-        if (p.burned && !prev.burned[p.id]) setTimeout(() => { FX.banner('CHÁY BÀI!', { kind: 'red', sub: `${UI.esc(p.name)} chưa đánh được lá nào`, duration: 1600 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose'); }, 900);
+        if (p.burned && !prev.burned[p.id]) setTimeout(() => { FX.banner('CHÁY BÀI!', { kind: 'red', sub: `${UI.esc(p.name)} chưa đánh được lá nào`, duration: 1600 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose', 'seat-' + ctx.me); }, 900);
       });
     }
 

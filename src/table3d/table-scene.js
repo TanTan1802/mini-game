@@ -50,7 +50,8 @@ export class TableScene {
     this.handPlane.visible = false;
     this.table = { cx: 0, cy: 0, tilt: 0.4, n: new Vector3(0, 0, 1), p: new Vector3() };
 
-    this.atlasCanvas = drawAtlas(TIERS[this.tierIdx].cell);
+    this.big = document.documentElement.classList.contains('big-mode');
+    this.atlasCanvas = drawAtlas(TIERS[this.tierIdx].cell, this.big);
     this.atlas = new CanvasTexture(this.atlasCanvas);
     this.atlas.colorSpace = SRGBColorSpace;
     this.atlas.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
@@ -243,7 +244,7 @@ export class TableScene {
 
   /** Vẽ lại atlas (vd. phông chữ vừa tải xong). */
   redrawAtlas() {
-    const fresh = drawAtlas(TIERS[this.tierIdx].cell);
+    const fresh = drawAtlas(TIERS[this.tierIdx].cell, this.big);
     const g = this.atlasCanvas.getContext('2d');
     if (fresh.width !== this.atlasCanvas.width || fresh.height !== this.atlasCanvas.height) {
       // đổi kích thước: texture trên GPU được cấp vùng nhớ cố định theo kích thước cũ (texStorage2D)

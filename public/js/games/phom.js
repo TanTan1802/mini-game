@@ -48,7 +48,7 @@
       const turn = s.turn === p.id && s.phase === 'play';
       // Bàn rộng (máy tính): người ngồi trên / dưới đặt bài đánh sang bên phải ghế cho khỏi đè nọc giữa bàn
       const wide = window.innerWidth > 700;
-      const pp = wide && Math.abs(pos.x - 50) < 12 ? { x: pos.x + 19, y: pos.y + (pos.y > 50 ? -4 : 4) } : UI.lerp(pos, { x: 50, y: 50 }, isMe ? 0.36 : 0.44);
+      const pp = wide && Math.abs(pos.x - 50) < 12 ? { x: pos.x + 17, y: pos.y + (pos.y > 50 ? -15 : 16) } : UI.lerp(pos, { x: 50, y: 50 }, isMe ? 0.36 : 0.44);
       const eatable = s.lastDiscard && s.lastDiscard.by === p.id && o && o.canEat ? s.lastDiscard.card : null;
       // bài đánh: lá mới nhất nổi lên; lá ăn được thì sáng viền
       const disc = p.discards.map((c, j) => UI.card(c, {
@@ -218,7 +218,7 @@
       s.players.forEach((p) => {
         if (p.done && !prev.done[p.id] && !p.u) {
           setTimeout(() => {
-            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose'); }
+            if (p.mom) { FX.banner('MÓM', { kind: 'red', sub: `${UI.esc(p.name)} không có phỏm nào`, duration: 1300 }); UI.sfx('bad'); if (g3d && p.id === ctx.me) Table3D.fx('lose', 'seat-' + ctx.me); }
             else UI.sfx('land');
             const pond = root.querySelector(`[data-key="pond-${p.id}"]`);
             if (pond && !p.mom) FX.sparkle(pond, 8);
@@ -232,7 +232,7 @@
           else { FX.banner('VỀ NHẤT', { sub: `${UI.esc(win.name)} · ${win.points} điểm`, duration: 1800 }); UI.sfx(win.id === ctx.me ? 'fanfare' : 'win'); if (win.id === ctx.me) FX.confetti(); }
           if (g3d) Table3D.fx('win', 'seat-' + win.id); else FX.zoom(table);
           const lastR = s.result.ranking[s.result.ranking.length - 1];
-          if (g3d && lastR && lastR.id === ctx.me && !lastR.mom) setTimeout(() => Table3D.fx('lose'), 500);
+          if (g3d && lastR && lastR.id === ctx.me && !lastR.mom) setTimeout(() => Table3D.fx('lose', 'seat-' + ctx.me), 500);
         }, 600);
       }
       // điểm thay đổi

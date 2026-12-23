@@ -133,7 +133,7 @@ export class CardAnimationController {
     const t0 = this.gsap.ticker.time + 0.25;
     pile.forEach((c, k) => { c.shineAt = t0 + k * 0.07; });
     sc.cards.dirty = true;
-    this.lampFlash(2.6, 1.2);
+    this.lampFlash(1.9, 1.2);
     sc.keepAlive(1100 + pile.length * 70);
     sc.requestRender();
   }
@@ -150,15 +150,21 @@ export class CardAnimationController {
     this._track(tl);
   }
 
-  /** Thua (về bét, móm, quắc…): bài trên tay xỉu xuống, ngả ra sau và tối đi một lúc. */
-  lose() {
-    const hand = [...this.cards.values()].filter((c) => c.zone === 'hand' && !this._busyCard(c));
-    hand.forEach((c, k) => {
-      const base = { y: c.y, z: c.z, rx: c.rx, dim: c.dim };
-      const tl = this._timeline(c, 'pos', { delay: k * 0.03 });
-      tl.to(c, { y: base.y - 16, z: base.z - 6, rx: base.rx - 0.32, dim: 0.85, duration: 0.55, ease: 'power2.in' })
-        .to(c, { rz: c.rz + 0.06, duration: 0.07, ease: 'sine.inOut', yoyo: true, repeat: 3 })
-        .to(c, { y: base.y, z: base.z, rx: base.rx, dim: base.dim, duration: 0.6, ease: 'power2.out' }, '+=0.9');
+  /**
+   * Thua (về bét, móm, quắc…): bài của mình xỉu xuống, ngả ra sau và tối đi một lúc.
+   * Hết ván mà tay bài đã nhường chỗ cho bảng kết quả → dùng các lá đang ngửa trước ghế mình (`anchor`).
+   */
+  lose(anchor) {
+    const idle = (c) => c.item && (!this._busyCard(c) || c.tw.pos.sliding);
+    let mine = [...this.cards.values()].filter((c) => c.zone === 'hand' && idle(c));
+    if (!mine.length && anchor) mine = [...this.cards.values()].filter((c) => c.item && c.item.seat === anchor && c.card && idle(c));
+    mine.forEach((c, k) => {
+      const t = this._target(c.item); // đích thật, không phải chỗ đang trượt dở
+      const dim = this._fx(c.item).dim;
+      const drop = Math.max(9, t.s * 0.24);
+      const tl = this._timeline(c, 'pos', { delay: k * 0.04 });
+      tl.to(c, { x: t.x, y: t.y - drop, z: t.z, rx: t.rx - 0.42, rz: t.rz + (k % 2 ? -0.07 : 0.07), s: t.s, dim: 1, duration: 0.6, ease: 'bounce.out' })
+        .to(c, { ...t, dim, duration: 0.6, ease: 'power2.inOut' }, '+=1.1');
     });
     this.scene.requestRender();
   }

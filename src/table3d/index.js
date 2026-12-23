@@ -25,6 +25,8 @@ function create(host, opts = {}) {
     sync(root, hints) {
       const snap = readSnapshot(root);
       if (!snap) return false;
+      const big = document.documentElement.classList.contains('big-mode');
+      if (big !== scene.big) { scene.big = big; scene.redrawAtlas(); }
       anim.sync(snap, hints || {});
       return true;
     },
@@ -32,7 +34,7 @@ function create(host, opts = {}) {
     fx(name, arg) {
       if (name === 'win') anim.win(arg);
       else if (name === 'chop') anim.chop();
-      else if (name === 'lose') anim.lose();
+      else if (name === 'lose') anim.lose(arg);
       else if (name === 'fly' && arg) anim.flight(arg.from, arg.to, arg.delay);
     },
     setSlow(f) { gsap.globalTimeline.timeScale(f ? 1 / f : 1); },

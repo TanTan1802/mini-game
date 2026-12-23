@@ -27,7 +27,7 @@ const UI = {
     const sym = UI.SUIT_SYMBOL[suit];
     const face = ['J', 'Q', 'K'].includes(rank);
     const center = face
-      ? `<span class="c-face"><b>${rank}</b><i>${sym}</i></span>`
+      ? ART.courtSVG(rank, red)
       : rank === 'A' ? `<span class="c-ace">${sym}</span>` : `<span class="c-big">${sym}</span>`;
     return `<div class="${cls.join(' ')} ${red ? 'red' : 'black'}" data-card="${card}"${extra}><div class="pc-flip">
       <div class="pc-front"><span class="c-idx"><b>${rank}</b><i>${sym}</i></span>${center}<span class="c-idx br"><b>${rank}</b><i>${sym}</i></span></div>
