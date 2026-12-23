@@ -177,11 +177,18 @@
     // ---- Hiệu ứng ----
     const table = root.querySelector('#ct-table');
     const stock = root.querySelector('.ph-stock');
+    // Bàn 3D (nếu bật): lá bài vẽ bằng WebGL, các hiệu ứng bay bài DOM bên dưới được bỏ qua
+    const lt0 = s.lastTake;
+    const drewNow = prev && !newDeal && lt0 && !lt0.eat && (!prev.lastTake || lt0.n !== prev.lastTake.n);
+    const g3d = !!(window.Table3D && Table3D.sync(root, {
+      deal: newDeal && s.phase === 'play',
+      flights: drewNow && lt0.id !== ctx.me ? [{ from: 'stock', to: 'seat-' + lt0.id }] : null,
+    }));
     if (newDeal && s.phase === 'play') {
       UI.sfx('shuffle');
       setTimeout(() => UI.sfx('deal'), 400);
-      FX.deckStack(root.querySelector('.deck'), 1600);
-      for (let r = 0; r < 3; r++) {
+      if (!g3d) FX.deckStack(root.querySelector('.deck'), 1600);
+      for (let r = 0; r < 3 && !g3d; r++) {
         s.players.forEach((p, i) => {
           const k = (i - myIdx + n) % n;
           const target = p.id === ctx.me ? root.querySelector('#ph-hand') : root.querySelector(`[data-anchor="seat-${p.id}"] .seat-av`);
@@ -195,7 +202,7 @@
       if (lt && (!prev.lastTake || lt.n !== prev.lastTake.n)) {
         if (!lt.eat) {
           const target = lt.id === ctx.me ? root.querySelector('#ph-hand') : root.querySelector(`[data-anchor="seat-${lt.id}"] .seat-av`);
-          if (target && stock) FX.fly(UI.card(null, { back: true }), stock, target, { duration: 420, rotate: 20, scaleTo: lt.id === ctx.me ? 1 : 0.5, fadeOut: true, cls: 'card-ghost' });
+          if (target && stock && !g3d) FX.fly(UI.card(null, { back: true }), stock, target, { duration: 420, rotate: 20, scaleTo: lt.id === ctx.me ? 1 : 0.5, fadeOut: true, cls: 'card-ghost' });
           UI.sfx('deal');
         } else {
           const eater = s.players.find((p) => p.id === lt.id);
@@ -223,7 +230,7 @@
         setTimeout(() => {
           if (s.result.u) { FX.banner('Ù!', { sub: UI.esc(s.result.u), duration: 2200 }); FX.confetti(); UI.sfx('fanfare'); }
           else { FX.banner('VỀ NHẤT', { sub: `${UI.esc(win.name)} · ${win.points} điểm`, duration: 1800 }); UI.sfx(win.id === ctx.me ? 'fanfare' : 'win'); if (win.id === ctx.me) FX.confetti(); }
-          FX.zoom(table);
+          if (g3d) Table3D.fx('win', 'seat-' + win.id); else FX.zoom(table);
         }, 600);
       }
       // điểm thay đổi
@@ -290,5 +297,5 @@
     return '👆 Chạm một lá để chọn, chạm lần nữa (hoặc bấm <b>Đánh</b>) là đánh. Lá viền vàng là gợi ý; phỏm được tô màu viền, lá nền vàng là lá đã ăn, lá mờ thì không đánh được.';
   }
 
-  window.GameViews.phom = { render };
+  window.GameViews.phom = { render, uses3d: true };
 })();

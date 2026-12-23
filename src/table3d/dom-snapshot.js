@@ -27,8 +27,42 @@ function totalAngle(el, stop, cache) {
 
 const center = (r, o) => ({ x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top });
 
+/** Vùng của lá theo phần tử cha gần nhất (thứ tự quan trọng: vùng hẹp trước). */
+const ZONES = [
+  ['.hand-fan', 'hand'],
+  // Tiến Lên / Sâm Lốc
+  ['.pile-cur', 'pile'],
+  ['.pile-old', 'old'],
+  ['.seat-cards.reveal', 'reveal'],
+  // Phỏm
+  ['.ph-stock', 'stock'],
+  ['.ph-row.disc', 'pond'],
+  ['.ph-melds', 'meld'],
+  ['.ph-eaten', 'eaten'],
+  // chung
+  ['.seat-cards', 'seat'],
+];
+
+/** "#f2c94c" / "rgb(…)" → [r, g, b] 0..1 (tuyến tính, cho shader). */
+function rgbOf(str) {
+  if (!str) return null;
+  str = str.trim();
+  let r, g, b;
+  const hex = str.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    r = n >> 16; g = (n >> 8) & 255; b = n & 255;
+  } else {
+    const m = str.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    [r, g, b] = m[1].split(',').map(Number);
+  }
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return [lin(r), lin(g), lin(b)];
+}
+
 /**
- * @param root  #game-root (có .ct-wrap của Tiến Lên / Sâm Lốc)
+ * @param root  #game-root (bàn bài có .ct-wrap + .ct-felt: Tiến Lên, Sâm Lốc, Phỏm)
  * @returns {null | {W, H, table, hand, anchors, items, myTurn, hasPlay}}
  */
 export function readSnapshot(root) {
@@ -37,6 +71,7 @@ export function readSnapshot(root) {
   if (!wrap || !felt) return null;
   const o = root.getBoundingClientRect();
   const cache = new Map();
+  const tints = new Map();
   const fr = felt.getBoundingClientRect();
   const tiltDeg = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--table-tilt')) || 0;
   const lite = document.body.classList.contains('lite');
@@ -50,7 +85,7 @@ export function readSnapshot(root) {
     myTurn: !!root.querySelector('.my-panel.active'),
     hasPlay: !!root.querySelector('.pile-cur'),
   };
-  const handEl = root.querySelector('#tl-hand');
+  const handEl = root.querySelector('.my-panel .hand-fan');
   if (handEl) {
     const hr = handEl.getBoundingClientRect();
     snap.hand = { ...center(hr, o), w: hr.width, h: hr.height };
@@ -60,21 +95,29 @@ export function readSnapshot(root) {
     const target = id.startsWith('seat-') ? a.querySelector('.seat-av') || a : a;
     snap.anchors[id] = center(target.getBoundingClientRect(), o);
   }
+  const stockCan = !!root.querySelector('.ph-stock.can');
   const zoneCount = {};
-  const cards = root.querySelectorAll('.ct-table .playing-card, #tl-hand .playing-card');
+  const cards = root.querySelectorAll('.ct-table .playing-card, .my-panel .hand-fan .playing-card');
   for (const el of cards) {
     if (el.closest('.deck')) continue;
-    const zone = el.closest('#tl-hand') ? 'hand'
-      : el.closest('.pile-cur') ? 'pile'
-      : el.closest('.pile-old') ? 'old'
-      : el.closest('.seat-cards.reveal') ? 'reveal'
-      : el.closest('.seat-cards') ? 'seat' : 'table';
+    let zone = 'table';
+    let zoneEl = null;
+    for (const [sel, z] of ZONES) { zoneEl = el.closest(sel); if (zoneEl) { zone = z; break; } }
+    // chủ của lá: ghế chứa lá, hoặc chồng bài đánh / phỏm của người đó (data-key="pond-<id>")
     const seatEl = el.closest('[data-anchor^="seat-"]');
-    const seat = seatEl ? seatEl.dataset.anchor : null;
+    const pondEl = !seatEl && el.closest('[data-key^="pond-"]');
+    const seat = seatEl ? seatEl.dataset.anchor : pondEl ? 'seat-' + pondEl.dataset.key.slice(5) : null;
     const card = el.classList.contains('back') ? null : el.dataset.card || null;
     const zk = zone + '|' + (seat || '');
     const order = (zoneCount[zk] = (zoneCount[zk] || 0) + 1) - 1;
     const key = card || `B:${seat || zone}:${el.dataset.key || order}`;
+    // màu viền nhóm phỏm (biến CSS --mc trên lá hoặc hàng chứa lá)
+    const gEl = el.matches('.g0,.g1,.g2,.g3') ? el : el.closest('.ph-row.meld');
+    let tint = null;
+    if (gEl) {
+      if (!tints.has(gEl)) tints.set(gEl, rgbOf(getComputedStyle(gEl).getPropertyValue('--mc')));
+      tint = tints.get(gEl);
+    }
     const r = el.getBoundingClientRect();
     snap.items.push({
       key, card, zone, seat, order,
@@ -83,8 +126,10 @@ export function readSnapshot(root) {
       h: el.offsetHeight,
       rot: totalAngle(el, wrap, cache),
       selected: el.classList.contains('selected'),
-      highlight: el.classList.contains('highlight'),
+      highlight: el.classList.contains('highlight') || (zone === 'stock' && stockCan && !el.nextElementSibling?.classList.contains('playing-card')),
       unplayable: el.classList.contains('unplayable'),
+      eaten: el.classList.contains('ph-ate') || zone === 'eaten',
+      tint,
       from: el.dataset.flipFrom || null,
       delay: Number(el.dataset.flipDelay || 0),
     });

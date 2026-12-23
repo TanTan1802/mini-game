@@ -3,12 +3,13 @@
 //   instanceMatrix  — vị trí/xoay/cỡ
 //   atlasIndex      — ô mặt trước trong atlas (mặt sau luôn là ô lưng bài: shader chọn theo gl_FrontFacing)
 //   cardFx (vec4)   — x: viền sáng (glow) · y: nhấp nhô (bob) · z: làm mờ (lá không đánh được) · w: nhịp nháy
+//   cardTint (vec4) — rgb: màu viền nhóm (phỏm) · a: 0 = không viền, 1 = có viền, +2 = lá đã ăn (giấy vàng + huy hiệu ĂN)
 // Nhấp nhô + nhịp nháy chạy trong shader theo uTime → không phải cập nhật ma trận mỗi khung hình.
 import {
   InstancedMesh, MeshStandardMaterial, ShapeGeometry, Shape, InstancedBufferAttribute,
   DynamicDrawUsage, DoubleSide, Matrix4, Quaternion, Euler, Vector3, Float32BufferAttribute,
 } from 'three';
-import { COLS, ROWS, BACK } from './atlas.js';
+import { COLS, ROWS, BACK, BADGE_EAT } from './atlas.js';
 
 export const CARD_RATIO = 1.4; // cao / rộng (giống lá DOM)
 
@@ -50,27 +51,34 @@ export class CardInstancer {
     this.atlasAttr = new InstancedBufferAttribute(new Float32Array(max), 1);
     this.fxAttr = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
     this.atlasAttr.setUsage(DynamicDrawUsage);
+    this.tintAttr = new InstancedBufferAttribute(new Float32Array(max * 4), 4);
     this.fxAttr.setUsage(DynamicDrawUsage);
+    this.tintAttr.setUsage(DynamicDrawUsage);
     geo.setAttribute('atlasIndex', this.atlasAttr);
     geo.setAttribute('cardFx', this.fxAttr);
+    geo.setAttribute('cardTint', this.tintAttr);
 
     const mat = new MeshStandardMaterial({ map: atlas, roughness: 0.5, metalness: 0.02, side: DoubleSide });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = this.uTime;
       shader.uniforms.uCells = { value: [COLS, ROWS] };
       shader.uniforms.uBack = { value: BACK };
+      shader.uniforms.uBadge = { value: BADGE_EAT };
       // ---- vertex: truyền chỉ số atlas + hiệu ứng; nhấp nhô theo trục "lên" của màn hình ----
       shader.vertexShader = `
         attribute float atlasIndex;
         attribute vec4 cardFx;
+        attribute vec4 cardTint;
         uniform float uTime;
         varying float vAtlas;
         varying vec4 vFx;
+        varying vec4 vTint;
         varying vec2 vCardUv;
         ${shader.vertexShader}`
         .replace('#include <uv_vertex>', `#include <uv_vertex>
           vAtlas = atlasIndex;
           vFx = cardFx;
+          vTint = cardTint;
           vCardUv = uv;`)
         .replace('#include <project_vertex>', `
           vec4 mvPosition = vec4( transformed, 1.0 );
@@ -86,19 +94,42 @@ export class CardInstancer {
         uniform float uTime;
         uniform vec2 uCells;
         uniform float uBack;
+        uniform float uBadge;
         varying float vAtlas;
         varying vec4 vFx;
+        varying vec4 vTint;
         varying vec2 vCardUv;
+        vec2 cellUv(float idx, vec2 cuv) {
+          cuv = mix(vec2(0.004), vec2(0.996), cuv);           // chừa nửa texel: không lem sang ô bên cạnh
+          float col = mod(idx, uCells.x);
+          float row = floor(idx / uCells.x);
+          return (cuv + vec2(col, uCells.y - 1.0 - row)) / uCells;
+        }
         ${shader.fragmentShader}`
         .replace('#include <map_fragment>', `
           float idx = gl_FrontFacing ? vAtlas : uBack;
           vec2 cuv = vCardUv;
           if (!gl_FrontFacing) cuv.x = 1.0 - cuv.x;          // mặt sau nhìn từ phía kia: lật ngang lại
-          cuv = mix(vec2(0.004), vec2(0.996), cuv);           // chừa nửa texel: không lem sang ô bên cạnh
-          float col = mod(idx, uCells.x);
-          float row = floor(idx / uCells.x);
-          vec2 atlasUv = (cuv + vec2(col, uCells.y - 1.0 - row)) / uCells;
-          vec4 texel = texture2D(map, atlasUv);
+          vec4 texel = texture2D(map, cellUv(idx, cuv));
+          bool front = gl_FrontFacing;
+          float eaten = step(1.5, vTint.a);
+          float edgeOn = vTint.a - 2.0 * eaten;
+          if (front && eaten > 0.5) {
+            // lá đã ăn: giấy vàng (như lá DOM) + huy hiệu "ĂN" dưới góc trên-trái
+            texel.rgb *= mix(vec3(1.0, 0.97, 0.82), vec3(0.98, 0.86, 0.55), 1.0 - vCardUv.y);
+            vec2 b = (vCardUv - vec2(0.05, 0.465)) / vec2(0.27, 0.105);
+            if (b.x > 0.0 && b.x < 1.0 && b.y > 0.0 && b.y < 1.0) {
+              vec4 bt = texture2D(map, cellUv(uBadge, b));
+              texel.rgb = mix(texel.rgb, bt.rgb, bt.a);
+            }
+          }
+          if (front && edgeOn > 0.0) {
+            // viền màu nhóm phỏm: viền mảnh quanh lá + dải đậm ở mép dưới (giống lá DOM)
+            vec2 e = min(vCardUv, 1.0 - vCardUv) * vec2(1.0, 1.4);
+            float ring = 1.0 - smoothstep(0.022, 0.034, min(e.x, e.y));
+            float band = 1.0 - smoothstep(0.05, 0.062, vCardUv.y * 1.4);
+            texel.rgb = mix(texel.rgb, vTint.rgb, max(ring, band) * edgeOn);
+          }
           diffuseColor *= texel;
           // lá không đánh được: xám + tối bớt
           float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -111,7 +142,7 @@ export class CardInstancer {
           totalEmissiveRadiance += vec3(1.0, 0.78, 0.25) * vFx.x * pulse * (edge * 1.6 + 0.08);
           totalEmissiveRadiance += diffuseColor.rgb * 0.16; // giấy tự sáng nhẹ: giữ màu kem như lá DOM`);
     };
-    mat.customProgramCacheKey = () => 'vct-card-v1';
+    mat.customProgramCacheKey = () => 'vct-card-v2';
     this.material = mat;
 
     this.mesh = new InstancedMesh(geo, mat, max);
@@ -173,6 +204,12 @@ export class CardInstancer {
     f[i * 4 + 1] = c.bob || 0;
     f[i * 4 + 2] = c.dim || 0;
     f[i * 4 + 3] = c.pulse || 0;
+    const t = this.tintAttr.array;
+    const tint = c.tint;
+    t[i * 4] = tint ? tint[0] : 0;
+    t[i * 4 + 1] = tint ? tint[1] : 0;
+    t[i * 4 + 2] = tint ? tint[2] : 0;
+    t[i * 4 + 3] = (tint ? 1 : 0) + (c.eaten ? 2 : 0);
     this.dirty = true;
   }
 
@@ -187,6 +224,7 @@ export class CardInstancer {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.atlasAttr.needsUpdate = true;
     this.fxAttr.needsUpdate = true;
+    this.tintAttr.needsUpdate = true;
     this.dirty = false;
   }
 

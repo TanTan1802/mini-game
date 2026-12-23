@@ -17,6 +17,10 @@ export const TIMING = {
   move: 0.42, handMove: 0.24, clear: 0.52, remove: 0.3, reveal: 0.5, win: 1.25,
 };
 
+/** Độ nhấc khỏi mặt bàn theo vùng (px) — vùng nằm trên phải cao hơn để không lẫn chiều sâu. */
+const LIFT = { old: 1.5, pile: 8, stock: 2, pond: 3, meld: 3, eaten: 4, seat: 3, reveal: 3 };
+const sameTint = (a, b) => (!a && !b) || (a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]);
+
 export class CardAnimationController {
   constructor(scene, gsap) {
     this.scene = scene;
@@ -50,6 +54,8 @@ export class CardAnimationController {
         case 'deal': this._deal(it, op.delay); break;
         case 'play': this._play(it, op.from, op.delay, hints.chop); break;
         case 'reveal': this._reveal(it, op.from, op.delay); break;
+        case 'draw': this._draw(it, op.from); break;
+        case 'toss': this._toss(this.cards.get(op.key), it, op.delay); break;
         case 'appear': this._appear(it); break;
         case 'move': this._move(this.cards.get(op.key), it); break;
         case 'clear': this._clear(this.cards.get(op.key), op.to, op.delay); break;
@@ -57,7 +63,15 @@ export class CardAnimationController {
         default: break;
       }
     }
-    for (const [key, c] of this.cards) { const it = byKey.get(key); if (it) c.item = it; }
+    for (const [key, c] of this.cards) {
+      const it = byKey.get(key);
+      if (!it) continue;
+      c.item = it;
+      // màu viền phỏm / lá đã ăn đổi theo bài trên tay (xếp lại phỏm khi bốc / ăn)
+      if (!sameTint(c.tint, it.tint) || !!c.eaten !== !!it.eaten) { c.tint = it.tint; c.eaten = it.eaten; sc.cards.dirty = true; }
+    }
+    // người khác bốc bài: lá úp bay từ nọc về ghế
+    for (const d of hints.flights || []) this.flight(d.from, d.to, d.delay || 0);
     if (hints.deal) this._deckStack();
     // hiệu ứng nền: viền sáng / nhấp nhô / làm mờ
     let ambient = false;
@@ -92,7 +106,9 @@ export class CardAnimationController {
   /** Thắng ván: bài giữa bàn xoay + phóng nhẹ, camera zoom nhẹ, hạt vàng. */
   win(anchor) {
     const sc = this.scene;
-    const pile = [...this.cards.values()].filter((c) => c.zone === 'pile');
+    // Tiến Lên: bộ bài vừa đánh · Phỏm: các phỏm người thắng vừa hạ
+    let pile = [...this.cards.values()].filter((c) => c.zone === 'pile');
+    if (!pile.length) pile = [...this.cards.values()].filter((c) => c.zone === 'meld' && c.item && c.item.seat === anchor).slice(0, 12);
     pile.forEach((c, k) => {
       const base = { z: c.z, s: c.s, rz: c.rz };
       const tl = this._timeline(c, 'pos', { delay: k * 0.05 });
@@ -154,6 +170,37 @@ export class CardAnimationController {
     const t = this._target(it);
     const c = this._create(it, this._fromAnchor(from, t.s * 0.6, true, 6));
     this._fly(c, t, { delay: delayMs / 1000, duration: TIMING.reveal, ease: 'power2.out', arc: t.s * 0.8 });
+  }
+
+  /** Bốc bài: lá mới trên tay bay úp từ nọc, lật lên giữa đường. */
+  _draw(it, from) {
+    const t = this._target(it);
+    const c = this._create(it, this._fromAnchor(this.snap && this.snap.anchors[from] ? from : 'deck', t.s * 0.55, true, 8));
+    this._fly(c, t, { duration: TIMING.deal, ease: 'power2.out', arc: t.s * 1.3, wobble: 0.3, scaleEase: 'back.out(1.4)', scaleDuration: TIMING.dealScale });
+  }
+
+  /** Lá đổi vùng trên bàn (ăn bài: từ bài đánh về tay / ghế người ăn). */
+  _toss(c, it, delayMs) {
+    if (!c) { this._appear(it); return; }
+    c.zone = it.zone;
+    c.item = it;
+    const t = this._target(it);
+    this._fly(c, t, { delay: (delayMs || 0) / 1000, lift: 14, duration: TIMING.play, ease: 'power3.out', arc: Math.max(t.s, c.s) * 1.8, wobble: 0.3, bump: 1.1, flash: true });
+  }
+
+  /** Lá úp bay từ mốc này sang mốc kia rồi biến mất (bốc bài của đối thủ). */
+  flight(from, to, delayMs) {
+    const sn = this.snap;
+    const a = sn && sn.anchors[to];
+    if (!a) return;
+    const st = this._fromAnchor(from, this.scene.sizeAt(46, 8), true, 8);
+    const c = this._create({ key: 'FLY:' + this.uid++, card: null, zone: 'deck' }, st);
+    this._retire(c);
+    const p = this.scene.onTable(a.x, a.y, 16);
+    const tl = this._fly(c, { x: p.x, y: p.y, z: p.z, rx: st.rx, ry: Math.PI, rz: (Math.random() - 0.5) * 0.8, s: st.s * 0.55 }, {
+      delay: (delayMs || 0) / 1000, duration: TIMING.deal * 0.8, ease: 'power2.inOut', arc: st.s * 1.2,
+    });
+    tl.to(c, { s: 0.0001, duration: 0.12, ease: 'power2.in' }).add(() => this._free(c));
   }
 
   _appear(it) {
@@ -272,7 +319,7 @@ export class CardAnimationController {
       const p = sc.flat(it.x, it.y - (hover ? 11 : 0), z);
       return { x: p.x, y: p.y, z: p.z, rx: hover ? 0.16 : 0, ry: 0, rz: -rad(it.rot), s: sc.sizeAt(it.w, z) };
     }
-    const lift = (it.zone === 'old' ? 1.5 : it.zone === 'pile' ? 8 : 3) + it.order * 2.5;
+    const lift = (LIFT[it.zone] || 3) + it.order * (it.zone === 'stock' ? 1.6 : 2.5);
     const p = sc.onTable(it.x, it.y, lift);
     return { x: p.x, y: p.y, z: p.z, rx: -sc.table.tilt, ry: face ? 0 : Math.PI, rz: (face ? -1 : 1) * rad(it.rot), s: sc.sizeAt(it.w, p.z) };
   }
@@ -299,7 +346,7 @@ export class CardAnimationController {
   // ---------- Quản lý lá / timeline ----------
   _create(it, st) {
     const c = {
-      key: it.key, card: it.card, zone: it.zone, item: it, atlas: it.card ? atlasIndex(it.card) : BACK,
+      key: it.key, card: it.card, zone: it.zone, item: it, atlas: it.card ? atlasIndex(it.card) : BACK, tint: it.tint || null, eaten: !!it.eaten,
       x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, glow: 0, bob: 0, dim: 0, pulse: 0, idx: -1, tw: {},
       ...st,
     };

@@ -1,12 +1,15 @@
 // Texture Atlas: vẽ 52 lá + lưng bài lên MỘT canvas (13 cột × 5 hàng) bằng Canvas 2D,
 // theo đúng kiểu lá bài DOM hiện có (giấy kem, chữ Playfair, chất ♠♣♦♥). Không cần file ảnh.
 //   hàng 0..3: ♠ ♣ ♦ ♥ ; cột: A 2 3 … 10 J Q K
-//   hàng 4: cột 0 = lưng bài
+//   hàng 4: cột 0 = lưng bài · cột 1 = huy hiệu "ĂN" (Phỏm: lá đã ăn)
 export const COLS = 13;
 export const ROWS = 5;
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 export const SUITS = ['S', 'C', 'D', 'H'];
 export const BACK = 52;
+export const BADGE_EAT = 53;
+/** Ô huy hiệu hiện trên lá: rộng / cao theo tỉ lệ thật trên lá (xem shader). */
+export const BADGE_ASPECT = 1.86;
 const SYM = { S: '♠', C: '♣', D: '♦', H: '♥' };
 const TEXT = '\uFE0E'; // ép ký tự chất hiện dạng chữ (không thành emoji màu trên Android)
 
@@ -39,6 +42,7 @@ export function drawAtlas(cell = 150, doc = document) {
     for (let r = 0; r < 13; r++) drawFace(g, r * W, s * H, W, H, RANKS[r], SUITS[s], serif);
   }
   drawBack(g, 0, 4 * H, W, H, serif);
+  drawBadge(g, W, 4 * H, W, H);
   return cv;
 }
 
@@ -153,6 +157,27 @@ function drawBack(g, x, y, w, h, serif) {
   g.textBaseline = 'middle';
   g.font = `${Math.round(w * 0.38)}px ${serif}`;
   g.fillText('♠' + TEXT, x + w / 2, y + h / 2);
+  g.restore();
+}
+
+/** Huy hiệu "ĂN": vẽ ở tỉ lệ BADGE_ASPECT rồi kéo giãn phủ kín ô (shader co lại đúng tỉ lệ). */
+function drawBadge(g, x, y, w, h) {
+  const bw = w;
+  const bh = w / BADGE_ASPECT;
+  g.save();
+  g.translate(x, y);
+  g.scale(1, h / bh);
+  const grd = g.createLinearGradient(0, 0, 0, bh);
+  grd.addColorStop(0, '#ffe27a');
+  grd.addColorStop(1, '#d4a017');
+  g.fillStyle = grd;
+  roundRect(g, bw * 0.03, bh * 0.06, bw * 0.94, bh * 0.88, bh * 0.4);
+  g.fill();
+  g.fillStyle = '#5a3d00';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `900 ${Math.round(bh * 0.66)}px "Be Vietnam Pro", system-ui, sans-serif`;
+  g.fillText('ĂN', bw / 2, bh * 0.54);
   g.restore();
 }
 

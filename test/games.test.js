@@ -1175,6 +1175,16 @@ test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bà
   ops = plan(zones(cleared), [...cleared, it('KH', 'reveal', { seat: 'seat-c', order: 2 }), it('QQ', 'table')], {});
   assert.deepStrictEqual(ops.find((o) => o.key === 'KH'), { type: 'reveal', key: 'KH', from: 'seat-c', delay: 110 });
   assert.strictEqual(ops.find((o) => o.key === 'QQ').type, 'appear');
+  // 6. Phỏm: bốc bài (lá mới trên tay bay từ nọc), đối thủ đánh ra trước mặt, ăn bài, hạ phỏm
+  const ph = [it('4S', 'hand'), it('9C', 'pond', { seat: 'seat-b' }), it('B:stock:st1', 'stock')];
+  ops = plan(zones(ph), [...ph, it('7H', 'hand', { order: 1 })], {});
+  assert.deepStrictEqual(ops.find((o) => o.key === '7H'), { type: 'draw', key: '7H', from: 'stock', delay: 0 });
+  ops = plan(zones(ph), [...ph, it('JD', 'pond', { seat: 'seat-c', from: 'seat-c' })], {});
+  assert.strictEqual(ops.find((o) => o.key === 'JD').type, 'play');
+  ops = plan(zones(ph), [it('4S', 'hand'), it('9C', 'hand', { order: 1 }), ph[2]], {});
+  assert.deepStrictEqual(ops.find((o) => o.key === '9C'), { type: 'toss', key: '9C', toHand: true, delay: 40 }, 'ăn: bài đánh bay về tay');
+  ops = plan(zones(ph), [it('4S', 'meld', { seat: 'seat-a' }), ph[1], it('5D', 'meld', { seat: 'seat-c' })], {});
+  assert.deepStrictEqual(ops.map((o) => [o.key, o.type]), [['4S', 'play'], ['9C', 'move'], ['5D', 'reveal'], ['B:stock:st1', 'remove']]);
 });
 
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {

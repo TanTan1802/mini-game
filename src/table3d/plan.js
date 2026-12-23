@@ -2,13 +2,16 @@
 // So sánh các lá đang vẽ (prev: Map key → {zone}) với ảnh chụp DOM mới (items) và gợi ý của
 // giao diện game (hints) → danh sách thao tác cho CardAnimationController.
 //
-// Vùng (zone): 'hand' tay mình · 'pile' bộ vừa đánh · 'old' bộ bị chặn · 'seat' lưng bài trước ghế
-//              · 'reveal' bài lật ngửa của đối thủ khi hết ván · 'table' khác
+// Vùng (zone): 'hand' tay mình · 'seat' lưng bài trước ghế · 'table' khác
+//   Tiến Lên / Sâm Lốc: 'pile' bộ vừa đánh · 'old' bộ bị chặn · 'reveal' bài đối thủ lật ngửa khi hết ván
+//   Phỏm: 'stock' nọc · 'pond' bài đánh trước mặt · 'meld' phỏm đã hạ · 'eaten' lá đối thủ đã ăn
 // Thao tác (type):
 //   gather  — ván mới: lá cũ thu về giữa bàn rồi biến mất
 //   deal    — chia bài: từ bộ bài giữa bàn bay tới tay / ghế (delay theo vòng chia)
 //   play    — đánh bài: từ tay mình (from = null) hoặc từ ghế đối thủ (from = 'seat-…', lá úp lật lên)
-//   reveal  — hết ván: bài đối thủ lật ngửa tại ghế
+//   draw    — bốc bài: lá mới trên tay bay úp từ nọc rồi lật lên
+//   toss    — lá đổi vùng ngoài tay (ăn bài: bài đánh → tay / ghế người ăn; gửi bài sang phỏm khác…)
+//   reveal  — bài đối thủ lật ngửa tại ghế (hết ván, hạ phỏm, lá đã ăn)
 //   appear  — lá mới không rõ nguồn (vd. vừa bật chế độ 3D): hiện lên tại chỗ
 //   move    — lá đổi chỗ / đổi vùng (xếp lại tay, bộ cũ bị đẩy sang bên…)
 //   clear   — dọn bàn: lá giữa bàn thu về phía người thắng vòng (to = 'seat-…')
@@ -18,6 +21,11 @@
 export const DEAL_STEP = 62;
 /** Khoảng trễ lớn nhất khi chia (không bắt người chơi chờ quá lâu với bài nhiều lá). */
 export const DEAL_MAX = 1500;
+
+/** Lá mới xuất hiện ở các vùng này = bài của đối thủ được lật ngửa tại chỗ. */
+const REVEAL = { reveal: 1, meld: 1, eaten: 1 };
+/** Đổi giữa các vùng này chỉ là trượt nhẹ (bộ vừa đánh bị đẩy sang "bộ cũ"). */
+const SLIDE = { pile: 1, old: 1 };
 
 export function plan(prev, items, hints = {}) {
   const ops = [];
@@ -38,15 +46,19 @@ export function plan(prev, items, hints = {}) {
       if (hints.deal && (it.zone === 'hand' || it.zone === 'seat')) {
         const k = it.zone === 'hand' ? 0 : seats.indexOf(it.seat) + 1;
         ops.push({ type: 'deal', key: it.key, delay: Math.min(DEAL_MAX, (it.order * nSeats + k) * DEAL_STEP) });
-      } else if (it.zone === 'pile' && it.from) {
+      } else if ((it.zone === 'pile' || it.zone === 'pond') && it.from) {
         ops.push({ type: 'play', key: it.key, from: it.from, delay: it.delay || 0 });
-      } else if (it.zone === 'reveal') {
+      } else if (it.zone === 'hand') {
+        ops.push({ type: 'draw', key: it.key, from: 'stock', delay: 0 });
+      } else if (REVEAL[it.zone]) {
         ops.push({ type: 'reveal', key: it.key, from: it.seat || null, delay: (it.order || 0) * 55 });
       } else {
         ops.push({ type: 'appear', key: it.key });
       }
-    } else if (p.zone === 'hand' && it.zone === 'pile') {
+    } else if (p.zone === 'hand' && it.zone !== 'hand') {
       ops.push({ type: 'play', key: it.key, from: null, delay: it.delay || 0 });
+    } else if (p.zone !== it.zone && !(SLIDE[p.zone] && SLIDE[it.zone])) {
+      ops.push({ type: 'toss', key: it.key, toHand: it.zone === 'hand', delay: (it.order || 0) * 40 });
     } else {
       ops.push({ type: 'move', key: it.key, zoneChanged: p.zone !== it.zone });
     }

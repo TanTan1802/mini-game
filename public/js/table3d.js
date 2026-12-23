@@ -5,7 +5,7 @@
 //   Tự động = bật khi máy có WebGL, không ở chế độ Nhẹ / giảm chuyển động, máy không quá yếu.
 (function () {
   const KEY = 'vct-3d';
-  const GAMES = { tienlen: 1, samloc: 1 };
+  const GAMES = { tienlen: 1, samloc: 1, phom: 1 };
   const ENGINE_SRC = 'js/table3d-engine.js';
   const LABEL = { auto: 'Tự động', on: 'Bật', off: 'Tắt' };
   let pref = (() => { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } })();
@@ -90,7 +90,7 @@
     root.__g3dHover = true;
     root.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse' || !engine || !root.classList.contains('g3d')) return;
-      const el = e.target.closest && e.target.closest('#tl-hand [data-card]');
+      const el = e.target.closest && e.target.closest('.my-panel .hand-fan [data-card]');
       engine.hover(el ? el.dataset.card : null);
     });
     root.addEventListener('pointerleave', () => { if (engine) engine.hover(null); });
@@ -98,7 +98,7 @@
 
   function merge(a, b) {
     if (!a) return Object.assign({}, b);
-    return { deal: a.deal || b.deal, clearTo: b.clearTo || a.clearTo, chop: a.chop || b.chop };
+    return { deal: a.deal || b.deal, clearTo: b.clearTo || a.clearTo, chop: a.chop || b.chop, flights: (a.flights || []).concat(b.flights || []) };
   }
 
   /**
