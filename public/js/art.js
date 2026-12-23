@@ -59,7 +59,7 @@
 
   /** SVG hình J/Q/K cho lá DOM (dùng <use> tới symbol chung nên HTML mỗi lá rất ngắn). */
   function courtSVG(rank, red) {
-    return `<svg class="c-court" viewBox="${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}" aria-hidden="true"><use href="#ct-${rank}${red ? 'r' : 'b'}"/></svg>`;
+    return `<svg class="c-court" viewBox="0 0 ${BOX.w} ${BOX.h}" aria-hidden="true"><use href="#ct-${rank}${red ? 'r' : 'b'}"/></svg>`;
   }
 
   /** Vẽ hình J/Q/K lên canvas: (x, y) góc lá, w = bề rộng lá (px). */
