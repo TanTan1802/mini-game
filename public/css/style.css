@@ -1380,3 +1380,13 @@ body.big .rp-btns button { height: 54px; min-width: 58px; font-size: 22px; }
 .pf-rival b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-rival i { font-style: normal; color: var(--muted); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .pf-tile.hot .pf-ti { animation: none; } }
+
+/* ---------- Bàn 3D (Three.js): canvas phủ lên #game-root, lá bài DOM ẩn nhưng vẫn bấm được ---------- */
+.g3d-host { position: absolute; z-index: 5; pointer-events: none; overflow: visible; }
+.g3d-host.hidden { display: none; }
+.g3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.game-root.g3d .ct-table .playing-card,
+.game-root.g3d #tl-hand .playing-card { opacity: 0 !important; transition: none !important; animation: none !important; }
+.game-root.g3d #tl-hand .playing-card * { transition: none !important; animation: none !important; }
+/* lớp 3D tự làm hiệu ứng rê chuột (nhấc + nghiêng) — tắt bản DOM để vị trí đo được không bị lệch */
+@media (hover: hover) { .game-root.g3d .hand-fan .playing-card.clickable:hover:not(.selected) { --lift: 0px; } }

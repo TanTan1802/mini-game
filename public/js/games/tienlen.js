@@ -173,15 +173,25 @@
 
     // ---- Hiệu ứng ----
     const table = root.querySelector('#ct-table');
-    if (newGame || (!prev && s.log.length < 4)) {
+    const dealNow = newGame || (!prev && s.log.length < 4);
+    const lastLog = s.log[s.log.length - 1] || '';
+    const isChop = !!newPlay && /CHẶT/.test(lastLog);
+    // Bàn 3D (Three.js) vẽ lá bài nếu đang bật; trả về false thì dùng hiệu ứng DOM như cũ
+    const g3d = !!(window.Table3D && Table3D.sync(root, {
+      deal: dealNow,
+      // hết vòng (mọi người bỏ lượt): bài giữa bàn thu về phía người đánh cuối
+      clearTo: prev && !newGame && prev.lastPlay && !s.lastPlay ? 'seat-' + prev.lastPlay.by : null,
+      chop: isChop,
+    }));
+    if (dealNow) {
       UI.sfx('shuffle');
       setTimeout(() => UI.sfx('deal'), 400);
       // Chia xong: lấp lánh nhẹ trên bài của mình
       setTimeout(() => FX.sparkle(root.querySelector('#tl-hand'), 8), 1900);
       const deck = root.querySelector('.deck');
-      FX.deckStack(deck, 1700);
+      if (!g3d) FX.deckStack(deck, 1700);
       // Chia vòng quanh: mỗi vòng mỗi người 1 lá (hiển thị 4 vòng cho gọn)
-      for (let r = 0; r < 4; r++) {
+      for (let r = 0; r < (g3d ? 0 : 4); r++) {
         s.players.forEach((p, i) => {
           const k = (i - myIdx + n) % n;
           const target = p.id === ctx.me ? root.querySelector('#tl-hand') : root.querySelector(`[data-anchor="seat-${p.id}"] .seat-av`);
@@ -193,14 +203,13 @@
       }
     }
     if (newPlay) {
-      const lastLog = s.log[s.log.length - 1] || '';
-      const isChop = /CHẶT/.test(lastLog);
       if (!isChop) setTimeout(() => UI.sfx('land'), 480); // lá chạm nỉ
       if (isChop) {
         // Bộ chặt đập xuống mạnh, nảy 2 lần, sóng lan trên nỉ, bụi bay
         setTimeout(() => {
           const cur = root.querySelector('.pile-cur');
-          if (cur && !UI.reducedMotion) cur.animate([
+          if (g3d) Table3D.fx('chop');
+          if (cur && !UI.reducedMotion && !g3d) cur.animate([
             { translate: '0 0', scale: '1' }, { translate: '0 5px', scale: '1.06 .94', offset: 0.18 },
             { translate: '0 -7px', scale: '1', offset: 0.42 }, { translate: '0 2px', scale: '1.02 .98', offset: 0.62 },
             { translate: '0 -2px', offset: 0.8 }, { translate: '0 0', scale: '1' },
@@ -224,6 +233,7 @@
           setTimeout(() => {
             if (!(isSam && s.result && s.result.sam)) FX.banner(isSam ? 'THẮNG!' : 'VỀ NHẤT', { sub: UI.esc(p.name) });
             FX.zoom(table);
+            if (window.Table3D) Table3D.fx('win', 'seat-' + p.id);
             if (p.id === ctx.me) { FX.confetti(); UI.sfx('fanfare'); UI.buzz('win'); } else UI.sfx('win');
           }, 500);
         }
@@ -338,7 +348,7 @@
     return `rotate(${rot.toFixed(1)}deg) translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
   }
 
-  return { render };
+  return { render, uses3d: true };
  }
 
   window.makeShedView = makeShedView;

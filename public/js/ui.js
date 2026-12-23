@@ -152,7 +152,9 @@ const UI = {
     const P = window.__perf; let t0 = P ? performance.now() : 0; const mark = (k) => { if (P) { const t = performance.now(); P.push([k, t - t0]); t0 = t; } };
     const before = new Map();
     // Lá trong quạt bài được đặt bằng transform → lấy vị trí thật (kể cả transform)
-    if (!UI.reducedMotion) root.querySelectorAll('[data-flip]').forEach((el) => before.set(el.dataset.flip, UI.rectIn(el) || (el.closest('.hand-fan') ? el.getBoundingClientRect() : UI.layoutRect(el))));
+    // Bàn 3D đang vẽ lá bài (lá DOM ẩn) → khỏi đo/trượt lá DOM
+    const flip = !UI.reducedMotion && !root.classList.contains('g3d');
+    if (flip) root.querySelectorAll('[data-flip]').forEach((el) => before.set(el.dataset.flip, UI.rectIn(el) || (el.closest('.hand-fan') ? el.getBoundingClientRect() : UI.layoutRect(el))));
     mark('đo-trước');
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
@@ -160,7 +162,7 @@ const UI = {
     UI.morphChildren(root, tpl.content);
     if (window.Avatar) Avatar.hydrate(root);
     mark('morph');
-    if (UI.reducedMotion) return;
+    if (!flip) return;
     // Bước 1: ĐO tất cả trước (chỉ đọc) — tránh "layout thrashing" khi đo/animate xen kẽ
     const jobs = [];
     root.querySelectorAll('[data-flip]').forEach((el) => {

@@ -214,6 +214,7 @@
     if (screen === 'home') renderHome();
     if (screen === 'room') renderRoom();
     if (screen === 'game') renderGame();
+    if (screen !== 'game' && window.Table3D) Table3D.off();
     if (screen !== 'game') { $('chat').classList.add('hidden'); $('replay-fab').classList.add('hidden'); Replay.stop(true); }
   }
 
@@ -475,6 +476,7 @@
     // Hết ván: hiện nút xem lại (đang xem lại thì để trình phát vẽ, không vẽ ván thật đè lên)
     $('replay-fab').classList.toggle('hidden', Replay.active || !Replay.has(gameState.game) || !Stats.outcome(gameState));
     if (Replay.active) { $('spectator-bar').classList.add('hidden'); return; }
+    if (!view.uses3d && window.Table3D) Table3D.off();
     view.render($('game-root'), gameState, ctx);
   }
 
@@ -616,8 +618,19 @@
     const next = { auto: 'high', high: 'lite', lite: 'auto' }[UI.qualityPref] || 'auto';
     UI.setQuality(next);
     syncQuality();
+    sync3d();
+    if (gameState && !Replay.active) renderGame();
   };
   $('btn-game-menu').addEventListener('click', syncQuality);
+  // Bàn 3D (Tiến Lên, Sâm Lốc): Tự động → Bật → Tắt
+  const sync3d = () => { $('menu-3d').textContent = Table3D.label(); };
+  $('menu-3d').onclick = () => {
+    if (!Table3D.supported()) return UI.toast('Máy này chưa hỗ trợ đồ hoạ 3D (WebGL 2) — dùng bàn thường nhé.');
+    Table3D.setPref({ auto: 'on', on: 'off', off: 'auto' }[Table3D.pref] || 'auto');
+    sync3d();
+    if (gameState && !Replay.active) renderGame();
+  };
+  $('btn-game-menu').addEventListener('click', sync3d);
   // Rung: bật/tắt riêng (máy không hỗ trợ rung thì ẩn nút)
   // ---------- Chữ to (ông bà) ----------
   const syncBig = () => {

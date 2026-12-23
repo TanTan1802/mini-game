@@ -1124,3 +1124,61 @@ test('Xem lại ván: ghi đủ các khung của ván vừa xong, bỏ khung tr�
     assert.notStrictEqual(R._state().cur.frames, last.frames);
   }
 });
+
+test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bài) + atlas', async () => {
+  const path = require('path');
+  const { pathToFileURL } = require('url');
+  const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
+  const { plan, DEAL_MAX } = await imp('plan.js');
+  const { atlasIndex, BACK, COLS } = await imp('atlas.js');
+  // atlas: 52 lá khác nhau + lưng bài
+  const ranks = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+  const idx = new Set();
+  for (const r of ranks) for (const s of 'SCDH') idx.add(atlasIndex(r + s));
+  assert.strictEqual(idx.size, 52);
+  assert.ok([...idx].every((i) => i >= 0 && i < 52));
+  assert.strictEqual(atlasIndex(null), BACK);
+  assert.strictEqual(atlasIndex('XX'), BACK);
+  assert.strictEqual(atlasIndex('10H'), 3 * COLS + 9);
+
+  const it = (key, zone, extra = {}) => ({ key, card: key.startsWith('B:') ? null : key, zone, order: 0, ...extra });
+  const zones = (items) => new Map(items.map((x) => [x.key, { zone: x.zone }]));
+  // 1. Chia bài: mọi lá trên tay + lưng bài trước ghế đều "deal", trễ dần theo vòng chia
+  const hand = ['3S', '4S', '5S'].map((c, i) => it(c, 'hand', { order: i }));
+  const backs = [it('B:seat-b:b0', 'seat', { seat: 'seat-b' }), it('B:seat-c:b0', 'seat', { seat: 'seat-c' })];
+  let ops = plan(new Map(), [...hand, ...backs], { deal: true });
+  assert.deepStrictEqual(ops.map((o) => o.type), ['deal', 'deal', 'deal', 'deal', 'deal']);
+  assert.ok(ops[0].delay < ops[1].delay && ops[1].delay < ops[2].delay, 'trễ tăng dần');
+  assert.ok(ops.every((o) => o.delay <= DEAL_MAX));
+  // ván mới khi bàn còn bài: lá cũ thu về (gather) rồi chia lại cả lá trùng tên
+  ops = plan(zones([...hand, it('9H', 'pile')]), hand, { deal: true });
+  assert.strictEqual(ops.filter((o) => o.type === 'gather').length, 4);
+  assert.strictEqual(ops.filter((o) => o.type === 'deal').length, 3);
+  // 2. Mình đánh 3♠: tay → giữa bàn
+  const after = [it('3S', 'pile'), it('4S', 'hand', { order: 0 }), it('5S', 'hand', { order: 1 }), ...backs];
+  ops = plan(zones([...hand, ...backs]), after, {});
+  assert.deepStrictEqual(ops.find((o) => o.key === '3S'), { type: 'play', key: '3S', from: null, delay: 0 });
+  assert.ok(ops.filter((o) => o.key !== '3S').every((o) => o.type === 'move'));
+  // 3. Đối thủ đánh: lá mới ở giữa bàn bay từ ghế (lá úp lật lên); bộ cũ chuyển sang "old"
+  const opp = [it('3S', 'old'), it('6D', 'pile', { from: 'seat-b', delay: 45 }), it('4S', 'hand'), it('5S', 'hand'), backs[1]];
+  ops = plan(zones(after), opp, {});
+  assert.deepStrictEqual(ops.find((o) => o.key === '6D'), { type: 'play', key: '6D', from: 'seat-b', delay: 45 });
+  assert.strictEqual(ops.find((o) => o.key === '3S').zoneChanged, true);
+  assert.strictEqual(ops.find((o) => o.key === 'B:seat-b:b0').type, 'remove', 'ghế b hết lưng bài hiển thị');
+  // 4. Hết vòng: bài giữa bàn thu về người thắng vòng; không có gợi ý thì thu nhỏ tại chỗ
+  const cleared = [it('4S', 'hand'), it('5S', 'hand'), backs[1]];
+  ops = plan(zones(opp), cleared, { clearTo: 'seat-b' });
+  assert.deepStrictEqual(ops.filter((o) => o.type === 'clear').map((o) => [o.key, o.to]).sort(), [['3S', 'seat-b'], ['6D', 'seat-b']]);
+  ops = plan(zones(opp), cleared, {});
+  assert.deepStrictEqual(ops.filter((o) => o.type === 'remove').map((o) => o.key).sort(), ['3S', '6D']);
+  // 5. Hết ván: bài đối thủ lật ngửa tại ghế; lá lạ không rõ nguồn thì "appear"
+  ops = plan(zones(cleared), [...cleared, it('KH', 'reveal', { seat: 'seat-c', order: 2 }), it('QQ', 'table')], {});
+  assert.deepStrictEqual(ops.find((o) => o.key === 'KH'), { type: 'reveal', key: 'KH', from: 'seat-c', delay: 110 });
+  assert.strictEqual(ops.find((o) => o.key === 'QQ').type, 'appear');
+});
+
+test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
+  const fs = require('fs');
+  const { build, OUT } = require('../scripts/build-3d.js');
+  assert.ok(fs.readFileSync(OUT, 'utf8') === build(), 'Chạy lại: node scripts/build-3d.js');
+});

@@ -41,13 +41,16 @@ async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'T
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   }
   await page.goto(url);
-  await page.evaluate((tour) => {
+  await page.evaluate(({ tour, g3d }) => {
     try {
       localStorage.setItem('vct-quality', 'high');
+      // Bàn 3D: mặc định tắt khi đo để số liệu so được với bản DOM; G3D=on để đo bản 3D
+      localStorage.setItem('vct-3d', g3d);
       // Bỏ qua hướng dẫn lần đầu (trừ khi muốn chụp nó)
       if (!tour) ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
     } catch (e) { /* */ }
-  }, !!tour);
+  }, { tour: !!tour, g3d: process.env.G3D || 'off' });
+  await page.reload();
   await page.fill('#inp-name', name);
   return page;
 }

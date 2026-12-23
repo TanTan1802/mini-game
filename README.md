@@ -123,6 +123,15 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🦀 Bầu Cua Tôm Cá: nhà cái xoay vòng mỗi ván, chạm linh vật để đặt chip 1/2/5 (tối đa 10 điểm mỗi ván), nút **↺ Như ván trước** để đặt lại bằng một chạm; nhà cái lắc bát sứ rồi chạm để mở, linh vật trúng sáng lên, xu bay giữa nhà cái và người chơi.
 - 🂡 Xì Dách: nhà cái xoay vòng, chạm chip 1/2/5 là cược; rút cho sát 21 (đủ 16 mới được dằn), Xì Bàn / Xì Dách / Ngũ Linh ăn gấp đôi trở lên; nhà cái đủ 15 thì xét từng người hoặc lật hết.
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
+- 🎲 **Bàn 3D cho Tiến Lên và Sâm Lốc** (menu ☰ → **🎲 Bàn 3D: Tự động / Bật / Tắt**): lá bài vẽ bằng Three.js (WebGL 2) với bóng đổ mềm trên nỉ. Có các chuyển động:
+  - **chia bài** từ bộ bài giữa bàn, bay cong và lật mặt;
+  - **đánh bài** bay theo đường cong, xoay 3D, nảy nhẹ khi đáp. Bài đối thủ bay úp từ ghế rồi lật giữa không trung;
+  - di chuột lên lá thì lá **nhấc lên và nghiêng về phía người xem**;
+  - lá đánh được thì **sáng viền và nhấp nhô**, lá không đánh được thì mờ đi;
+  - **hết vòng** thì bài giữa bàn thu về phía người thắng vòng;
+  - **thắng** thì bài xoay, phóng nhẹ, camera zoom và hạt vàng bay.
+
+  Mặt bàn, ghế, nút và chữ vẫn là giao diện thường, nên chạm chọn bài, hướng dẫn chơi và xem lại ván chạy y như cũ. "Tự động" chỉ bật khi máy có WebGL 2, không ở chế độ Nhẹ hoặc giảm chuyển động, và máy không quá yếu. Đang chơi mà giật thì bàn tự hạ chất lượng (bỏ bóng, giảm độ nét); vẫn giật thì quay về bàn thường. Gói 3D (~180 KB nén) chỉ được tải khi bật.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
 - 📱 Giao diện tối ưu cho điện thoại.
 - 🧧 **Sự kiện Tết** (tự bật từ khoảng 40 ngày trước Tết tới hết mùng 15; thử trước bằng `?season=tet`): mỗi người mỗi ngày mở một **bao lì xì** điểm may mắn kèm lời chúc (từ tuần giáp Tết, mùng 1 gấp đôi); **🏆 Bảng Tết** chỉ tính các ván trong dịp Tết, có danh hiệu 👑 Thần bài Tết, Vua từng game, 💰 Thần Tài, 🍀 Tay đỏ nhất, 🎲 Chăm chơi nhất, 🧧 Lộc nhất nhà; tự gộp giữa các máy như bảng thường.
@@ -160,6 +169,8 @@ public/
   js/particles.js   Hạt hiệu ứng trên canvas (pháo giấy, lấp lánh, bụi, sóng)
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
+  js/table3d.js     Bật/tắt bàn 3D, tải gói 3D khi cần, quay về bàn thường nếu lỗi hoặc máy chậm
+  js/table3d-engine.js  Gói 3D đã build (Three.js + GSAP + src/table3d) — tạo bằng `npm run build:3d`
   js/app.js         Sảnh, phòng chờ, chat, nút cài ứng dụng
   js/tour.js        Hướng dẫn chơi thử lần đầu từng game
   js/stats.js       Bảng xếp hạng gia đình (lưu trên máy, tự gộp giữa các máy trong phòng)
@@ -168,6 +179,10 @@ public/
 docs/luat-choi/     Luật chơi chi tiết (Markdown)
 render.yaml         Cấu hình triển khai lên Render (chơi online)
 scripts/build-pages.js  Tạo bản web tĩnh P2P cho GitHub Pages
+scripts/build-3d.js     Gói src/table3d → public/js/table3d-engine.js (esbuild, chỉ lấy phần Three.js cần dùng)
+src/table3d/        Bàn 3D: atlas.js (vẽ 52 lá + lưng lên 1 texture), card-instancer.js (InstancedMesh + shader),
+                    table-scene.js (camera, đèn, bóng, vòng vẽ theo nhu cầu, tự hạ chất lượng), animator.js (GSAP),
+                    plan.js (chọn animation: chia / đánh / dọn bàn / lật — có test), dom-snapshot.js (đọc vị trí lá từ DOM)
 server/bots.js      Máy chơi (AI) 3 chế độ cho cả 5 game
 test/bot-sim.js     Cho máy đấu với nhau để đo độ khó
 tools/              npm run perf (đo FPS) · npm run shots (chụp màn hình)
@@ -203,6 +218,7 @@ Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shot
 - **Nhân vật cử động tiết kiệm:** trên điện thoại chỉ người đang tới lượt cử động, chia bước khoảng 6 lần vẽ/giây trên một lớp riêng; hình nhỏ (quân cờ, danh sách) dùng bản ít nét và đứng yên.
 - **Nhân vật "lười":** trong game, nhân vật chỉ là thẻ `<svg data-av>` rỗng; `Avatar.hydrate` gắn bản sao SVG đã dựng sẵn, nên trình duyệt không phải phân tích lại vài KB đường vẽ mỗi lần.
 - **Bàn nghiêng 3D:** vị trí trong bàn đo bằng toạ độ của chính bàn (`data-space`), không bị phép chiếu làm lệch.
+- **Bàn 3D một lần vẽ:** mọi lá bài (cả lưng) là một `InstancedMesh` đọc chung một texture atlas → 1 draw call (+1 cho bóng). `mesh.count` luôn bằng số lá đang hiện. Nhấp nhô / nháy viền chạy trong shader, nên không phải ghi lại ma trận. Không có animation thì không vẽ; chỉ có hiệu ứng nền thì vẽ ~30 khung/giây.
 - **Animation chỉ chạy khi cần:** không có animation lặp vô hạn trên bàn; chỉ báo lượt nhún vài nhịp rồi đứng yên; canvas hạt tự ẩn khi hết hạt.
 
 ### Thử trên điện thoại thật
@@ -210,7 +226,8 @@ Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shot
 Công cụ đo chỉ giả lập điện thoại. Trước khi coi một thay đổi lớn là xong, nên thử trên ít nhất một Android tầm trung:
 1. Mở link chơi, vào **Chơi với máy**, chơi liên tục khoảng 10 phút, đủ cả 4 game.
 2. Để ý: bài/ngựa/quân cờ có giật không, máy có nóng rõ không, bấm có trúng không.
-3. Nếu máy yếu bị giật: menu ☰ → **Hiệu ứng: Nhẹ** (tắt bàn nghiêng, vân nỉ, giảm hạt hiệu ứng).
+3. Nếu máy yếu bị giật: menu ☰ → **Hiệu ứng: Nhẹ** (tắt bàn nghiêng, vân nỉ, giảm hạt hiệu ứng), hoặc **🎲 Bàn 3D: Tắt**.
+4. Sửa mã trong `src/table3d/` thì chạy `npm run build:3d` (test sẽ báo nếu quên).
 
 ### GitHub Pages
 
