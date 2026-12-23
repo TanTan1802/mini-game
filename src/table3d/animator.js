@@ -95,9 +95,9 @@ export class CardAnimationController {
     for (const k of [old, key]) {
       const c = k && this.cards.get(k);
       const it = c && this.snap && this.snap.items.find((x) => x.key === k);
-      if (c && it && it.zone === 'hand' && !this._busyCard(c)) {
+      if (c && it && it.zone === 'hand' && (!this._busyCard(c) || c.tw.pos.sliding)) {
         const t = this._target(it);
-        this._tween(c, 'pos', { ...t, duration: TIMING.hover, ease: 'power2.out' });
+        this._slide(c, t, TIMING.hover);
       }
     }
   }
@@ -129,11 +129,12 @@ export class CardAnimationController {
     const src = pile.length ? new Vector3(pile[0].x, pile[0].y, pile[0].z) : sc.onTable(at.x, at.y, 20);
     sc.burst.fire(src, 150);
     // vệt sáng vàng quét qua từng lá thắng (lần lượt), đèn treo loé sáng ấm rồi dịu lại
-    const t0 = sc.uTime.value + 0.25;
+    // (đồng hồ GSAP, không phải uTime: uTime đứng lại khi cảnh nghỉ vẽ)
+    const t0 = this.gsap.ticker.time + 0.25;
     pile.forEach((c, k) => { c.shineAt = t0 + k * 0.07; });
     sc.cards.dirty = true;
     this.lampFlash(2.6, 1.2);
-    sc.keepAlive(1600);
+    sc.keepAlive(1100 + pile.length * 70);
     sc.requestRender();
   }
 
@@ -169,7 +170,7 @@ export class CardAnimationController {
     const pile = [...this.cards.values()].filter((c) => c.zone === 'pile');
     if (pile.length) {
       const c = pile[Math.floor(pile.length / 2)];
-      setTimeout(() => sc.burst.fire(new Vector3(c.x, c.y, c.z), 120, { ring: true, red: true }), 380);
+      setTimeout(() => sc.burst.fire(new Vector3(c.x, c.y, c.z), 120, { ring: true, red: true }), 170);
     }
     this.lampFlash(2.2, 0.9, 0xff7a4a);
     sc.keepAlive(1200);
@@ -259,10 +260,21 @@ export class CardAnimationController {
     c.zone = it.zone;
     c.item = it;
     const t = this._target(it);
-    if (this._busyCard(c)) { c.pending = t; return; } // đang bay: tới nơi sẽ tự chỉnh về chỗ mới
+    // đang bay theo quỹ đạo: tới nơi _settle() sẽ trượt nốt về chỗ mới. Đang trượt thường: đổi đích ngay.
+    if (this._busyCard(c) && !c.tw.pos.sliding) return;
     const d = Math.abs(c.x - t.x) + Math.abs(c.y - t.y) + Math.abs(c.z - t.z) + Math.abs(c.s - t.s) * 2 + (Math.abs(c.rx - t.rx) + Math.abs(c.ry - t.ry) + Math.abs(c.rz - t.rz)) * 40;
     if (d < 0.5) return;
-    this._tween(c, 'pos', { ...t, duration: it.zone === 'hand' ? TIMING.handMove : TIMING.move, ease: 'power2.out' });
+    this._slide(c, t, it.zone === 'hand' ? TIMING.handMove : TIMING.move);
+  }
+
+  /** Trượt thẳng tới đích (có thể đổi đích giữa chừng). */
+  _slide(c, t, duration) {
+    this._tween(c, 'pos', { ...t, duration, ease: 'power2.out' }).sliding = true;
+  }
+
+  /** Chuyển động vị trí vừa xong: nếu bố cục đã đổi trong lúc bay thì trượt nốt về đúng chỗ của lá DOM. */
+  _settle(c) {
+    if (this.cards.get(c.key) === c && c.item) this._move(c, c.item);
   }
 
   _clear(c, to, delayMs) {
@@ -347,10 +359,6 @@ export class CardAnimationController {
         .to(c, { s: to.s, duration: TIMING.land * 0.6, ease: 'power2.in' });
     }
     if (o.flash) tl.fromTo(c, { glow: 1 }, { glow: () => this._fx(c.item || {}).glow, duration: 0.8, ease: 'power2.out' }, '<');
-    tl.add(() => {
-      // trong lúc bay mà bố cục đổi (xếp lại tay, xoay màn hình…) → trượt nốt về chỗ mới
-      if (c.pending) { const p = c.pending; c.pending = null; this._tween(c, 'pos', { ...p, duration: TIMING.move, ease: 'power2.out' }); }
-    });
     return tl;
   }
 
@@ -421,21 +429,21 @@ export class CardAnimationController {
     if (c.tw[ch]) c.tw[ch].kill();
     const tw = this.gsap.to(c, vars);
     c.tw[ch] = tw;
-    return this._track(tw);
+    return this._track(tw, ch === 'pos' ? c : null);
   }
 
   _timeline(c, ch, vars = {}) {
     if (c.tw[ch]) c.tw[ch].kill();
     const tl = this.gsap.timeline(vars);
     c.tw[ch] = tl;
-    return this._track(tl);
+    return this._track(tl, ch === 'pos' ? c : null);
   }
 
-  _track(tw) {
+  _track(tw, card) {
     this.active.add(tw);
     const done = () => { this.active.delete(tw); this.scene.requestRender(); };
     const prevDone = tw.eventCallback('onComplete');
-    tw.eventCallback('onComplete', () => { if (prevDone) prevDone(); done(); });
+    tw.eventCallback('onComplete', () => { if (prevDone) prevDone(); done(); if (card && card.tw.pos === tw) this._settle(card); });
     tw.eventCallback('onInterrupt', done);
     this.scene.start();
     return tw;

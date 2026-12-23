@@ -149,10 +149,9 @@ export class TableScene {
     const cam = new Vector3(0, 0, this.D);
     const dir = new Vector3(sx - this.W / 2, this.H / 2 - sy, 0).sub(cam);
     const denom = dir.dot(t.n);
-    const tt = Math.abs(denom) < 1e-6 ? 1 : t.p.clone().sub(cam).dot(t.n) / denom;
-    out.copy(cam).addScaledVector(dir, tt);
-    if (lift) out.addScaledVector(t.n, lift);
-    return out;
+    // giao với mặt phẳng đã nâng lên `lift` → lá dày / chồng cao vẫn hiện đúng ngay trên lá DOM
+    const tt = Math.abs(denom) < 1e-6 ? 1 : (t.p.clone().sub(cam).dot(t.n) + lift) / denom;
+    return out.copy(cam).addScaledVector(dir, tt);
   }
 
   /** Cỡ thế giới để một vật rộng `px` (CSS) ở độ sâu z hiện ra đúng `px` trên màn hình. */

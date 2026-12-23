@@ -1221,6 +1221,42 @@ test('Xúc xắc 3D: dừng đúng mặt kết quả, chữ đứng thẳng, n�
   for (let t = 0; t <= 1; t += 0.01) assert.ok(bounceHeight(t) >= 0, 'không chìm xuống bàn');
 });
 
+test('Bàn 3D: bố cục đổi giữa lúc lá đang trượt / đang bay → lá vẫn về đúng chỗ cuối cùng', async () => {
+  const path = require('path');
+  const { pathToFileURL } = require('url');
+  const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
+  const { CardAnimationController } = await imp('animator.js');
+  const { gsap } = await import('gsap/gsap-core.js');
+  const { Vector3 } = await import('three');
+  const nop = () => {};
+  const scene = {
+    W: 400, H: 800, table: { tilt: 0 }, uTime: { value: 0 }, cards: { alloc: () => true, free: nop, write: nop },
+    resize: nop, setTable: nop, setHand: nop, requestRender: nop, start: nop, keepAlive: nop,
+    flat: (x, y, z = 0) => new Vector3(x, y, z), onTable: (x, y, z = 0) => new Vector3(x, y, z), sizeAt: (px) => px,
+  };
+  const anim = new CardAnimationController(scene, gsap);
+  const item = (x, y, zone = 'hand') => ({ key: '5H', card: '5H', zone, x, y, w: 60, rot: 0, order: 0 });
+  const snap = (it) => ({ W: 400, H: 800, table: { x: 200, y: 300, w: 300, h: 200, tiltDeg: 0, flat: true }, hand: null, anchors: { deck: { x: 200, y: 300 } }, items: [it] });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  gsap.globalTimeline.timeScale(6); // tua nhanh cho test
+  try {
+    anim.sync(snap(item(100, 600)));
+    await wait(120);
+    const c = anim.cards.get('5H');
+    anim.sync(snap(item(100, 650))); // bắt đầu trượt…
+    await wait(20);
+    anim.sync(snap(item(140, 600))); // …rồi đổi ý giữa chừng
+    await wait(200);
+    assert.deepStrictEqual([Math.round(c.x), Math.round(c.y)], [140, 600], 'đang trượt mà đổi đích');
+    anim.sync(snap(item(200, 300, 'pile'))); // đánh lá này xuống bàn (bay)…
+    await wait(40);
+    anim.sync(snap(item(210, 320, 'pile'))); // …màn hình đổi bố cục khi lá còn đang bay
+    await wait(500);
+    assert.deepStrictEqual([Math.round(c.x), Math.round(c.y)], [210, 320], 'đang bay mà đổi đích');
+    assert.strictEqual(anim.active.size, 0, 'không còn chuyển động nào chạy mãi');
+  } finally { gsap.globalTimeline.timeScale(1); gsap.ticker.sleep(); }
+});
+
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
   const fs = require('fs');
   const { build, OUT } = require('../scripts/build-3d.js');
