@@ -136,6 +136,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
   - **xúc xắc 3D** cho Cá Ngựa, Cờ Tỷ Phú và Bầu Cua (cùng công tắc **🎲 Bàn 3D**): xúc xắc bay vào, nảy 2–3 lần, xoay chậm dần rồi dừng đúng mặt kết quả, đúng chỗ và đúng kích thước của xúc xắc thường, kèm bóng đổ. Bầu Cua: mở bát thì 3 viên nảy nhẹ trên đĩa rồi nằm yên đúng con vật. Chạm bàn thì toả bụi; ra 6 (Cá Ngựa), đôi (Tỷ Phú) hoặc ba con giống nhau (Bầu Cua) thì bắn hạt vàng.
   - **lá bài có độ dày** (thấy mép giấy khi lật / bay nghiêng), **đèn treo** trên giữa bàn làm lá loé bóng; thắng ván: vệt sáng vàng quét qua bài thắng và đèn loé sáng; chặt: sóng hạt đỏ cam và đèn loé đỏ; thua (về bét, cháy bài, móm, thua Poker / Xì Dách): bài trên tay xỉu xuống và tối đi một lúc.
   - **hình vẽ riêng** (`public/js/art.js`, không dùng file ảnh): J / Q / K là lính nón dấu, hoàng hậu khăn vành, vua; 9 icon trò chơi ở sảnh; 6 linh vật Bầu Cua. Quanh bàn là nền gạch bông dưới đèn treo (tắt ở chế độ Nhẹ).
+  - **nhân vật 3D** (`src/table3d/char-model.js`, `chars.js`, bật cùng điều kiện với Bàn 3D): dựng từ đúng cấu hình nhân vật, mỗi cảm xúc một màn diễn (vui: nhảy + xoay, sao bay; buồn: mây mưa; đắc ý, hồi hộp, suy nghĩ). Mỗi màn được "quay sẵn" thành dải khung hình rồi phát lại nên lúc chơi không phải dựng 3D liên tục. Ở khung tạo hình, vuốt để xoay. Tắt 3D → nhân vật SVG như cũ.
   - **đồng hồ FPS**: mở trang với `?fps` để xem FPS ngay trên điện thoại.
 
   Mặt bàn, ghế, nút và chữ vẫn là giao diện thường, nên chạm chọn bài, hướng dẫn chơi và xem lại ván chạy y như cũ. "Tự động" chỉ bật khi máy có WebGL 2, không ở chế độ Nhẹ hoặc giảm chuyển động, và máy không quá yếu. Đang chơi mà giật thì bàn tự hạ chất lượng (bỏ bóng, giảm độ nét); vẫn giật thì quay về bàn thường. Gói 3D (~180 KB nén) chỉ được tải khi bật.
@@ -175,6 +176,7 @@ public/
   js/sound.js       Âm thanh tổng hợp theo chất liệu + bảng rung
   js/particles.js   Hạt hiệu ứng trên canvas (pháo giấy, lấp lánh, bụi, sóng)
   js/ui.js          Tiện ích giao diện: cập nhật DOM mượt, lá bài, âm thanh
+  js/chars3d.js     Bật/tắt nhân vật 3D
   js/art.js         Hình vector: J/Q/K (chung cho lá DOM và 3D), icon trò chơi
   js/fx.js          Hiệu ứng: xúc xắc 3D, vật bay theo vòng cung, chip, xu, pháo giấy, banner
   js/table3d.js     Bật/tắt bàn 3D, tải gói 3D khi cần, quay về bàn thường nếu lỗi hoặc máy chậm

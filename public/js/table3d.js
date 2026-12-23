@@ -34,7 +34,8 @@
     if (pref === 'on') return true;
     if (tooSlow) return false;
     const weak = (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
-    return !weak && !(window.UI && (UI.isLite() || UI.reducedMotion));
+    // Chữ to tự dùng hiệu ứng Nhẹ nhưng vẫn giữ 3D; chỉ tắt khi người chơi chọn Nhẹ, máy đo được là chậm, hoặc giảm chuyển động
+    return !weak && !(window.UI && (UI.qualityPref === 'lite' || UI.reducedMotion || (UI.qualityPref === 'auto' && UI.autoLite)));
   }
 
   function load() {
@@ -157,6 +158,7 @@
     pref = LABEL[p] ? p : 'auto';
     try { localStorage.setItem(KEY, pref); } catch (e) { /* */ }
     if (pref !== 'off') tooSlow = false;
+    if (window.Chars3D) Chars3D.check();
   }
 
   // ---------- Xúc xắc 3D (Cá Ngựa, Cờ Tỷ Phú, Bầu Cua) ----------
@@ -183,7 +185,7 @@
   }
 
   window.Table3D = {
-    sync, off, fx, setPref, wanted, supported: webgl, dice, preload,
+    sync, off, fx, setPref, wanted, supported: webgl, dice, preload, load,
     get pref() { return pref; },
     label() { return `🎲 Bàn 3D: ${LABEL[pref]}${pref === 'auto' ? ` (đang ${wanted() ? 'Bật' : 'Tắt'})` : ''}${!webgl() ? ' — máy không hỗ trợ' : ''}`; },
     active(root) { return !!(engine && root && root.classList.contains('g3d')); },

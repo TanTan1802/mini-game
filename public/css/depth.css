@@ -522,3 +522,45 @@ body.lite #screen-game::before { display: none; }
 .hand-left { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; font-size: 13px; color: var(--muted); }
 .hand-left .hand-fan { height: 74px; margin: 0; }
 html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
+
+/* ================= Nhân vật 3D (js/chars3d.js) ================= */
+/* Ô nhân vật giữ đúng cỡ của bản SVG; canvas bên trong rộng hơn nên đầu, mũ, tay giơ lên "thò" ra ngoài khung tròn */
+:where(.avatar-svg.c3d) { width: var(--as); aspect-ratio: 1; }
+:where(.avatar-svg.c3d.fig) { aspect-ratio: 112 / 198; }
+.avatar-svg.c3d { display: block; position: relative; clip-path: none; overflow: visible; will-change: auto; }
+.c3d > svg { width: 100%; height: 100%; }
+.c3d-cv { position: absolute; display: block; pointer-events: none; max-width: none; }
+.pawn-fig .c3d-cv { filter: none; }
+/* Vầng sáng nền theo cảm xúc (nằm sau nhân vật) */
+.c3d:not(.fig)[data-emo]::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; pointer-events: none; animation: c3Aura 1.1s ease-in-out infinite alternate; }
+.c3d[data-emo="happy"]::before { background: radial-gradient(circle, rgba(255, 214, 80, .95) 45%, rgba(255, 170, 40, .45) 60%, transparent 72%); }
+.c3d[data-emo="smug"]::before { background: radial-gradient(circle, rgba(255, 170, 60, .85) 45%, rgba(255, 90, 40, .35) 60%, transparent 72%); }
+.c3d[data-emo="sad"]::before { background: radial-gradient(circle, rgba(70, 110, 190, .8) 45%, rgba(40, 70, 140, .35) 60%, transparent 72%); }
+.c3d[data-emo="nervous"]::before { background: radial-gradient(circle, rgba(255, 80, 70, .8) 45%, rgba(220, 40, 40, .3) 60%, transparent 72%); animation-duration: .3s; }
+.c3d[data-emo="thinking"]::before { content: none; }
+@keyframes c3Aura { from { transform: scale(.92); opacity: .65; } to { transform: scale(1.1); opacity: 1; } }
+/* Đổi cảm xúc: nhân vật bật lên một nhịp */
+.c3d[data-emo="happy"] .c3d-cv, .c3d[data-emo="smug"] .c3d-cv, .c3d[data-emo="nervous"] .c3d-cv { animation: c3Pop .55s cubic-bezier(.2, 1.6, .4, 1); transform-origin: 50% 90%; }
+@keyframes c3Pop { from { transform: scale(.72); } 55% { transform: scale(1.16); } to { transform: none; } }
+
+/* Ghế ngồi: nhân vật 3D to hơn bản phẳng, nhấc lên khỏi bảng tên để thấy trọn mặt */
+.c3d-on .seat-av .avatar-svg { width: 74px; height: 74px; }
+.c3d-on .seat-av { margin-top: -18px; margin-bottom: 4px; }
+.c3d-on .seat .count-badge { z-index: 3; left: -10px; right: auto; top: auto; bottom: 6px; }
+@media (max-width: 760px) {
+  .c3d-on .seat-av .avatar-svg { width: 60px; height: 60px; }
+  .c3d-on .seat-av { margin-top: -16px; }
+}
+/* chừa chỗ cho mũ / tai thỏ của người ngồi đầu bàn, khỏi che dòng báo lượt */
+.c3d-on .ct-table { margin-top: 68px; }
+.c3d-on .ct-table.pk { margin-top: 78px; }
+@media (max-width: 700px) { .c3d-on .ct-table, .c3d-on .ct-table.pk { margin-top: 60px; } }
+/* Ô Ăn Quan trên điện thoại: có 3D thì hiện nhân vật (bản phẳng ẩn đi cho gọn) */
+@media (max-width: 760px) {
+  /* đứng trên mép khung điểm nên không lấn chỗ của tên và số quân */
+  .c3d-on .oq-hud { margin-top: 38px; }
+  .c3d-on .oq-hud .oq-pill { position: relative; }
+  .c3d-on .oq-hud .pill-av { display: block; position: absolute; bottom: calc(100% - 9px); left: 10px; }
+  .c3d-on .oq-hud .oq-pill.me .pill-av { left: auto; right: 10px; }
+  .c3d-on .oq-hud .pill-av .avatar-svg { width: 40px; height: 40px; }
+}

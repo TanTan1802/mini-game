@@ -1257,6 +1257,39 @@ test('Bàn 3D: bố cục đổi giữa lúc lá đang trượt / đang bay → 
   } finally { gsap.globalTimeline.timeScale(1); gsap.ticker.sleep(); }
 });
 
+test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế dựng được, mọi cảm xúc cử động khép vòng', async () => {
+  const fs = require('fs'); const path = require('path'); const vm = require('vm'); const { pathToFileURL } = require('url');
+  const win = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'avatar.js'), 'utf8'), { window: win, document: {} });
+  const A = win.Avatar;
+  const { Character } = await import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', 'char-model.js')).href);
+  const face = { open: null, shut: null };
+  const finite = (root) => { root.updateMatrixWorld(true); let n = 0; root.traverse((m) => { assert.ok(m.matrixWorld.elements.every(Number.isFinite)); if (m.geometry) { n++; for (const v of m.geometry.attributes.position.array) assert.ok(Number.isFinite(v)); } }); return n; };
+  const base = A.normalize({});
+  for (const k of ['hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
+    const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, face);
+    c.pose('idle', 0.3);
+    const n = finite(c.root);
+    assert.ok(n >= 6 && n <= 12, `${k}=${i}: ${n} lưới (mỗi lưới một lệnh vẽ)`);
+    c.dispose();
+  }
+  const c = new Character({ ...base, prop: 2 }, A, face);
+  for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking']) {
+    const at = (t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return [...c.head.matrixWorld.elements]; };
+    const a = at(0), b = at(0.99999);
+    a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.02, `${emo}: cuối vòng khớp đầu vòng (không giật)`));
+    for (let t = 0; t < 1; t += 0.1) { c.pose(emo, t); finite(c.root); }
+  }
+  // bật 3D: ô trống mang mã nhân vật; hình nhỏ vẫn là SVG
+  A.use3d = true;
+  const tag = A.svg({ acc: 7 }, { size: 58, emotion: 'happy', lazy: true });
+  assert.ok(/^<span class="avatar-svg c3d"/.test(tag) && /data-emo="happy"/.test(tag));
+  assert.strictEqual(A.info(tag.match(/data-av3="([^"]+)"/)[1]).c.acc, 7);
+  assert.ok(A.svg({ acc: 7 }, { size: 22 }).startsWith('<svg'));
+  A.use3d = false;
+  assert.ok(A.svg({ acc: 7 }, { size: 58 }).startsWith('<svg'));
+});
+
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
   const fs = require('fs');
   const { build, OUT } = require('../scripts/build-3d.js');

@@ -5,6 +5,7 @@ import { TableScene, TIERS } from './table-scene.js';
 import { CardAnimationController } from './animator.js';
 import { readSnapshot } from './dom-snapshot.js';
 import { DiceRoller } from './dice.js';
+import { CharStage } from './chars.js';
 
 /**
  * @param host     phần tử chứa canvas (phủ lên #game-root)
@@ -59,4 +60,7 @@ function createDice(opts = {}) {
   return new DiceRoller(gsap, { dpr: opts.lite ? 1.25 : 1.75, shadows: !opts.lite, onLost: opts.onLost });
 }
 
-window.Table3DEngine = { create, createDice, version: 2 };
+/** Nhân vật 3D trên cả trang (ghế ngồi, phòng chờ, quân cờ, khung tạo nhân vật…). */
+function createChars(opts) { return new CharStage(opts); }
+
+window.Table3DEngine = { create, createDice, createChars, version: 3 };

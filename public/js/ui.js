@@ -420,3 +420,4 @@ const UI = {
   setMuted(m) { Sound.setMuted(m); },
   sfx(type) { Sound.play(type); },
 };
+window.UI = UI; // `const` ở ngoài cùng không tự thành window.UI; table3d.js / chars3d.js hỏi qua window
