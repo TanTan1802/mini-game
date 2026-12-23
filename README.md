@@ -123,7 +123,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 🦀 Bầu Cua Tôm Cá: nhà cái xoay vòng mỗi ván, chạm linh vật để đặt chip 1/2/5 (tối đa 10 điểm mỗi ván), nút **↺ Như ván trước** để đặt lại bằng một chạm; nhà cái lắc bát sứ rồi chạm để mở, linh vật trúng sáng lên, xu bay giữa nhà cái và người chơi.
 - 🂡 Xì Dách: nhà cái xoay vòng, chạm chip 1/2/5 là cược; rút cho sát 21 (đủ 16 mới được dằn), Xì Bàn / Xì Dách / Ngũ Linh ăn gấp đôi trở lên; nhà cái đủ 15 thì xét từng người hoặc lật hết.
 - 🎲 Bốn game chung một ánh sáng: bài chung Poker bay úp rồi lật 3D, lá thắng nhấc lên có ánh vàng, chip có cạnh dày; bàn Cá Ngựa nghiêng nhẹ, ngựa có đế và bóng, bị đá thì văng xoáy về chuồng; quân Tỷ Phú có bóng co giãn khi nhảy ô, nhà mọc lên có bụi.
-- 🎲 **Bàn 3D cho Tiến Lên, Sâm Lốc và Phỏm** (menu ☰ → **🎲 Bàn 3D: Tự động / Bật / Tắt**): lá bài vẽ bằng Three.js (WebGL 2) với bóng đổ mềm trên nỉ. Có các chuyển động:
+- 🎲 **Bàn 3D cho Tiến Lên, Sâm Lốc, Phỏm và Poker** (menu ☰ → **🎲 Bàn 3D: Tự động / Bật / Tắt**): lá bài vẽ bằng Three.js (WebGL 2) với bóng đổ mềm trên nỉ. Có các chuyển động:
   - **chia bài** từ bộ bài giữa bàn, bay cong và lật mặt;
   - **đánh bài** bay theo đường cong, xoay 3D, nảy nhẹ khi đáp. Bài đối thủ bay úp từ ghế rồi lật giữa không trung;
   - di chuột lên lá thì lá **nhấc lên và nghiêng về phía người xem**;
@@ -131,6 +131,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
   - **hết vòng** thì bài giữa bàn thu về phía người thắng vòng;
   - **thắng** thì bài xoay, phóng nhẹ, camera zoom và hạt vàng bay;
   - riêng **Phỏm**: bốc bài thì lá bay úp từ nọc rồi lật lên tay, **ăn bài** thì lá bay từ bài đánh về tay người ăn, hạ phỏm thì bài bay ra trước mặt. Lá trên tay vẫn có viền màu theo phỏm và nền vàng kèm chữ "ĂN" cho lá đã ăn.
+  - riêng **Poker**: 2 lá tẩy chia vòng từ bộ bài, bài chung (flop, turn, river) bay úp từ bộ bài rồi lật lần lượt. Tới lúc lật bài thì bài đối thủ lật ngửa tại ghế, các lá làm nên bộ thắng sáng viền, và nếu mình thắng thì các lá đó xoay lên kèm hạt vàng. Người đã úp bài thì lá mờ đi.
 
   Mặt bàn, ghế, nút và chữ vẫn là giao diện thường, nên chạm chọn bài, hướng dẫn chơi và xem lại ván chạy y như cũ. "Tự động" chỉ bật khi máy có WebGL 2, không ở chế độ Nhẹ hoặc giảm chuyển động, và máy không quá yếu. Đang chơi mà giật thì bàn tự hạ chất lượng (bỏ bóng, giảm độ nét); vẫn giật thì quay về bàn thường. Gói 3D (~180 KB nén) chỉ được tải khi bật.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.

@@ -5,7 +5,7 @@
 //   Tự động = bật khi máy có WebGL, không ở chế độ Nhẹ / giảm chuyển động, máy không quá yếu.
 (function () {
   const KEY = 'vct-3d';
-  const GAMES = { tienlen: 1, samloc: 1, phom: 1 };
+  const GAMES = { tienlen: 1, samloc: 1, phom: 1, poker: 1 };
   const ENGINE_SRC = 'js/table3d-engine.js';
   const LABEL = { auto: 'Tự động', on: 'Bật', off: 'Tắt' };
   let pref = (() => { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } })();

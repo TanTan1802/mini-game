@@ -101,6 +101,7 @@ export class TableScene {
     if (this.tierIdx >= TIERS.length - 1) return false;
     this.tierIdx++;
     this._applyTier();
+    this.redrawAtlas(); // atlas nhỏ hơn cho bậc thấp (tốn ít bộ nhớ GPU hơn)
     return true;
   }
 
@@ -240,7 +241,13 @@ export class TableScene {
   redrawAtlas() {
     const fresh = drawAtlas(TIERS[this.tierIdx].cell);
     const g = this.atlasCanvas.getContext('2d');
-    if (fresh.width !== this.atlasCanvas.width) { this.atlasCanvas.width = fresh.width; this.atlasCanvas.height = fresh.height; }
+    if (fresh.width !== this.atlasCanvas.width || fresh.height !== this.atlasCanvas.height) {
+      // đổi kích thước: texture trên GPU được cấp vùng nhớ cố định theo kích thước cũ (texStorage2D)
+      // → phải bỏ đi để three.js cấp lại, nếu không chỉ một phần atlas được ghi đè (lá bị lẫn ô)
+      this.atlasCanvas.width = fresh.width;
+      this.atlasCanvas.height = fresh.height;
+      this.atlas.dispose();
+    }
     g.clearRect(0, 0, this.atlasCanvas.width, this.atlasCanvas.height);
     g.drawImage(fresh, 0, 0);
     this.atlas.needsUpdate = true;

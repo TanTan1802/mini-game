@@ -37,6 +37,8 @@ function create(host, opts = {}) {
     /** Xoá hết lá (rời bàn) — giữ renderer để mở lại nhanh. */
     clear() { anim.clearAll(); scene.ambient = false; scene.requestRender(); },
     tier() { return TIERS[scene.tierIdx].name; },
+    /** Hạ một bậc chất lượng ngay (dùng khi thử trên máy yếu). */
+    degrade() { const ok = scene.degrade(); scene.requestRender(); return ok; },
     debug() { return anim.debug(); },
     destroy() { anim.clearAll(); scene.dispose(); },
   };

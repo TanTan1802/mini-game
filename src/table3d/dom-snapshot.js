@@ -29,7 +29,9 @@ const center = (r, o) => ({ x: r.left + r.width / 2 - o.left, y: r.top + r.heigh
 
 /** Vùng của lá theo phần tử cha gần nhất (thứ tự quan trọng: vùng hẹp trước). */
 const ZONES = [
-  ['.hand-fan', 'hand'],
+  ['.my-panel', 'hand'],               // bài trên tay mình (.hand-fan, hay 2 lá tẩy Poker .hole)
+  // Poker
+  ['.pk-board', 'board'],
   // Tiến Lên / Sâm Lốc
   ['.pile-cur', 'pile'],
   ['.pile-old', 'old'],
@@ -85,7 +87,7 @@ export function readSnapshot(root) {
     myTurn: !!root.querySelector('.my-panel.active'),
     hasPlay: !!root.querySelector('.pile-cur'),
   };
-  const handEl = root.querySelector('.my-panel .hand-fan');
+  const handEl = root.querySelector('.my-panel .hand-fan, .my-panel .hole');
   if (handEl) {
     const hr = handEl.getBoundingClientRect();
     snap.hand = { ...center(hr, o), w: hr.width, h: hr.height };
@@ -97,7 +99,7 @@ export function readSnapshot(root) {
   }
   const stockCan = !!root.querySelector('.ph-stock.can');
   const zoneCount = {};
-  const cards = root.querySelectorAll('.ct-table .playing-card, .my-panel .hand-fan .playing-card');
+  const cards = root.querySelectorAll('.ct-table .playing-card, .my-panel .hand-fan .playing-card, .my-panel .hole .playing-card');
   for (const el of cards) {
     if (el.closest('.deck')) continue;
     let zone = 'table';
@@ -127,7 +129,7 @@ export function readSnapshot(root) {
       rot: totalAngle(el, wrap, cache),
       selected: el.classList.contains('selected'),
       highlight: el.classList.contains('highlight') || (zone === 'stock' && stockCan && !el.nextElementSibling?.classList.contains('playing-card')),
-      unplayable: el.classList.contains('unplayable'),
+      unplayable: el.classList.contains('unplayable') || !!el.closest('.seat.folded'),
       eaten: el.classList.contains('ph-ate') || zone === 'eaten',
       tint,
       from: el.dataset.flipFrom || null,

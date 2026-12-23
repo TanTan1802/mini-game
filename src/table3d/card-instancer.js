@@ -101,8 +101,11 @@ export class CardInstancer {
         varying vec2 vCardUv;
         vec2 cellUv(float idx, vec2 cuv) {
           cuv = mix(vec2(0.004), vec2(0.996), cuv);           // chừa nửa texel: không lem sang ô bên cạnh
-          float col = mod(idx, uCells.x);
-          float row = floor(idx / uCells.x);
+          // vAtlas được nội suy qua tam giác → có thể là 25.9999: làm tròn trước, rồi tách hàng / cột
+          // bằng phép trừ (mod / chia số thực ở biên bội số 13 rơi sang ô bên cạnh → lá Át bị lẫn)
+          idx = floor(idx + 0.5);
+          float row = floor((idx + 0.5) / uCells.x);
+          float col = idx - row * uCells.x;
           return (cuv + vec2(col, uCells.y - 1.0 - row)) / uCells;
         }
         ${shader.fragmentShader}`
@@ -142,7 +145,7 @@ export class CardInstancer {
           totalEmissiveRadiance += vec3(1.0, 0.78, 0.25) * vFx.x * pulse * (edge * 1.6 + 0.08);
           totalEmissiveRadiance += diffuseColor.rgb * 0.16; // giấy tự sáng nhẹ: giữ màu kem như lá DOM`);
     };
-    mat.customProgramCacheKey = () => 'vct-card-v2';
+    mat.customProgramCacheKey = () => 'vct-card-v3';
     this.material = mat;
 
     this.mesh = new InstancedMesh(geo, mat, max);

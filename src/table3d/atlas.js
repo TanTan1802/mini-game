@@ -97,9 +97,12 @@ function drawFace(g, x, y, w, h, rank, suit, serif) {
     g.font = `${Math.round(w * 0.24)}px ${serif}`;
     g.fillText(sym, x + w / 2, y + h * 0.66);
   } else if (rank === 'A') {
-    g.shadowColor = 'rgba(0,0,0,.12)';
-    g.shadowOffsetX = 1; g.shadowOffsetY = 2;
+    // bóng chữ tự vẽ (lớp mờ lệch xuống) — không dùng shadowColor: chép canvas có bóng lên texture
+    // WebGL bị lỗi trên một số trình vẽ (ô lá Át bị lẫn)
     g.font = `${Math.round(w * 0.82)}px ${serif}`;
+    g.fillStyle = 'rgba(0,0,0,.12)';
+    g.fillText(sym, x + w / 2 + w * 0.008, y + h * 0.54 + w * 0.016);
+    g.fillStyle = col;
     g.fillText(sym, x + w / 2, y + h * 0.54);
   } else {
     g.font = `${Math.round(w * 0.58)}px ${serif}`;

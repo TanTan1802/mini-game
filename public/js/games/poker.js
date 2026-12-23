@@ -201,13 +201,15 @@
     const table = root.querySelector('#ct-table');
     const pot = root.querySelector('#pk-pot');
     const seatAv = (id) => root.querySelector(`[data-anchor="seat-${id}"] .seat-av`);
+    // Bàn 3D (nếu bật): lá bài vẽ bằng WebGL — bỏ các lá bay DOM bên dưới
+    const g3d = !!(window.Table3D && Table3D.sync(root, { deal: !prev || s.handNo !== prev.handNo }));
     if (prev) {
       if (s.handNo !== prev.handNo) {
         // Chia bài: 2 vòng, mỗi người 1 lá mỗi vòng
         UI.sfx('shuffle');
         const deck = root.querySelector('.deck');
         const inHand = s.players.filter((p) => p.cardCount);
-        for (let r = 0; r < 2; r++) {
+        for (let r = 0; r < 2 && !g3d; r++) {
           inHand.forEach((p, i) => {
             const target = p.id === ctx.me ? root.querySelector('.hole') : seatAv(p.id);
             FX.fly(UI.card(null, { back: true }), deck, target, { duration: 380, delay: 150 + (r * inHand.length + i) * 90, rotate: 180 + 90 * r, scaleTo: p.id === ctx.me ? 1.2 : 0.55, fadeOut: true });
@@ -239,6 +241,7 @@
           const els = root.querySelectorAll('.pk-board .playing-card');
           const dr = deck && deck.getBoundingClientRect();
           for (let i = prev.community; i < s.community.length; i++) {
+            if (g3d) { setTimeout(() => UI.sfx('land'), (i - prev.community) * 220 + 600); continue; }
             const el = els[i];
             if (!el || !dr) continue;
             const r = el.getBoundingClientRect();
@@ -266,7 +269,7 @@
         setTimeout(() => {
           if (iWon) {
             FX.banner('THẮNG!', { sub: `+${UI.money(potShown)}${top.hand ? ' · ' + UI.esc(top.hand) : ''}` });
-            FX.zoom(root.querySelector('#ct-table'));
+            if (g3d) Table3D.fx('win', 'seat-' + me.id); else FX.zoom(root.querySelector('#ct-table'));
             UI.buzz('win');
             FX.confetti();
             UI.sfx('fanfare');
@@ -332,5 +335,5 @@
     }));
   }
 
-  window.GameViews.poker = { render };
+  window.GameViews.poker = { render, uses3d: true };
 })();

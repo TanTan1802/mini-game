@@ -5,6 +5,7 @@
 // Vùng (zone): 'hand' tay mình · 'seat' lưng bài trước ghế · 'table' khác
 //   Tiến Lên / Sâm Lốc: 'pile' bộ vừa đánh · 'old' bộ bị chặn · 'reveal' bài đối thủ lật ngửa khi hết ván
 //   Phỏm: 'stock' nọc · 'pond' bài đánh trước mặt · 'meld' phỏm đã hạ · 'eaten' lá đối thủ đã ăn
+//   Poker: 'board' bài chung (lật từng lá từ bộ bài)
 // Thao tác (type):
 //   gather  — ván mới: lá cũ thu về giữa bàn rồi biến mất
 //   deal    — chia bài: từ bộ bài giữa bàn bay tới tay / ghế (delay theo vòng chia)
@@ -26,6 +27,8 @@ export const DEAL_MAX = 1500;
 const REVEAL = { reveal: 1, meld: 1, eaten: 1 };
 /** Đổi giữa các vùng này chỉ là trượt nhẹ (bộ vừa đánh bị đẩy sang "bộ cũ"). */
 const SLIDE = { pile: 1, old: 1 };
+/** Bài chung Poker: các lá mới của cùng một lượt (flop 3 lá) lật cách nhau. */
+export const BOARD_STEP = 220;
 
 export function plan(prev, items, hints = {}) {
   const ops = [];
@@ -39,6 +42,7 @@ export function plan(prev, items, hints = {}) {
   for (const it of items) if (it.zone === 'seat' && it.seat && !seats.includes(it.seat)) seats.push(it.seat);
   const nSeats = seats.length + 1;
   const seen = new Set();
+  let boardK = 0;
   for (const it of items) {
     seen.add(it.key);
     const p = known.get(it.key);
@@ -50,6 +54,8 @@ export function plan(prev, items, hints = {}) {
         ops.push({ type: 'play', key: it.key, from: it.from, delay: it.delay || 0 });
       } else if (it.zone === 'hand') {
         ops.push({ type: 'draw', key: it.key, from: 'stock', delay: 0 });
+      } else if (it.zone === 'board') {
+        ops.push({ type: 'draw', key: it.key, from: 'deck', delay: boardK++ * BOARD_STEP });
       } else if (REVEAL[it.zone]) {
         ops.push({ type: 'reveal', key: it.key, from: it.seat || null, delay: (it.order || 0) * 55 });
       } else {

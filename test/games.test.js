@@ -1129,7 +1129,7 @@ test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bà
   const path = require('path');
   const { pathToFileURL } = require('url');
   const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
-  const { plan, DEAL_MAX } = await imp('plan.js');
+  const { plan, DEAL_MAX, BOARD_STEP } = await imp('plan.js');
   const { atlasIndex, BACK, COLS } = await imp('atlas.js');
   // atlas: 52 lá khác nhau + lưng bài
   const ranks = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
@@ -1185,6 +1185,12 @@ test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bà
   assert.deepStrictEqual(ops.find((o) => o.key === '9C'), { type: 'toss', key: '9C', toHand: true, delay: 40 }, 'ăn: bài đánh bay về tay');
   ops = plan(zones(ph), [it('4S', 'meld', { seat: 'seat-a' }), ph[1], it('5D', 'meld', { seat: 'seat-c' })], {});
   assert.deepStrictEqual(ops.map((o) => [o.key, o.type]), [['4S', 'play'], ['9C', 'move'], ['5D', 'reveal'], ['B:stock:st1', 'remove']]);
+  // 7. Poker: flop 3 lá lật lần lượt từ bộ bài; tới showdown lưng bài đổi thành bài ngửa tại ghế
+  const pk = [it('AS', 'hand'), it('KD', 'hand', { order: 1 }), it('B:seat-b:b1-0', 'seat', { seat: 'seat-b' })];
+  ops = plan(zones(pk), [...pk, it('2C', 'board'), it('7D', 'board', { order: 1 }), it('JH', 'board', { order: 2 })], {});
+  assert.deepStrictEqual(ops.filter((o) => o.type === 'draw').map((o) => [o.key, o.from, o.delay]), [['2C', 'deck', 0], ['7D', 'deck', BOARD_STEP], ['JH', 'deck', 2 * BOARD_STEP]]);
+  ops = plan(zones(pk), [pk[0], pk[1], it('QS', 'reveal', { seat: 'seat-b' })], {});
+  assert.deepStrictEqual(ops.slice(2).map((o) => [o.key, o.type]), [['QS', 'reveal'], ['B:seat-b:b1-0', 'remove']]);
 });
 
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
