@@ -556,7 +556,8 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 @keyframes c3Turn { from { opacity: .55; } to { opacity: 1; } }
 .c3d-on .seat .count-badge { z-index: 3; left: 4px; right: auto; top: auto; bottom: 8px; }
 .c3d-on .ct-table { margin-top: 118px; margin-bottom: 30px; }
-.c3d-on .ct-table.pk { margin-top: 124px; }
+.c3d-on .ct-table.pk { margin-top: 142px; }
+@media (min-width: 701px) { .c3d-on .ct-table.pk .seat.me { --seat-w: 104px; margin-top: 44px; } }
 .c3d-on .seat.me { margin-top: 30px; } /* lùi ra khỏi mép bàn, khỏi che bài giữa bàn */
 @media (max-width: 700px) {
   .c3d-on .seat-av { height: 44px; }
@@ -571,6 +572,7 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 /* hàng người chơi ở các game bàn cờ: nhô lên khỏi hàng */
 .c3d-on :is(.pill-av, .cn-av) { align-self: flex-end; border-radius: 0; box-shadow: none; overflow: visible; }
 .c3d-on .cn-av { --fw: 40px; margin-top: -12px; border-radius: 12px; }
+@media (max-width: 480px) { .c3d-on .cn-player { gap: 6px; } .c3d-on .cn-player .mini-tag { padding-inline: 6px; font-size: .66rem; } }
 .c3d-on .pill-av { --fw: 48px; }
 /* Khung tạo hình rộng hơn để ngắm và xoay */
 .c3d-on .ae-preview { width: 150px; }

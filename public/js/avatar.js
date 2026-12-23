@@ -16,6 +16,7 @@
     acc: { label: 'Phụ kiện', count: 13, names: ['Không', 'Kính cận', 'Kính râm', 'Mũ lưỡi trai', 'Mũ tai bèo', 'Tai nghe', 'Vương miện', 'Nón lá', 'Nơ', 'Mũ đầu bếp', 'Khăn đóng', 'Hoa mai cài tóc', 'Tai Thỏ Ngọc'] },
     bg: { label: 'Màu nền', count: BG.length, colors: BG },
     pose: { label: 'Tư thế', count: 5, names: ['Đứng', 'Chống hông', 'Vẫy tay', 'Khoanh tay', 'Like'] },
+    figure: { label: 'Dáng 3D', count: 3, names: ['Tự động', 'Nam', 'Nữ'] }, // chỉ đổi bản 3D; tự động = suy từ tóc, váy, nơ
     prop: { label: 'Đạo cụ', count: 9, names: ['Không', 'Micro', 'Trà sữa', 'Bao lì xì', 'Quạt giấy', 'Cành mai', 'Đèn ông sao', 'Lồng đèn cá chép', 'Bánh trung thu'] },
   };
   const HATS = [3, 4, 7, 9, 10]; // phụ kiện che tóc
@@ -30,12 +31,23 @@
     return out;
   }
 
+  /** Chỉnh cho hợp dáng nam / nữ: kiểu tóc, váy, hoa cài; màu tóc phần lớn là màu tự nhiên. */
+  function match(c, rnd = Math.random) {
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    if (c.figure === 2) { if (c.hair === 1 || c.hair === 7) c.hair = pick([2, 3, 5]); if (c.acc === 10) c.acc = 11; } else {
+      if ([2, 3, 5].includes(c.hair)) c.hair = pick([0, 1, 4, 6]); if (c.outfit === 5) c.outfit = pick([0, 1, 2]); if (c.acc === 8 || c.acc === 11 || c.acc === 12) c.acc = 0;
+    }
+    if (rnd() < 0.7) c.hairColor = pick([0, 0, 1, 2]);
+    return c;
+  }
+
   function random() {
     const c = {};
     KEYS.forEach((k) => { c[k] = Math.floor(Math.random() * OPTIONS[k].count); });
     if (Math.random() < 0.45) c.acc = 0;
     if (Math.random() < 0.5) c.prop = 0;
-    return c;
+    c.figure = 1 + Math.floor(Math.random() * 2);
+    return match(c);
   }
 
   // Tạo màu đậm hơn để làm viền/bóng

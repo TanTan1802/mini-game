@@ -2,17 +2,18 @@
 // quay sẵn từng màn diễn thành dải khung hình (sprite sheet) rồi phát lại bằng canvas 2D.
 // Nhờ vậy khi đang chơi không phải dựng 3D liên tục cho 4–6 nhân vật; điện thoại chỉ việc chép ảnh nhỏ.
 // Riêng khung "Tạo nhân vật" vẽ trực tiếp để vuốt xoay được.
-import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Group, PMREMGenerator, PCFShadowMap } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Group, PMREMGenerator, PCFShadowMap, NeutralToneMapping } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Character } from './char-model.js';
 import { parseHuman } from './human.js';
 
 /** Màn diễn: số khung hình, thời lượng một vòng (ms) */
 export const CLIPS = {
-  idle: { n: 40, ms: 4600 }, happy: { n: 36, ms: 1700 }, sad: { n: 32, ms: 3400 }, smug: { n: 32, ms: 3400 }, nervous: { n: 20, ms: 1000 }, thinking: { n: 36, ms: 3600 },
+  idle: { n: 30, ms: 4600 }, happy: { n: 32, ms: 1700 }, sad: { n: 26, ms: 3400 }, smug: { n: 26, ms: 3400 }, nervous: { n: 20, ms: 1000 }, thinking: { n: 28, ms: 3600 },
 };
-const SHEET_MAX = 7e6;    // byte tối đa cho một dải
-const TOTAL_MAX = 72e6;   // tổng bộ nhớ dải khung hình
+const LOW = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
+const SHEET_MAX = LOW ? 8e6 : 14e6;    // byte tối đa cho một dải
+const TOTAL_MAX = LOW ? 80e6 : 140e6;  // tổng bộ nhớ dải khung hình
 const FOV = 20;
 const TAN = Math.tan((FOV / 2) * Math.PI / 180);
 /**
@@ -21,7 +22,7 @@ const TAN = Math.tan((FOV / 2) * Math.PI / 180);
  */
 const VIEW = {
   bust: { ar: 1, unit: 1.95, cy: -0.2, l: 0.12, r: 0.12, t: 0.42, b: 0, disc: true },                       // ảnh chân dung khung tròn (danh sách, hồ sơ)
-  half: { ar: 1.12, unit: 2.35, cy: -0.55, l: 0.2, r: 0.2, t: 0.22, b: 0, fade: 0.1, wide: { l: 0.3, r: 0.3, t: 0.3 } }, // nửa người sau bàn
+  half: { ar: 1.12, unit: 2.08, cy: -0.46, l: 0.24, r: 0.24, t: 0.26, b: 0, fade: 0.08, wide: { l: 0.36, r: 0.36, t: 0.38 } }, // nửa người sau bàn
   three: { ar: 198 / 112, unit: 3.05, cy: -1.62, l: 0.12, r: 0.12, t: 0.14, b: 0, fade: 0.07 },              // tới gối: nhà cái, khung tạo hình
   full: { ar: 198 / 112, unit: 4.5, cy: -2.95, l: 0.1, r: 0.1, t: 0.1, b: 0.03 },                             // cả người: phòng chờ
   pawn: { ar: 198 / 112, unit: 4.7, cy: -2.75, l: 0.1, r: 0.1, t: 0.1, b: 0.03, chibi: 1.75 },                // quân cờ: đầu to cho dễ nhận
@@ -36,6 +37,21 @@ const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1 }; // màn diễn chậm: 
 /** Số khung hình thật sự quay: vừa đủ mượt, không quá trần bộ nhớ. */
 export function frameCount(n, bytes, max = SHEET_MAX) { return Math.max(12, Math.min(n, Math.floor(max / bytes))); }
 
+/** Ánh sáng phim trường: đèn chính ấm phía trước-trái, đèn viền sau, môi trường dịu. */
+export function setupLook(r, sc) {
+  r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1;
+  const pm = new PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.42; pm.dispose();
+  sc.add(new HemisphereLight(0xfff4ea, 0x8a6a72, 0.62));
+  const key = new DirectionalLight(0xfff0e2, 1.6); key.position.set(-3.2, 4.6, 7.5); key.castShadow = true; key.shadow.mapSize.set(640, 640); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 5;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -7, near: 1, far: 22 }); sc.add(key);
+  sc.userData.key = key;
+  const rim = new DirectionalLight(0xffc89a, 1.9); rim.position.set(4, 2.8, -4); sc.add(rim);
+  const rim2 = new DirectionalLight(0xa9caff, 1.1); rim2.position.set(-4, 1.5, -3.5); sc.add(rim2);
+}
+
+/** Thời điểm t (0..1) rơi vào khung thứ mấy (có phần lẻ), khi các khung không cách đều nhau. */
+export function frameAt(at, t) { let i = at.length - 1; while (i > 0 && at[i] > t) i--; const b = i + 1 < at.length ? at[i + 1] : 1; return i + Math.min(0.999, (t - at[i]) / ((b - at[i]) || 1)); }
+
 export class CharStage {
   constructor(o) {
     this.o = o;
@@ -46,14 +62,7 @@ export class CharStage {
     r.autoClear = false;
     r.domElement.addEventListener('webglcontextlost', () => { this.stop(); if (o.onLost) o.onLost(); });
     this.gw = 0; this.gh = 0;
-    r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
-    const sc = this.scene = new Scene();
-    const pm = new PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.34; pm.dispose();
-    sc.add(new HemisphereLight(0xfff2e6, 0x7a5a68, 0.6));
-    const key = new DirectionalLight(0xffeedd, 1.95); key.position.set(-3.5, 5, 7); key.castShadow = true; key.shadow.mapSize.set(768, 768); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045; key.shadow.radius = 4;
-    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -7, near: 1, far: 22 }); sc.add(key);
-    const rim = new DirectionalLight(0xffc08a, 2.2); rim.position.set(4, 2.5, -4); sc.add(rim);
-    const rim2 = new DirectionalLight(0x9fc4ff, 0.6); rim2.position.set(-4, 1, -3); sc.add(rim2);
+    const sc = this.scene = new Scene(); setupLook(r, sc);
     this.turn = new Group(); sc.add(this.turn);
     this.cam = new PerspectiveCamera(FOV, 1, 0.5, 60);
     this.chars = new Map();   // mã nhân vật → Character
@@ -107,8 +116,8 @@ export class CharStage {
       const w = st.el.offsetWidth;
       if (!w) return false; // đang ẩn
       const V = viewOf(st.kind, st.emo);
-      const dpr = Math.min(window.devicePixelRatio || 1, w > 60 ? 1.75 : 2);
-      const px = Math.ceil(w * dpr / 6) * 6;
+      const dpr = Math.min(window.devicePixelRatio || 1, LOW || w > 130 ? 2 : 3); // đúng từng điểm ảnh của màn hình: phóng to/thu nhỏ là nhoè
+      const px = Math.max(24, Math.round(w * dpr));
       const fw = Math.round(px * (1 + V.l + V.r)); const fh = Math.round(px * V.ar * (1 + V.t + V.b));
       const inf = st.inf;
       const id = [inf.id, st.kind, st.emo, px, inf.ring || '', inf.noBg ? 1 : 0, st.anim ? 'a' : 's'].join('|');
@@ -178,6 +187,8 @@ export class CharStage {
     if (this.dead) return;
     const dt = Math.min(200, now - (this.last || now)); this.last = now;
     if (dt) this.ema += (dt - this.ema) * 0.02;
+    if (this.baked && dt > 40) this.rest = Math.max(this.rest || 0, Math.min(14, Math.ceil(dt / 8))); // khung vừa quay làm trang khựng (GPU đuối) → nghỉ lâu hơn
+    this.baked = false;
     if (this.ema > 34 && !this.jobs.length) this.calm = true; else if (this.ema < 22) this.calm = false; // máy đuối: chỉ người tới lượt / đang có cảm xúc cử động
     let again = false;
     // nửa giây một lần: ô nào đang ẩn (màn hình khác) thì thôi cử động, thôi quay phim
@@ -197,7 +208,7 @@ export class CharStage {
       const s = st.sheet;
       if (s.done < s.n) continue;
       if (this.calm && st.emo === 'idle' && !el.closest('.turn')) continue;
-      this._draw(st, (((now - st.t0) / s.ms + this._phase(st)) % 1) * s.n);
+      this._draw(st, frameAt(s.at, ((now - st.t0) / s.ms + this._phase(st)) % 1));
       s.used = now;
     }
     this._bake();
@@ -219,8 +230,9 @@ export class CharStage {
       if (!s) return;
       const ch = this._char(s.inf);
       if (!ch.ready) { if (this.jobs.length > 1) this.jobs.push(this.jobs.splice(this.jobs.indexOf(s), 1)[0]); return; } // đang biên dịch ngầm: để người khác quay trước
-      this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : s.done / s.n, s.fw, s.fh);
+      this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : (s.at || (s.at = ch.times(s.emo, s.n)))[s.done], s.fw, s.fh);
       this._compose(s.g, (s.done % s.cols) * s.fw, Math.floor(s.done / s.cols) * s.fh, s);
+      this.baked = true;
       if (++s.done >= s.n) this.jobs.splice(this.jobs.indexOf(s), 1);
       const used = performance.now() - t0;
       if (used > 6) { this.rest = used > 20 ? Math.min(8, Math.ceil(used / 12)) : this.ema > 24 ? 2 : 0; return; }
@@ -248,6 +260,8 @@ export class CharStage {
     const H = V.unit * V.ar; const half = H * (1 + V.t + V.b) / 2; const cy = V.cy + H * (V.t - V.b) / 2; const cx = V.unit * (V.r - V.l) / 2;
     const d = half / TAN;
     cam.aspect = fw / fh; cam.position.set(cx, cy + d * 0.045, d); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
+    // bóng đổ chỉ tính vừa vùng đang quay: nét hơn mà nhẹ hơn
+    const key = this.scene.userData.key; const near = V.unit < 3; if (key && this.near !== near) { this.near = near; Object.assign(key.shadow.camera, near ? { left: -2.1, right: 2.1, top: 2.2, bottom: -3 } : { left: -4, right: 4, top: 4, bottom: -7 }); key.shadow.camera.updateProjectionMatrix(); }
     r.setScissorTest(true); r.setViewport(0, 0, fw, fh); r.setScissor(0, 0, fw, fh);
     r.clear();
     r.render(this.scene, cam);
@@ -311,5 +325,5 @@ export class CharStage {
 
   _unmount(st) { if (st.liveView && st.cv) this.lastLive = st.cv; }
 
-  debug() { return { on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm }; }
+  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.n}`), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm }; }
 }

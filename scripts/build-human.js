@@ -39,16 +39,17 @@ function target(f) {
   return out;
 }
 const both = (f, k) => [[f.replace('*', 'l'), k], [f.replace('*', 'r'), k]];
+// Thông số nặn mặt. t: các biến dạng có sẵn của MakeHuman; còn lại dùng cho phần nặn riêng bên dưới
+const FACE = {
+  female: { asian: 0.55, head: 1.2, eye: 0.2, t: { 'eyes/*-eye-scale-incr': 0.5, 'mouth/mouth-upperlip-volume-incr': 0.5, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'chin/chin-width-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.25 } },
+  male: { asian: 0.55, head: 1.18, eye: 0.22, t: { 'eyes/*-eye-scale-incr': 0.55, 'eyes/*-eye-height2-incr': 0.2, 'nose/nose-scale-horiz-decr': 0.3, 'chin/chin-prominent-incr': 0.4, 'chin/chin-width-incr': 0.6, 'chin/chin-jaw-drop-incr': 0.4, 'head/head-rectangular': 0.2, 'eyes/*-eye-bag-decr': 0.6 } },
+};
+if (process.env.FACE) { const o = JSON.parse(process.env.FACE); for (const g in o) Object.assign(FACE[g], o[g]); } // thử phương án
 const G = (g) => [
-  [`macrodetails/asian-${g}-young`, 0.55], [`macrodetails/caucasian-${g}-young`, 0.45],
+  [`macrodetails/asian-${g}-young`, FACE[g].asian], [`macrodetails/caucasian-${g}-young`, 1 - FACE[g].asian],
   [`macrodetails/universal-${g}-young-averagemuscle-averageweight`, 0.55], [`macrodetails/universal-${g}-young-averagemuscle-minweight`, 0.45],
   [`macrodetails/proportions/${g}-young-averagemuscle-averageweight-idealproportions`, 0.8],
-  // cách điệu mềm mại nhưng vẫn là người lớn: mắt to hơn, mũi gọn, cằm thon
-  ...both('eyes/*-eye-scale-incr', g === 'female' ? 1.25 : 1), ...both('eyes/*-eye-height2-incr', g === 'female' ? 0.8 : 0.9),
-  ['nose/nose-scale-horiz-decr', g === 'female' ? 0.45 : 0.15], ['nose/nose-scale-vert-decr', 0.45], ['nose/nose-volume-decr', 0.3], ['nose/nose-point-up', 0.5], ['nose/nose-base-up', 0.3], ['mouth/mouth-trans-up', 0.45], ...both('eyes/*-eye-bag-decr', 1), ['head/head-oval', g === 'female' ? 0.5 : 0.2],
-  ...(g === 'female'
-    ? [['head/head-invertedtriangular', 0.55], ['chin/chin-bones-decr', 0.5], ['chin/chin-width-decr', 0.4], ['mouth/mouth-lowerlip-volume-incr', 0.5], ['mouth/mouth-upperlip-volume-incr', 0.4], ['mouth/mouth-scale-horiz-decr', 0.15]]
-    : [['chin/chin-width-incr', 0.1], ['chin/chin-prominent-incr', 0.3], ['neck/neck-scale-horiz-incr', 0.2], ['head/head-fat-decr', 0.25], ['head/head-scale-horiz-decr', 0.35], ['head/head-invertedtriangular', 0.3], ['chin/chin-height-incr', 0.15], ['nose/nose-width1-decr', 0.4], ...both('cheek/*-cheek-volume-decr', 0.15)]),
+  ...Object.entries(FACE[g].t).flatMap(([f, k]) => (f.includes('*') ? both(f, k) : [[f, k]])),
 ];
 const skel = JSON.parse(fs.readFileSync(path.join(D, 'rigs/default.mhskel')));
 const weights = JSON.parse(fs.readFileSync(path.join(D, 'rigs/default_weights.mhw'))).weights;
@@ -83,7 +84,6 @@ const W = Array.from({ length: V.length }, () => ({}));
 for (const b in weights) { const r = bi[reduce(b)]; for (const [v, w] of weights[b]) W[v][r] = (W[v][r] || 0) + w; }
 
 // ---------- Hai dáng người ----------
-const HEAD = { female: 1.26, male: 1.24 };
 const MORPHS = {
   smile: [['mouth-corner-puller', 1]], open: [['mouth-open', 1]], part: [['mouth-parling', 1]], down: [['mouth-depression', 1]], pucker: [['mouth-pursing', 1]], press: [['mouth-compression', 1]], stretch: [['mouth-depression-retraction', 1]],
   blinkL: [['eye-left-closure', 1]], blinkR: [['eye-right-closure', 1]], wide: [['eye-left-opened-up', 1], ['eye-right-opened-up', 1]], squint: [['eye-left-slit', 1], ['eye-right-slit', 1]],
@@ -102,8 +102,8 @@ for (const g of ['female', 'male']) {
   const J = bones.map((b) => joint(skel.bones[b[2]].head));
   // đầu to hơn tỉ lệ thật một chút (kiểu hoạt hình), chuyển dần từ cổ
   if (g === 'female') { BUST = J[bi.armL][1] - 0.95; KNEE = J[bi.shinL][1] + 0.3; }
-  const piv = J[bi.head].slice(); const y0 = J[bi.neck][1] + 0.05; const y1 = piv[1] - 0.32; const drop = 0.3;
-  const kAt = (y) => 1 + (HEAD[g] - 1) * smooth(y0, y1, y);
+  const piv = J[bi.head].slice(); const y0 = J[bi.neck][1] - 0.15; const y1 = piv[1] - 0.72; const drop = FACE[g].drop ?? 0.14;
+  const kAt = (y) => 1 + (FACE[g].head - 1) * smooth(y0, y1, y);
   const scale = (p) => { const k = kAt(p[1]); if (Math.abs(p[0]) > 1.6 || k === 1) return p; return [piv[0] + (p[0] - piv[0]) * k, y0 + (p[1] - y0) * k - drop * smooth(y0, y1, p[1]), piv[2] + (p[2] - piv[2]) * k]; };
   const K = P.map((p) => kAt(p[1]));
   J[bi.head] = scale(J[bi.head]);
@@ -115,7 +115,7 @@ for (const g of ['female', 'male']) {
     morphs[m] = Object.entries(acc).filter(([, d]) => Math.hypot(...d) > 0.003).map(([i, d]) => [map[i], d]);
   }
   // mắt to kiểu hoạt hình: phóng vùng quanh mắt, nhạt dần ra ngoài
-  const EK = g === 'female' ? 0.34 : 0.32;
+  const EK = FACE[g].eye;
   const big = (p, i) => { let q = p; eyes.forEach((e, s) => { const ball = partOf(i) === 2 + s; if (!ball && (Math.sign(p[0]) !== Math.sign(e[0]) || p[2] < e[2] - 0.25)) return; const d = Math.hypot(p[0] - e[0], (p[1] - e[1]) * 1.15); const nz = smooth(0.02, 0.24, Math.abs(p[0])); const k = 1 + EK * (ball ? 1 : (1 - smooth(0.2, 0.62, d)) * nz); q = [e[0] + (p[0] - e[0]) * k, e[1] + (p[1] - e[1]) * k, ball ? e[2] + (p[2] - e[2]) * k : p[2] + EK * 0.17 * nz * (1 - smooth(0.12, 0.5, d))]; }); return q; };
   const eyeK = (i) => { const p = scale(P[i]); return 1 + EK * Math.max(...eyes.map((e) => 1 - smooth(0.2, 0.62, Math.hypot(p[0] - e[0], p[1] - e[1])))); };
   for (const m in morphs) if (/^(blink|wide|squint)/.test(m)) for (const x of morphs[m]) { const k = eyeK(src[x[0]]); x[1] = x[1].map((v) => v * k); }
@@ -153,7 +153,7 @@ for (const g in figs) {
 }
 let js = Buffer.from(JSON.stringify(head)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 32)]);
 const len = Buffer.alloc(4); len.writeUInt32LE(js.length);
-const out = path.join(__dirname, '..', 'public', 'models', 'human.bin');
+const out = process.env.OUT || path.join(__dirname, '..', 'public', 'models', 'human.bin');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 const all = Buffer.concat([len, js, ...chunks]);
 fs.writeFileSync(out, all);

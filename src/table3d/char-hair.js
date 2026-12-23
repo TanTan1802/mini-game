@@ -45,8 +45,9 @@ export function measureSkull(pos, tris, C) {
   };
 }
 
+const DOWN = new Vector3(0, -1, 0);
 export class Hair {
-  constructor(C, skull, color) { this.C = C; this.R = skull; this.col = new Color(color); this.pos = []; this.nor = []; this.uv = []; this.c = []; this.ix = []; seed = 7; }
+  constructor(C, skull, color) { this.C = C; this.R = skull; this.col = new Color(color); this.pos = []; this.nor = []; this.uv = []; this.c = []; this.td = []; this.ix = []; seed = 7; }
 
   at(dir, k = 1) { return dir.clone().multiplyScalar(this.R(dir) * k).add(this.C); }
 
@@ -67,7 +68,7 @@ export class Hair {
     for (let v = 0; v <= NV; v++) for (let u = 0; u <= NU; u++) {
       const az = (u / NU * 2 - 1) * PI; const e = Math.asin(Hair.line(az, o)); const el = PI / 2 - (PI / 2 - e) * v / NV;
       const d = new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-      const p = this.at(d, v === NV ? 1.0 : k); this.pos.push(p.x, p.y, p.z); this.nor.push(d.x, d.y, d.z); this.uv.push(u / 3, v / NV); this.c.push(cc.r, cc.g, cc.b);
+      const p = this.at(d, v === NV ? 1.0 : k); this.pos.push(p.x, p.y, p.z); this.nor.push(d.x, d.y, d.z); this.td.push(0, -1, 0); this.uv.push(u / 3, v / NV); this.c.push(cc.r, cc.g, cc.b);
     }
     // chân tóc: hàng lọn tơ ngắn che mép cho mềm
     if (!o.noEdge) for (let i = 0; i < 120; i++) { const az = (i / 120 * 2 - 1) * PI; const y = Hair.line(az, o) + 0.015 + rnd() * 0.05; const r = Math.sqrt(1 - y * y); const up = Math.abs(az) < 1.2; this.grow(new Vector3(Math.sin(az) * r, y, Math.cos(az) * r), up ? 0.34 : 0.2, { w: 0.06, mess: 0.4, flat: 0.3, lift: (t) => 1.005 + 0.05 * Math.sin(t * PI * 0.7), F: () => (up ? new Vector3(Math.sin(az) * 0.6, 0.6, -0.8) : new Vector3(0, -1, -0.5)) }, 4); }
@@ -76,8 +77,8 @@ export class Hair {
 
   /** Một lọn: ống dẹt thuôn hai đầu đi qua các điểm */
   tuft(pts, w, o = {}) {
-    const n = pts.length; const M = 7; const base = this.pos.length / 3; const flat = o.flat ?? 0.42;
-    const v = 1 + (rnd() - 0.5) * (o.vary ?? 0.32);
+    const n = pts.length; const M = 5; const base = this.pos.length / 3; const flat = o.flat ?? 0.42;
+    const v = 1 + (rnd() - 0.5) * (o.vary ?? 0.17);
     const T = new Vector3(); const N = new Vector3(); const S = new Vector3();
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1); const p = pts[i];
@@ -89,7 +90,7 @@ export class Hair {
         const a = -j / M * PI * 2; const ca = Math.cos(a); const sa = Math.sin(a);
         this.pos.push(p.x + (S.x * ca + N.x * sa * flat) * r, p.y + (S.y * ca + N.y * sa * flat) * r, p.z + (S.z * ca + N.z * sa * flat) * r);
         const nx = S.x * ca * flat + N.x * sa; const ny = S.y * ca * flat + N.y * sa; const nz = S.z * ca * flat + N.z * sa; const l = Math.hypot(nx, ny, nz) || 1;
-        this.nor.push(nx / l, ny / l, nz / l); this.uv.push(j / M * 1.5 + v * 7, t * 0.8); this.c.push(this.col.r * lum, this.col.g * lum, this.col.b * lum);
+        this.nor.push(nx / l, ny / l, nz / l); this.td.push(T.x, T.y, T.z); this.uv.push(j / M * 1.5 + v * 7, t * 0.8); this.c.push(this.col.r * lum, this.col.g * lum, this.col.b * lum);
       }
     }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < M; j++) { const a = base + i * (M + 1) + j; const b = a + M + 1; this.ix.push(a, a + 1, b, b, a + 1, b + 1); }
@@ -97,7 +98,7 @@ export class Hair {
 
   /** Rải n lọn đều trên da đầu; F(d) là hướng chảy, len(d) độ dài, lift(t, d) độ phồng. */
   groom(o) {
-    const n = o.n || 260; const seg = o.seg || 9;
+    const n = Math.round((o.n || 260) * 1.7); const seg = o.seg || 9;
     for (let i = 0; i < n; i++) {
       const y = 1 - (i + 0.5) / n * (1.62); const az = ((i * 2.39996 + rnd() * 0.12) % (PI * 2)) - PI;
       if (y < Hair.line(az, o) + (o.inset ?? 0.02)) continue;
@@ -108,22 +109,22 @@ export class Hair {
   }
 
   grow(d0, len, o, seg = 9) {
-    const d = d0.clone(); const pts = []; const ds = len / seg; const j = (rnd() - 0.5) * (o.mess ?? 0.18); const f = new Vector3(); let fall = null; const kj = 1 + rnd() * 0.035;
+    const d = d0.clone(); const pts = []; const ds = len / seg; const j = (rnd() - 0.5) * (o.mess ?? 0.18); const f = new Vector3(); let fall = null; const vel = new Vector3(); const kj = 1 + rnd() * 0.035;
     for (let i = 0; i <= seg; i++) {
       const t = i / seg; const k = (o.lift ? o.lift(t, d0) : 1.05 + 0.05 * Math.sin(t * PI)) * kj;
-      if (fall) { fall = fall.clone(); fall.y -= ds; const c = o.curl || 0; if (c) { fall.x += Math.sin(i * 1.3 + j * 30) * c; fall.z += Math.cos(i * 1.3 + j * 30) * c; } if (o.fall) o.fall(fall, t, d0); pts.push(fall); continue; }
+      if (fall) { fall = fall.clone(); vel.lerp(DOWN, 0.3).normalize(); fall.addScaledVector(vel, ds); const c = o.curl || 0; if (c) { fall.x += Math.sin(i * 1.3 + j * 30) * c; fall.z += Math.cos(i * 1.3 + j * 30) * c; } if (o.fall) o.fall(fall, t, d0); pts.push(fall); continue; }
       pts.push(this.at(d, k));
       f.copy(o.F(d, d0)); f.addScaledVector(new Vector3().crossVectors(d, f), j); f.addScaledVector(d, -f.dot(d)); if (f.lengthSq() < 1e-6) f.set(0, -1, 0.01);
       d.addScaledVector(f.normalize(), ds / this.R(d)).normalize();
-      if (o.hang !== undefined && d.y < o.hang) fall = pts[pts.length - 1];
+      if (o.hang !== undefined && d.y < o.hang) { fall = pts[pts.length - 1]; vel.copy(fall).sub(pts[Math.max(0, pts.length - 2)]).normalize(); }
     }
-    this.tuft(pts, (typeof o.w === 'function' ? o.w(d0) : o.w || 0.16) * (0.85 + rnd() * 0.3), { ...o, hangN: o.hang !== undefined });
+    this.tuft(pts, (typeof o.w === 'function' ? o.w(d0) : o.w || 0.16) * (0.62 + rnd() * 0.3), { ...o, hangN: o.hang !== undefined });
   }
 
   geometry() {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new Float32BufferAttribute(this.uv, 2)); g.setAttribute('color', new Float32BufferAttribute(this.c, 3)); g.setIndex(this.ix);
+    g.setAttribute('uv', new Float32BufferAttribute(this.uv, 2)); g.setAttribute('sdir', new Float32BufferAttribute(this.td, 3)); g.setAttribute('color', new Float32BufferAttribute(this.c, 3)); g.setIndex(this.ix);
     return g;
   }
 }
@@ -138,7 +139,7 @@ export function buildHair(H, style, hat, female) {
   const soft = female ? { burn: -0.12, nape: -0.5 } : {};
   if (style === 0) { // ngắn, mái chải lệch tự nhiên
     H.cap(soft);
-    H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.45 ? 0.17 : 0.115), len: (d) => (d.y > 0.5 ? 0.85 + 0.25 * Math.max(0, d.z) : 0.36), lift: flatLift((t, d) => 1.05 + (d.y > 0.45 ? 0.13 * Math.sin(Math.min(1, t * 1.15) * PI) + 0.03 : 0.015 * (1 - t))),
+    H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.45 ? 0.17 : 0.115), len: (d) => (d.y > 0.5 ? 1.2 - 0.3 * Math.max(0, d.z) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.45 ? 0.02 + 0.15 * Math.sin(Math.min(1, 0.12 + t * 0.95) * PI) : 0.015 * (1 - t))),
       F: (d) => (d.y > 0.45 && d.z > -0.35 ? v3(0.75, -0.15, 0.85) : v3(0, -1, d.z > 0 ? -0.25 : 0)) });
   } else if (style === 1) { // dựng, vuốt ngược
     H.cap(soft);
@@ -174,7 +175,7 @@ export function buildHair(H, style, hat, female) {
   } else if (style === 6) { // rẽ ngôi, chải bóng
     H.cap(soft);
     const px = 0.38;
-    H.groom({ ...soft, n: 440, skip: hatSkip, w: (d) => (d.y > 0.35 ? 0.16 : 0.11), mess: 0.08, len: (d) => (d.y > 0.35 ? 1.05 : 0.38), lift: flatLift((t, d) => 1.05 + (d.y > 0.35 && d.x < px ? 0.16 * Math.sin(Math.min(1, t * 0.9 + 0.1) * PI) : 0.03)),
+    H.groom({ ...soft, n: 440, skip: hatSkip, w: (d) => (d.y > 0.35 ? 0.16 : 0.11), mess: 0.08, len: (d) => (d.y > 0.35 ? 1.3 - 0.75 * Math.max(0, Math.abs(d.x) - 0.25) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.35 && d.x < px ? 0.16 * Math.sin(Math.min(1, t * 0.9 + 0.1) * PI) : 0.03)),
       F: (d, d0) => (d0.y <= 0.35 ? v3(0, -1, -0.3) : d0.x > px ? v3(1, -0.8, -0.45) : v3(-1, 0.05 - Math.max(0, -d.x) * 0.9, -0.3)) });
   }
   if (hat && (style === 0 || style === 1 || style === 6)) H.groom({ ...soft, n: 260, skip: (d) => d.y > 0.5, w: 0.11, len: () => 0.34, F: () => v3(0, -1, -0.2), lift: () => 1.04 });

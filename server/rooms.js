@@ -13,16 +13,22 @@ const Bots = require('./bots');
 const Season = require('../public/js/season');
 
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
-const randomBotAvatar = () => {
+const BOT_FIGURE = [2, 1, 2, 1, 1, 1, 1, 2, 1, 2]; // dáng 3D theo tên: 1 nam, 2 nữ
+const randomBotAvatar = (name) => {
+  const figure = BOT_FIGURE[BOT_NAMES.indexOf(name)] || 1 + Math.floor(Math.random() * 2);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const av = {
-    skin: Math.floor(Math.random() * 5), hair: Math.floor(Math.random() * 8), hairColor: Math.floor(Math.random() * 8),
-    eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: Math.floor(Math.random() * 8),
-    outfitColor: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 13), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
+    figure, skin: Math.floor(Math.random() * 4), hair: pick(figure === 2 ? [2, 2, 3, 5, 5, 4] : [0, 0, 1, 4, 6, 6]),
+    hairColor: /^(Ông|Bác)/.test(name) ? 7 : Math.random() < 0.7 ? pick([0, 0, 1, 2]) : Math.floor(Math.random() * 8),
+    eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: pick(figure === 2 ? [0, 1, 3, 4, 4, 5, 6] : [0, 1, 2, 2, 3, 4, 6]),
+    outfitColor: Math.floor(Math.random() * 8), acc: Math.random() < 0.5 ? 0 : pick(figure === 2 ? [1, 2, 4, 5, 7, 8, 11, 12] : [1, 2, 3, 4, 5, 7]), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
     prop: Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 8),
   };
   // Dịp Tết / Trung thu: phần lớn máy chơi diện đồ theo mùa
   const season = Season.current();
   if (season && Math.random() < 0.65) Object.assign(av, Season.outfitFor(season));
+  if (figure === 1 && (av.acc === 8 || av.acc === 11)) av.acc = 10;
+  if (figure === 1 && av.outfit === 5) av.outfit = 2;
   return av;
 };
 const isHuman = (p) => !p.bot;
@@ -31,7 +37,7 @@ const GAMES = { poker: Poker, tienlen: TienLen, samloc: SamLoc, cangua: CaNgua, 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose', 'prop'];
+const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose', 'figure', 'prop'];
 const cleanAvatar = (a) => {
   const out = {};
   AVATAR_KEYS.forEach((k) => {
@@ -218,7 +224,7 @@ class RoomManager {
       const base = BOT_NAMES.find((n) => !used.has('🤖 ' + n)) || 'Máy ' + (room.players.length + 1);
       const bot = {
         id: 'bot-' + Math.random().toString(36).slice(2, 9), name: '🤖 ' + base, bot: level,
-        connected: true, left: false, avatar: randomBotAvatar(),
+        connected: true, left: false, avatar: randomBotAvatar(base),
       };
       room.players.push(bot);
       this.chatSystem(room, `${bot.name} (máy ${Bots.LEVELS[level].label}) đã vào bàn.`);

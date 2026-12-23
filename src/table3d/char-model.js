@@ -22,10 +22,38 @@ export function shade(hex, f) {
 }
 const mixc = (a, b, t) => '#' + new Color(a).lerp(new Color(b), t).getHexString();
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+/** Bóng tóc: vệt sáng chạy ngang các sợi (theo hướng sợi `sdir`), như tóc thật chứ không như nhựa. */
+function silky(m, k = 1) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uSilk = { value: k };
+    s.vertexShader = 'attribute vec3 sdir; varying vec3 vSd;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvSd = normalMatrix * sdir;');
+    s.fragmentShader = 'varying vec3 vSd; uniform float uSilk;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+    { vec3 kl = directionalLights[0].direction; vec3 kh = normalize(kl + geometryViewDir); float ns = (diffuseColor.g - vColor.g * 0.8) * 0.5;
+      vec3 kt = normalize(normalize(vSd) + normal * (0.1 + ns)); float th = dot(kt, kh); float a = sqrt(max(0.0, 1.0 - th * th)); float f = clamp(dot(normal, kl) * 0.8 + 0.25, 0.0, 1.0);
+      vec3 k2 = normalize(normalize(vSd) - normal * (0.16 - ns)); float t2 = dot(k2, kh); float b = sqrt(max(0.0, 1.0 - t2 * t2));
+      reflectedLight.directSpecular += uSilk * f * (vec3(0.13, 0.12, 0.108) * pow(a, 90.0) + (diffuseColor.rgb * 1.3 + 0.03) * pow(b, 22.0) * 0.55); }
+    #endif`);
+  };
+  return m;
+}
+/** Da: ánh sáng thấm qua da nên ranh giới sáng–tối ngả hồng và mềm */
+function fleshy(m) {
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+    { float nl = dot(normal, directionalLights[0].direction); float w = clamp((nl + 0.45) / 1.45, 0.0, 1.0) - clamp(nl, 0.0, 1.0);
+      reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.42, 0.3) * w * 0.42;
+      float fr = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 3.0); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.72, 0.6) * fr * 0.22; }
+    #endif`);
+  };
+  return m;
+}
+const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const HATS = [3, 4, 7, 9, 10];
 
-/** Nam hay nữ: suy từ kiểu tóc, váy, hoa/nơ cài (cấu hình cũ không có mục này). */
-export function figureOf(c) { return c.outfit === 5 || [2, 3, 5].includes(c.hair) || [8, 11].includes(c.acc) ? 'female' : 'male'; }
+/** Nam hay nữ: suy từ kiểu tóc, váy, hoa/nơ cài khi mục Dáng để Tự động. */
+export function figureOf(c) { if (c.figure) return c.figure === 2 ? 'female' : 'male'; return c.outfit === 5 || [2, 3, 5].includes(c.hair) || [8, 11].includes(c.acc) ? 'female' : 'male'; }
 
 // ---------- Ảnh vẽ: mặt, mắt, sợi tóc, vải ----------
 function canvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new CanvasTexture(cv); t.anisotropy = 4; return t; }
@@ -55,24 +83,24 @@ function irisTex(color) {
 /** Trang điểm khuôn mặt (nhìn thẳng): má hồng, môi, lông mày, viền mi, bóng râu mờ của nam */
 function faceTex(L, skin, hair, female, brow) {
   if (!hasDom()) return null;
-  const W = 512; const Hh = Math.round(512 * (L.y1 - L.y0) / (2 * L.x));
+  const W = 768; const Hh = Math.round(W * (L.y1 - L.y0) / (2 * L.x));
   const t = canvas(W, Hh, (g) => {
     g.fillStyle = skin; g.fillRect(0, 0, W, Hh);
     const k = W / (2 * L.x); g.translate(W / 2, L.y1 * k); g.scale(k, -k); g.lineCap = 'round';
     const blob = (x, y, rx, ry, col, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); const c = rgb255(col); r.addColorStop(0, `rgba(${c},${a})`); r.addColorStop(1, `rgba(${c},0)`); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const ex = L.eye[0]; const ey = L.eye[1]; const my = L.mouth; const red = mixc(skin, '#e0405a', 0.6); const dk = shade(skin, 0.62);
-    [-1, 1].forEach((s) => { blob(s * (ex + 0.17), my + (ey - my) * 0.42, 0.33, 0.25, red, female ? 0.5 : 0.3); blob(s * ex, ey + 0.13, 0.3, 0.17, female ? mixc(skin, '#a04a50', 0.55) : dk, female ? 0.5 : 0.28); blob(s * ex, ey - 0.16, 0.24, 0.08, dk, 0.25); });
-    blob(0, my + (ey - my) * 0.5, 0.17, 0.15, red, 0.35);
-    if (!female) { blob(0, my - 0.3, 0.55, 0.34, mixc(skin, '#4a4a52', 0.6), 0.34); blob(0, my + 0.15, 0.3, 0.09, mixc(skin, '#4a4a52', 0.6), 0.3); }
+    [-1, 1].forEach((s) => { blob(s * (ex + 0.17), my + (ey - my) * 0.42, 0.33, 0.25, red, female ? 0.5 : 0.14); blob(s * ex, ey + 0.13, 0.3, 0.17, female ? mixc(skin, '#a04a50', 0.55) : dk, female ? 0.5 : 0.28); blob(s * ex, ey - 0.16, 0.24, 0.08, dk, 0.25); });
+    blob(0, my + (ey - my) * 0.5, 0.17, 0.15, red, female ? 0.35 : 0.22);
+    if (!female) { blob(0, my - 0.3, 0.55, 0.34, mixc(skin, '#4a4a52', 0.6), 0.44); blob(0, my + 0.15, 0.3, 0.09, mixc(skin, '#4a4a52', 0.6), 0.4); }
     // môi
-    const lip = female ? mixc(skin, '#c8283f', 0.62) : mixc(skin, '#a8444a', 0.4); const w = L.mw; const up = female ? 0.078 : 0.058; const lo = female ? 0.105 : 0.082;
+    const lip = female ? mixc(skin, '#c8283f', 0.62) : mixc(skin, '#a05048', 0.27); const w = L.mw; const up = female ? 0.078 : 0.058; const lo = female ? 0.105 : 0.082;
     g.fillStyle = lip; g.beginPath(); g.moveTo(-w, my); g.quadraticCurveTo(-w * 0.5, my + up * 0.8, -0.06, my + up * 1.15); g.quadraticCurveTo(0, my + up * 0.75, 0.06, my + up * 1.15); g.quadraticCurveTo(w * 0.5, my + up * 0.8, w, my); g.quadraticCurveTo(w * 0.5, my - lo * 1.25, 0, my - lo * 1.2); g.quadraticCurveTo(-w * 0.5, my - lo * 1.25, -w, my); g.fill();
     blob(0, my - lo * 0.55, w * 0.5, lo * 0.45, '#ffffff', female ? 0.3 : 0.1); blob(0, my - lo * 1.75, w * 0.7, 0.06, dk, 0.4);
     g.strokeStyle = shade(lip, 0.5); g.lineWidth = 0.014; g.beginPath(); g.moveTo(-w * 0.98, my + 0.004); g.quadraticCurveTo(0, my - 0.012, w * 0.98, my + 0.004); g.stroke();
     // lông mày: chải từng sợi
-    const bc = mixc(hair, '#2a1a12', 0.45); const by = L.brow; const th = female ? 0.05 : 0.085;
+    const bc = mixc(hair, '#2a1a12', 0.45); const by = L.brow; const th = female ? 0.05 : 0.094;
     [-1, 1].forEach((s) => {
-      const at = (u) => [s * (ex - 0.24 + u * 0.56), by + Math.sin(Math.min(1, u * 1.2) * PI * 0.6) * (female ? 0.07 : 0.045) - (u > 0.7 ? (u - 0.7) * 0.2 : 0)];
+      const at = (u) => [s * (ex - 0.23 + u * 0.5), by + Math.sin(Math.min(1, u * 1.2) * PI * 0.6) * (female ? 0.07 : 0.045) - (u > 0.7 ? (u - 0.7) * 0.2 : 0)];
       g.strokeStyle = bc; g.globalAlpha = 0.55; for (let i = 0; i <= 24; i++) { const u = i / 24; const p = at(u); const q = at(Math.min(1, u + 0.05)); g.lineWidth = th * (u < 0.15 ? 0.7 + u * 2 : 1.05 - (u - 0.15) * 0.95); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); }
       g.globalAlpha = 0.8; g.lineWidth = 0.013; for (let i = 0; i < 46; i++) { const u = i / 46; const p = at(u); const h = th * (1.1 - u * 0.75) * 0.55; g.beginPath(); g.moveTo(p[0], p[1] - h); g.lineTo(p[0] + s * (0.03 + u * 0.05), p[1] + h * (1 - u * 0.7)); g.stroke(); } g.globalAlpha = 1;
     });
@@ -82,8 +110,8 @@ function faceTex(L, skin, hair, female, brow) {
 const rgb255 = (hex) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
 
 // ---------- Tính sẵn cho mỗi dáng người ----------
-const cache = new Map();
 function prep(H, g) {
+  const cache = H.prep || (H.prep = new Map());
   if (cache.has(g)) return cache.get(g);
   const fig = H.figs[g]; const P = fig.pos; const b = H.bone; const J = fig.joints; const info = measure(H, fig); const J0 = (n) => V(...J[b[n]]);
   const Q = H.quads.body; const headQ = []; const bodyQ = [];
@@ -127,7 +155,7 @@ export class Character {
     // tóc + phụ kiện gắn vào xương đầu
     const hg = this.hg = new Group(); const hj = J[b.head]; hg.position.set(-hj[0], -hj[1], -hj[2]); this.B.head.add(hg);
     const HR = new Hair(M.C, M.skull, hair);
-    if (buildHair(HR, c.hair, HATS.includes(c.acc), female)) { this.hairMat = this._own(new MeshStandardMaterial({ map: strands(), vertexColors: true, roughness: 0.42, metalness: 0.04, side: DoubleSide })); hg.add(this._mesh(HR.geometry(), this.hairMat)); }
+    if (buildHair(HR, c.hair, HATS.includes(c.acc), female)) { this.hairMat = this._own(new MeshStandardMaterial({ map: strands(), vertexColors: true, roughness: 0.58, side: DoubleSide })); silky(this.hairMat); hg.add(this._mesh(HR.geometry(), this.hairMat)); }
     this._accessory(c.acc);
     if (c.prop) { const Pp = new Parts(); addProp(Pp, c.prop, [0, 0, 0]); const m = this._mesh(Pp.mesh(MAT.prop).geometry, MAT.prop); this.prop = new Group(); m.scale.setScalar(1.5); this.prop.add(m); this.propSide = c.pose === 2 || c.pose === 4 ? 'L' : 'R'; this.B['hand' + this.propSide].add(this.prop); }
     this.shadowMat = this._own(new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
@@ -157,7 +185,7 @@ export class Character {
     const N = headNormals(M, H);
     for (let i = 0; i < Q.length; i += 4) {
       let f = true; let inn = 0; if ([0, 1, 2, 3].every((k) => { const v = Q[i + k]; return worn(v, P[v * 3], P[v * 3 + 1], P[v * 3 + 2]) > 0.2; })) continue;
-      for (let k = 0; k < 4; k++) { const v = Q[i + k]; const x = P[v * 3]; const y = P[v * 3 + 1]; const z = P[v * 3 + 2]; if (Math.abs(x) > L.x - 0.03 || y < L.y0 + 0.02 || y > L.y1 - 0.02 || N[v * 3 + 2] < 0.12) f = false; if (Math.abs(x) < 0.42 && Math.abs(y - L.mouth) < 0.34 && z < L.eye[2] - 0.08 + (Math.abs(x) > 0.25 ? -0.12 : 0) && z > L.eye[2] - 1.3) inn++; }
+      for (let k = 0; k < 4; k++) { const v = Q[i + k]; const x = P[v * 3]; const y = P[v * 3 + 1]; const z = P[v * 3 + 2]; if (Math.abs(x) > L.x - 0.03 || y < L.y0 + 0.02 || y > L.y1 - 0.02 || N[v * 3 + 2] < -0.25) f = false; if (Math.abs(x) < 0.42 && Math.abs(y - L.mouth) < 0.2 && z < L.eye[2] - 0.08 + (Math.abs(x) > 0.25 ? -0.12 : 0) && z > L.eye[2] - 1.3) inn++; }
       (inn === 4 ? inner : f ? face : rest).push(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]);
     }
     const lash = []; for (let i = 0; i < H.quads.lash.length; i += 4) if (P[H.quads.lash[i] * 3 + 1] + P[H.quads.lash[i + 2] * 3 + 1] > 2 * L.eye[1] + 0.02) lash.push(...H.quads.lash.slice(i, i + 4)); // chỉ giữ mi trên
@@ -165,13 +193,15 @@ export class Character {
     const uv = new Float32Array(src.length * 2); const l0 = H.parts.lash[0];
     src.forEach((v, i) => { const l = v - l0; if (l >= 0 && l < H.parts.lash[1]) { uv[i * 2] = H.lashUV[l * 2]; uv[i * 2 + 1] = H.lashUV[l * 2 + 1]; } else { uv[i * 2] = P[v * 3] / (2 * L.x) + 0.5; uv[i * 2 + 1] = (P[v * 3 + 1] - L.y0) / (L.y1 - L.y0); } });
     g.setAttribute('uv', new BufferAttribute(uv, 2));
-    const std = (o) => this._own(new MeshStandardMaterial({ roughness: 0.5, emissive: new Color(skin).multiply(new Color('#ff8a6a')), emissiveIntensity: 0.07, ...o }));
+    const std = (o) => fleshy(this._own(new MeshStandardMaterial({ roughness: 0.52, ...o })));
     this.skinMat = std({ color: skin }); const fm = std({ map: faceTex(L, skin, hair, this.female) }); this.faceMap = fm.map;
     const flat = (o) => this._own(new MeshStandardMaterial(o));
     this.headMesh = this._skinned(g, [this.skinMat, fm, flat({ color: '#7a2230', roughness: 0.5, side: DoubleSide }), flat({ color: '#1c110c', roughness: 0.8, side: DoubleSide }), flat({ color: '#fffaf2', roughness: 0.25 }), flat({ color: '#d85a62', roughness: 0.4 })]);
     // biến dạng nét mặt: cộng dồn trên CPU (lưới nhỏ, chỉ làm lúc quay phim)
     this.base = g.attributes.position.array.slice(); this.morph = {};
     for (const m in M.fig.morphs) { const s = M.fig.morphs[m]; const i = []; const d = []; s.i.forEach((v, k) => { const t = map.get(v); if (t !== undefined) { i.push(t); d.push(s.d[k * 3], s.d[k * 3 + 1], s.d[k * 3 + 2]); } }); this.morph[m] = { i, d }; }
+    const jaw = new Set(); { const o = M.fig.morphs.open; o.i.forEach((v, k) => { if (o.d[k * 3 + 1] < -0.02) jaw.add(v); }); }
+    this.lowIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.teeth[0] && v < H.parts.teeth[0] + H.parts.teeth[1] && jaw.has(v)).map((x) => x[1]);
     this.tongueIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.tongue[0] && v < H.parts.tongue[0] + H.parts.tongue[1]).map((x) => x[1]);
   }
 
@@ -195,11 +225,11 @@ export class Character {
     const chef = o === 6; const gown = o === 5; const gam = o === 7; const aodai = o === 4 || gam; const suit = o === 2; const hoodie = o === 1;
     const neck = J[b.neck]; const sh = J[b.armL]; const hipY = J[b.thighL][1]; const ankle = J[b.footL][1]; const knee = J[b.shinL][1]; const waist = J[b.spine][1];
     const col = chef ? '#f6f4ee' : fabric; const gold = '#e8c05a';
-    const sleeve = o === 0 ? 0.36 : o === 3 ? 0.36 : gown ? -1 : 0.985;
+    const sleeve = o === 0 ? 0.36 : o === 3 ? 0.36 : gown ? 0.1 : 0.985;
     const hemY = hipY - (hoodie ? 0.15 : suit || chef ? 0.7 : aodai ? 0.55 : 0.25);
-    const cr = aodai ? 0.36 : suit || chef ? 0.1 : hoodie ? 0.0 : -0.02; // độ cao cổ áo
+    const cr = aodai ? 0.36 : suit || chef ? 0.1 : hoodie ? 0.0 : gown ? -0.26 : -0.02; // độ cao cổ áo
     const bust = sh[1] - (female ? 0.95 : 0.9);
-    const topF = (i, x, y, z) => { if (gown) return Math.min(bust + 0.12 * Math.cos(x * 2.4) - y, (0.22 - armW[i]) * 2, y - hipY + 0.4); const a = armW[i]; const fs = a > 0.5 && armT[i] > 0.1 ? (sleeve - armT[i]) * armL : 3; const fh = a > 0.5 ? 3 : y - hemY; return Math.min(fs, fh, Math.max(neck[1] + cr + (z - neck[2]) * (aodai ? -0.12 : -0.42) - y, (Math.abs(x) - 0.85) * 1.5)); };
+    const topF = (i, x, y, z) => { const a = armW[i]; const fs = a > 0.5 && armT[i] > 0.1 ? (sleeve - armT[i]) * armL : 3; const fh = a > 0.5 ? 3 : gown ? y - hipY + 0.4 : y - hemY; return Math.min(fs, fh, Math.max(neck[1] + cr + (z - neck[2]) * (aodai ? -0.12 : -0.42) - y, Math.min((Math.abs(x) - 0.85) * 1.5, neck[1] + 0.45 - y))); };
     const easy = hoodie ? 0.24 : suit || chef ? 0.17 : aodai ? 0.08 : gown ? 0.07 : 0.1;
     const cuffT = (i) => (armW[i] > 0.5 ? cl(armT[i]) : 0);
     const S = sew(H, M.fig, { quads: T, smooth: gown ? 6 : aodai ? 5 : 9, f: topF, off: (i, x, y) => easy + (armW[i] > 0.5 ? (o === 0 || o === 3 ? 0.13 * cl(armT[i] * 3) : suit ? 0.05 : gam ? 0.16 * cuffT(i) : 0.05) : aodai || gown ? 0 : 0.11 * cl((bust - y) / 2)) + (hoodie && ((armW[i] > 0.5 && armT[i] > 0.9) || (armW[i] < 0.5 && y < hemY + 0.28)) ? -0.13 : 0) });
@@ -306,19 +336,20 @@ export class Character {
     if (c.eyes === 1) Object.assign(m, { blinkL: 0.8, blinkR: 0.8, smile: 0.35 }); else if (c.eyes === 3) m.wide = 0.5; else if (c.eyes === 4) Object.assign(m, { blinkL: 0.38, blinkR: 0.38 });
     if (c.eyes === 2) this.wink = true;
     const add = (o) => { for (const k in o) m[k] = (m[k] || 0) + o[k]; };
-    if (c.mouth === 0) add({ smile: 0.55 }); else if (c.mouth === 1) add({ smile: 0.95, open: 0.22, part: 0.2 }); else if (c.mouth === 2) add({ open: 0.42, pucker: 0.25, browUp: 0.7 }); else if (c.mouth === 3) { add({ smile: 0.6, open: 0.3 }); tongue = 1; } else add({ press: 0.25, browDown: 0.12 });
+    if (c.mouth === 0) add({ smile: 0.5, press: 0.18 }); else if (c.mouth === 1) add({ smile: 0.95, open: 0.22, part: 0.2 }); else if (c.mouth === 2) add({ open: 0.42, pucker: 0.25, browUp: 0.7 }); else if (c.mouth === 3) { add({ smile: 0.6, open: 0.3 }); tongue = 1; } else add({ press: 0.25, browDown: 0.12 });
     return { m, tongue };
   }
 
   _applyFace(m, tongue) {
     const g = this.headMesh.geometry; const p = g.attributes.position; p.array.set(this.base);
     for (const k in m) { const w = m[k]; const M = this.morph[k]; if (!M || Math.abs(w) < 0.002) continue; for (let i = 0; i < M.i.length; i++) { const v = M.i[i] * 3; p.array[v] += M.d[i * 3] * w; p.array[v + 1] += M.d[i * 3 + 1] * w; p.array[v + 2] += M.d[i * 3 + 2] * w; } }
+    const op = Math.min(1, (m.open || 0) * 2); if (op) for (const i of this.lowIx) { p.array[i * 3 + 2] -= 0.09 * op; p.array[i * 3 + 1] -= 0.075 * op; } // há miệng: hàm dưới khuất sau môi
     if (tongue) for (const i of this.tongueIx) { const z = this.base[i * 3 + 2]; const f = cl((z - this.M.L.eye[2] + 0.55) / 0.5); p.array[i * 3 + 2] += 0.42 * f * tongue; p.array[i * 3 + 1] -= 0.16 * f * f * tongue; }
     p.needsUpdate = true; g.computeVertexNormals();
   }
 
   /** Đặt tư thế tại thời điểm t (0..1, lặp vòng) của màn diễn `emo`. */
-  pose(emo, t) {
+  pose(emo, t, quick) {
     const { root, body, fx, B } = this; const S = (k = 1, ph = 0) => Math.sin((t * k + ph) * PI * 2); const bump = (a, b) => (t > a && t < b ? Math.sin((t - a) / (b - a) * PI) : 0);
     this.bones.forEach((o, i) => { o.quaternion.identity(); o.position.copy(this.rest[i]); });
     root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); body.position.set(0, 0, 0);
@@ -365,9 +396,24 @@ export class Character {
     if (emo === 'happy') h -= (1 - Math.cos(0.3 * leg)) * 2.6 * this.K * 2;
     body.position.y = h; this.shadow.scale.setScalar(1 - Math.max(0, h) * 0.4);
     this.eyes.forEach((e) => { e.rotation.set(-gz[1] * 0.5, gz[0] * 0.55 - 0, 0); });
+    if (quick) return m; // chỉ cần xương + mức biến dạng (tính nhịp quay)
     this._applyFace(m, tongue);
     if (this.fxKind !== emo) { this._clearFx(); this.fxKind = emo; if (EMO_FX[emo]) EMO_FX[emo].make(fx); }
     if (EMO_FX[emo]) EMO_FX[emo].at(fx.children, t);
+  }
+
+  /** Chọn n thời điểm quay: dồn khung vào lúc cử động nhanh, thưa ra lúc đứng yên → chuyển động nét và mượt với ít khung. */
+  times(emo, n) {
+    const N = 120; const acc = [0]; let prev = null; const p = new Vector3(); const names = ['head', 'handL', 'handR'];
+    for (let i = 0; i <= N; i++) {
+      const m = this.pose(emo, i / N, true); this.rig.updateWorldMatrix(true, true); const v = [];
+      for (const b of names) { p.set(0, b === 'head' ? 0.5 : 0, b === 'head' ? 1 : 0).applyMatrix4(this.B[b].matrixWorld); v.push(p.x, p.y, p.z); }
+      v.push(((m.blinkL || 0) + (m.blinkR || 0)) * 0.07, (m.smile || 0) * 0.08, (m.open || 0) * 0.15);
+      if (prev) { let d = 0; v.forEach((x, k) => { d += (x - prev[k]) ** 2; }); acc.push(acc[i - 1] + Math.sqrt(d)); } prev = v;
+    }
+    const tot = acc[N]; const w = acc.map((a, i) => a + tot * 0.5 * i / N); const out = []; let j = 0;
+    for (let k = 0; k < n; k++) { const x = w[N] * k / n; while (j < N - 1 && w[j + 1] <= x) j++; out.push((j + (x - w[j]) / ((w[j + 1] - w[j]) || 1)) / N); }
+    return out;
   }
 
   _clearFx() { for (const m of [...this.fx.children]) { this.fx.remove(m); m.geometry.dispose(); } }
@@ -406,12 +452,12 @@ function paintTop(g, back, p) {
   if (o === 4 || o === 7) {
     const g1 = o === 7 ? gold : shade(col, 1.45); if (o === 7) { sleeveBand(g, p, 0.95, 0.22, gold); for (let y = 9; y > -9; y -= 1.02) for (let x = -6; x <= 6; x += 1.02) { const X = x + (Math.round(y / 1.02) % 2 ? 0.51 : 0); g.strokeStyle = gold; g.lineWidth = 0.045; g.beginPath(); g.arc(X, y, 0.28, 0, 7); g.stroke(); g.lineWidth = 0.035; g.strokeRect(X - 0.09, y - 0.09, 0.18, 0.18); [0, 1, 2, 3].forEach((i) => { const a = i * PI / 2 + PI / 4; g.beginPath(); g.moveTo(X + Math.cos(a) * 0.13, y + Math.sin(a) * 0.13); g.lineTo(X + Math.cos(a) * 0.27, y + Math.sin(a) * 0.27); g.stroke(); }); } } else { branch(g, back ? 0 : 0.55, bust - 0.55, 0.85, mixc(col, '#ffffff', 0.82), g1, '#ffd76a'); sleeveBand(g, p, 0.97, 0.05, g1); }
     if (!back) { g.strokeStyle = shade(col, 0.62); g.lineWidth = 0.035; g.beginPath(); g.moveTo(0, neck[1] + 0.3); g.quadraticCurveTo(-0.3, neck[1] - 0.15, -1.15, bust + 0.4); g.stroke(); } }
-  if (o === 5) { const r = g.createLinearGradient(0, bust, 0, hemY); r.addColorStop(0, hi); r.addColorStop(1, col); fill(r); g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 260; i++) { const y = bust + 0.2 - ((i * 0.618) % 1) ** 1.8 * 2.2; g.beginPath(); g.arc(((i * 0.7548) % 1 - 0.5) * 3, y, 0.014 + (i % 4) * 0.008, 0, 7); g.fill(); } g.strokeStyle = gold; g.lineWidth = 0.16; g.beginPath(); g.moveTo(-3, p.waist + 0.15); g.lineTo(3, p.waist + 0.15); g.stroke(); }
+  if (o === 5) { const r = g.createLinearGradient(0, bust, 0, hemY); r.addColorStop(0, hi); r.addColorStop(1, col); fill(r); g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 260; i++) { const y = neck[1] - hash(i) ** 1.5 * 2.9; g.beginPath(); g.arc((hash(i + 0.5) - 0.5) * 3, y, 0.014 + (i % 4) * 0.008, 0, 7); g.fill(); } g.strokeStyle = gold; g.lineWidth = 0.16; g.beginPath(); g.moveTo(-3, p.waist + 0.15); g.lineTo(3, p.waist + 0.15); g.stroke(); }
   if (o === 6) { sleeveBand(g, p, 0.955, 0.24, fabric); if (!back) { g.strokeStyle = '#b9b4a6'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(0.62, neck[1]); g.lineTo(0.58, p.waist); g.moveTo(-0.62, neck[1]); g.lineTo(-0.58, p.waist); g.stroke(); } g.fillStyle = fabric; g.fillRect(-3, hemY - 0.4, 6, p.waist - hemY + 0.25); g.fillStyle = shade(fabric, 0.75); g.fillRect(-3, p.waist - 0.28, 6, 0.16); }
 }
 function paintSkirt(g, back, p) {
   const { col, gold, o } = p; g.fillStyle = col; g.fillRect(-7, -9, 14, 20);
-  if (o === 5) { const r = g.createLinearGradient(0, 1, 0, -7.5); r.addColorStop(0, col); r.addColorStop(1, shade(col, 1.35)); g.fillStyle = r; g.fillRect(-7, -9, 14, 20); g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 420; i++) { g.beginPath(); g.arc(((i * 0.7548) % 1 - 0.5) * 6, 1 - ((i * 0.618) % 1) * 8.5, 0.015 + (i % 4) * 0.01, 0, 7); g.fill(); } }
+  if (o === 5) { const r = g.createLinearGradient(0, 1, 0, -7.5); r.addColorStop(0, col); r.addColorStop(1, shade(col, 1.35)); g.fillStyle = r; g.fillRect(-7, -9, 14, 20); g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 420; i++) { g.beginPath(); g.arc((hash(i + 0.5) - 0.5) * 6, 1 - hash(i) * 8.5, 0.015 + (i % 4) * 0.01, 0, 7); g.fill(); } }
   if (o === 4) { branch(g, 0.2, -3.6, 1.4, mixc(col, '#ffffff', 0.82), shade(col, 1.45), '#ffd76a'); }
   if (o === 7) paintTop(g, true, p);
 }
