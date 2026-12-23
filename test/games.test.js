@@ -1269,6 +1269,7 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   const finite = (root, geo) => { root.updateMatrixWorld(true); root.traverse((m) => { assert.ok(m.matrixWorld.elements.every(Number.isFinite), m.name); if (geo && m.geometry) for (const v of m.geometry.attributes.position.array) if (!Number.isFinite(v)) assert.fail('toạ độ hỏng'); }); };
   const base = A.normalize({});
   assert.strictEqual(figureOf({ ...base, outfit: 5 }), 'female');
+  assert.strictEqual(figureOf({ ...base, hair: 2, figure: 1 }), 'male'); assert.strictEqual(figureOf({ ...base, figure: 2 }), 'female');
   for (const k of ['hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
     const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, H);
     c.pose('idle', 0.3); finite(c.root, true); c.dispose();
@@ -1277,6 +1278,7 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   for (const cfg of [{ ...base, prop: 2 }, { ...base, hair: 2, pose: 3 }]) {
     const c = new Character(cfg, A, H);
     for (const emo of ['idle', 'happy', 'sad', 'smug', 'nervous', 'thinking']) {
+      const tm = c.times(emo, 24); assert.strictEqual(tm.length, 24); assert.strictEqual(tm[0], 0); tm.forEach((x, i) => assert.ok(x < 1 && (!i || x > tm[i - 1]), `${emo}: thời điểm quay phải tăng dần`));
       const at = (t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return ['head', 'handL', 'handR', 'footL'].flatMap((b) => c.B[b].getWorldPosition(new Vector3()).toArray()); };
       const a = at(0), b = at(0.99999);
       a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.02, `${emo}: cuối vòng khớp đầu vòng (không giật)`));

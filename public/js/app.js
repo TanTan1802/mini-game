@@ -406,7 +406,7 @@
     const meta = room.gameMeta;
     $('player-count').textContent = `(${active} — ${meta.name} cần ${meta.minPlayers}–${meta.maxPlayers})`;
     const lineup = room.players.filter((p) => !p.left);
-    $('room-lineup').innerHTML = lineup.map((p, i) => `<div class="lu-fig${p.connected ? '' : ' offline'}" style="--i:${i}">${Avatar.svg(p.avatar, { size: lineup.length <= 3 ? 76 : lineup.length === 4 ? 64 : 54, full: true })}<b>${UI.esc(p.name)}</b></div>`).join('');
+    $('room-lineup').innerHTML = lineup.map((p, i) => `<div class="lu-fig${p.connected ? '' : ' offline'}" style="--i:${i}">${Avatar.svg(p.avatar, { size: lineup.length <= 2 ? 108 : lineup.length === 3 ? 90 : lineup.length === 4 ? 70 : 54, full: true })}<b>${UI.esc(p.name)}</b></div>`).join('');
     $('room-players').innerHTML = playerListHTML(true);
     $('btn-start').classList.toggle('hidden', !isHost());
     $('wait-host').classList.toggle('hidden', isHost());

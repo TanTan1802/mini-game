@@ -46,7 +46,7 @@ export function setupLook(r, sc) {
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -7, near: 1, far: 22 }); sc.add(key);
   sc.userData.key = key;
   const rim = new DirectionalLight(0xffc89a, 1.9); rim.position.set(4, 2.8, -4); sc.add(rim);
-  const rim2 = new DirectionalLight(0xa9caff, 1.1); rim2.position.set(-4, 1.5, -3.5); sc.add(rim2);
+  const rim2 = new DirectionalLight(0xa9caff, 0.8); rim2.position.set(-4, 1.5, -3.5); sc.add(rim2);
 }
 
 /** Thời điểm t (0..1) rơi vào khung thứ mấy (có phần lẻ), khi các khung không cách đều nhau. */
