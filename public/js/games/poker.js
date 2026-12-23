@@ -109,7 +109,7 @@
         ${s.result.pots.map((pt) => `<p style="margin:2px 0">🏆 <b>${pt.winners.map(UI.esc).join(', ')}</b> thắng ${pt.label ? UI.esc(pt.label) + ' ' : ''}<b>${UI.money(pt.amount)}</b>${pt.hand ? ` với <b>${UI.esc(pt.hand)}</b>` : ''}</p>`).join('')}
         ${(s.result.bonus || []).map((bn) => `<p class="bonus-line">🎁 Thưởng <b>${UI.esc(bn.hand)}</b> cho ${UI.esc(bn.name)}: mỗi người trả ${UI.money(bn.each)} → <b>+${UI.money(bn.total)}</b></p>`).join('')}
         <table class="score-table">
-          <thead><tr><th>Người chơi</th><th>Chi tiết</th><th>Ván này</th><th>Lãi/lỗ</th><th>Thắng</th></tr></thead>
+          <thead><tr><th>Người chơi</th><th class="items-d">Chi tiết</th><th>Ván này</th><th>Lãi/lỗ</th><th>Thắng</th></tr></thead>
           <tbody>${(s.result.ranking || []).map((r) => `
             <tr class="${r.id === ctx.me ? 'me' : ''}">
               <td><b>${UI.esc(r.name)}</b>${handOf[r.id] ? `<div class="hand-note">${handOf[r.id].hole.map(UI.cardText).join(' ')} · ${UI.esc(handOf[r.id].hand)}</div>` : ''}

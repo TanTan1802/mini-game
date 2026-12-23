@@ -100,7 +100,7 @@
       panel = `<div class="result-box" data-key="result-${s.roundNo}"><h3>Kết quả ván ${s.roundNo}</h3>
         ${s.result.u ? `<p>🎉 <b>${UI.esc(s.result.u)}</b> Ù — mọi người đền ${5} điểm!</p>` : ''}
         <table class="score-table">
-          <thead><tr><th></th><th>Người chơi</th><th>Chi tiết</th><th>Ván này</th><th>Tổng</th></tr></thead>
+          <thead><tr><th></th><th>Người chơi</th><th class="items-d">Chi tiết</th><th>Ván này</th><th>Tổng</th></tr></thead>
           <tbody>${s.result.ranking.map((r) => `
             <tr class="${r.id === ctx.me ? 'me' : ''}">
               <td>${medal[r.place - 1] || r.place}</td>

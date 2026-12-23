@@ -42,7 +42,8 @@ export class CardAnimationController {
     this.snap = snap;
     sc.resize(snap.W, snap.H);
     sc.setTable(snap.table.x, snap.table.y, snap.table.w, snap.table.h, rad(snap.table.tiltDeg + (snap.table.flat ? 0 : EXTRA_TILT)));
-    if (snap.hand) sc.setHand(snap.hand.x, snap.hand.y, snap.hand.w, snap.hand.h); else sc.setHand(0, 0, 0, 0);
+    // bàn phẳng (Xì Dách): tay bài nằm ngay trên nỉ, mặt bàn đã hứng bóng; thêm mặt thứ hai sẽ thành một ô tối
+    if (snap.hand && !snap.table.flat) sc.setHand(snap.hand.x, snap.hand.y, snap.hand.w, snap.hand.h); else sc.setHand(0, 0, 0, 0);
 
     const byKey = new Map(snap.items.map((it) => [it.key, it]));
     const prev = new Map([...this.cards].map(([k, c]) => [k, { zone: c.zone }]));

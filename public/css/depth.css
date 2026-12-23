@@ -550,9 +550,14 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 .c3d-on .seat-av::before { content: ''; position: absolute; left: 50%; bottom: -6px; width: 118%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(0, 0, 0, .42), transparent 66%); }
 .c3d-on .seat.turn .seat-av::before { background: radial-gradient(circle, rgba(255, 224, 120, .85), rgba(255, 190, 60, .34) 42%, transparent 68%); animation: c3Turn 1s ease-in-out infinite alternate; }
 .c3d-on .seat.turn .seat-av::after { content: none; }
+/* Xì Dách: người chơi ngồi nửa người sau xấp bài của mình */
+.xd-av { display: inline-flex; flex: none; } .xd-av.me { margin-right: 2px; }
+.c3d-on .xd-av { --fw: 66px; align-items: flex-end; height: 62px; } .c3d-on .xd-av.me { --fw: 76px; height: 70px; }
+.c3d-on .xd-seat { padding-top: 14px; } .c3d-on .xd-shead { gap: 8px; }
 @keyframes c3Turn { from { opacity: .55; } to { opacity: 1; } }
 .c3d-on .seat .count-badge { z-index: 3; left: 4px; right: auto; top: auto; bottom: 8px; }
 .c3d-on .ct-table { margin-top: 118px; margin-bottom: 30px; }
+@media (min-width: 701px) { .c3d-on .ct-table:not(.pk) { margin-bottom: 64px; } .c3d-on .ct-table:not(.pk) .seat.me { --seat-w: 100px; margin-top: 50px; } }
 .c3d-on .ct-table.pk { margin-top: 142px; }
 /* bàn dẹt (màn ngang): hai lá úp của người ngồi trên nằm cạnh tên, khỏi đè bài chung */
 @media (min-width: 701px) { .ct-table.pk .seat.top .seat-cards { position: absolute; left: calc(100% + 8px); bottom: 4px; margin: 0; } }

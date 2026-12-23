@@ -11,7 +11,7 @@
 
   /** Nhãn điểm của một bộ bài (chỉ khi được xem). */
   function badge(p, big) {
-    if (!p.hand) return p.count ? `<span class="xd-pts hidden">${p.count} lá</span>` : '';
+    if (!p.hand || !p.hand.length) return p.count ? `<span class="xd-pts hidden">${p.count} lá</span>` : '';
     const k = p.kind;
     const cls = k === 'quac' ? 'bust' : k && k !== 'normal' ? 'special' : '';
     const txt = k === 'quac' ? `Quắc · ${p.points}` : k && k !== 'normal' ? `${KIND_TXT[k]}${k === 'ngulinh' ? ` · ${p.points}` : '!'}` : `${p.points} điểm`;
@@ -72,7 +72,7 @@
       const target = myTurn && iDeal && o.canCheck && o.targets.includes(p.id);
       const oc = p.outcome;
       return `<div class="xd-seat ${s.turn === p.id ? 'turn' : ''} ${oc ? (oc.pts > 0 ? 'won' : oc.pts < 0 ? 'lost' : 'tie') : ''}" data-key="seat-${p.id}" data-anchor="seat-${p.id}">
-        <div class="xd-shead">${ctx.avatar(p.id, 30)}<b>${UI.esc(p.name)}</b>${p.bet ? `<span class="xd-bet"><i class="chip red solo"></i>${p.bet}</span>` : s.phase === 'bet' ? '<span class="mini-tag">⏳</span>' : ''}</div>
+        <div class="xd-shead"><span class="cn-av xd-av">${ctx.avatar(p.id, 30)}</span><b>${UI.esc(p.name)}</b>${p.bet ? `<span class="xd-bet"><i class="chip red solo"></i>${p.bet}</span>` : s.phase === 'bet' ? '<span class="mini-tag">⏳</span>' : ''}</div>
         ${handHTML(p, p.id, { small: true })}
         <div class="xd-sfoot">${badge(p)}${p.stood && !oc && s.phase !== 'result' ? '<span class="mini-tag">✋ dằn</span>' : ''}${oc ? `<span class="xd-oc">${oc.pts > 0 ? '+' : ''}${oc.pts}</span>` : ''}</div>
         ${target ? `<button class="btn btn-secondary btn-small xd-check" data-check="${p.id}">🔍 Xét</button>` : ''}
@@ -84,7 +84,7 @@
     if (me) {
       const oc = me.outcome;
       mine = `<div class="xd-me ${myTurn ? 'turn' : ''}" data-key="me">
-        <div class="xd-mhead"><b>${iDeal ? '🎩 Bài nhà cái (bạn)' : 'Bài của bạn'}</b>${me.bet ? `<span class="xd-bet"><i class="chip red solo"></i>cược ${me.bet}</span>` : ''}${badge(me, true)}${oc ? `<span class="xd-oc ${oc.pts > 0 ? 'up' : oc.pts < 0 ? 'down' : ''}">${UI.esc(oc.label)} ${oc.pts ? sign(oc.pts) : ''}</span>` : ''}</div>
+        <div class="xd-mhead">${iDeal ? '' : `<span class="cn-av xd-av me">${ctx.avatar(me.id, 30)}</span>`}<b>${iDeal ? '🎩 Bài nhà cái (bạn)' : 'Bài của bạn'}</b>${me.bet ? `<span class="xd-bet"><i class="chip red solo"></i>cược ${me.bet}</span>` : ''}${badge(me, true)}${oc ? `<span class="xd-oc ${oc.pts > 0 ? 'up' : oc.pts < 0 ? 'down' : ''}">${UI.esc(oc.label)} ${oc.pts ? sign(oc.pts) : ''}</span>` : ''}</div>
         ${me.count || me.hand && me.hand.length ? handHTML(me, 'me', { cls: 'big' }) : '<div class="xd-hand big empty muted">Chưa chia bài</div>'}
       </div>`;
     }

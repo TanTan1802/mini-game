@@ -100,7 +100,7 @@
         ${s.result.sam ? `<p>${s.result.sam.ok ? `🎉 <b>${UI.esc(s.result.sam.player)}</b> ĂN SÂM!` : `🛑 <b>${UI.esc(s.result.sam.by)}</b> chặn được Sâm của <b>${UI.esc(s.result.sam.player)}</b>!`}</p>` : ''}
         ${s.result.instantWin ? `<p>🎉 <b>${UI.esc(s.result.instantWin.player)}</b> TỚI TRẮNG với <b>${UI.esc(s.result.instantWin.why)}</b>!</p>` : ''}
         <table class="score-table">
-          <thead><tr><th></th><th>Người chơi</th><th>Chi tiết</th><th>Ván này</th><th>Tổng</th></tr></thead>
+          <thead><tr><th></th><th>Người chơi</th><th class="items-d">Chi tiết</th><th>Ván này</th><th>Tổng</th></tr></thead>
           <tbody>${ranking.map((r) => `
             <tr class="${r.id === ctx.me ? 'me' : ''}">
               <td>${medal[r.place - 1] || r.place}</td>

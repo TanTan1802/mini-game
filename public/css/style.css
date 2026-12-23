@@ -902,7 +902,8 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
 .seat-plate .money-float { left: -20px; right: -20px; top: -8px; text-align: center; font-size: 16px; white-space: nowrap; }
 .score-table .items-m { display: none; margin-top: 4px; }
 @media (max-width: 600px) {
-  .score-table th:nth-child(3), .score-table td.items-d { display: none; }
+  .score-table .items-d { display: none; }
+  .score-table .items span { white-space: normal; border-radius: 10px; }
   .score-table .items-m { display: flex; }
 }
 .seat-net { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); }
