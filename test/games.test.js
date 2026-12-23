@@ -1324,6 +1324,13 @@ test('Cảm xúc nhân vật: đánh bài, bỏ lượt, chặt heo, ăn phỏm,
   check('bản phẳng', tl, {}, { turn: 'b', players: P({ a: { count: 10 } }) }, [null, 'thinking']);
 });
 
+test('Nhân vật 3D: đối tượng dựng hình (renderer, cảnh, nhóm xoay...) không bị ghi đè tên', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'table3d', 'chars.js'), 'utf8');
+  const made = [...new Set([...src.matchAll(/this\.(\w+) = new (?:Group|Scene|WebGLRenderer|PerspectiveCamera)\(/g)].map((m) => m[1]))];
+  assert.ok(made.length, 'có đối tượng để kiểm tra');
+  for (const f of made) assert.strictEqual([...src.matchAll(new RegExp(`this\\.${f} = (?!null)`, 'g'))].length, 1, `this.${f} bị gán lại ở chỗ khác`);
+});
+
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
   const fs = require('fs');
   const { build, OUT } = require('../scripts/build-3d.js');

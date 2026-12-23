@@ -69,10 +69,10 @@ export class Hair {
     for (let v = 0; v <= NV; v++) for (let u = 0; u <= NU; u++) {
       const az = (u / NU * 2 - 1) * PI; const e = Math.asin(Hair.line(az, o)); const el = PI / 2 - (PI / 2 - e) * v / NV;
       const d = new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-      const p = this.at(d, v === NV ? 1.0 : k); this.pos.push(p.x, p.y, p.z); this.nor.push(d.x, d.y, d.z); this.td.push(0, -1, 0); this.uv.push(u / 3, v / NV); this.c.push(cc.r, cc.g, cc.b);
+      const p = this.at(d, v === NV ? 1.0 : k); this.pos.push(p.x, p.y, p.z); this.nor.push(d.x, d.y, d.z); this.td.push(0, -1, 0); this.uv.push(u / 3, v / NV); const q = 1 - 0.45 * (v / NV) ** 4; this.c.push(cc.r * q, cc.g * q, cc.b * q); // sát chân tóc sậm dần
     }
     // chân tóc: hàng lọn tơ ngắn che mép cho mềm
-    if (!o.noEdge) for (let i = 0; i < 120; i++) { const az = (i / 120 * 2 - 1) * PI; const y = Hair.line(az, o) + 0.015 + rnd() * 0.05; const r = Math.sqrt(1 - y * y); const up = Math.abs(az) < 1.2; this.grow(new Vector3(Math.sin(az) * r, y, Math.cos(az) * r), up ? 0.34 : 0.2, { w: 0.06, mess: 0.4, flat: 0.3, lift: (t) => 1.005 + 0.05 * Math.sin(t * PI * 0.7), F: () => (up ? new Vector3(Math.sin(az) * 0.6, 0.6, -0.8) : new Vector3(0, -1, -0.5)) }, 4); }
+    if (!o.noEdge) for (let i = 0; i < 120; i++) { const az = (i / 120 * 2 - 1) * PI; const y = Hair.line(az, o) + 0.015 + rnd() * 0.05; const r = Math.sqrt(1 - y * y); const up = Math.abs(az) < 1.2; this.grow(new Vector3(Math.sin(az) * r, y, Math.cos(az) * r), up ? 0.34 : 0.2, { w: 0.06, mess: 0.4, flat: 0.3, tone: 0.7, lift: (t) => 1.005 + 0.05 * Math.sin(t * PI * 0.7), F: () => (up ? new Vector3(Math.sin(az) * 0.6, 0.6, -0.8) : new Vector3(0, -1, -0.5)) }, 4); }
     for (let v = 0; v < NV; v++) for (let u = 0; u < NU; u++) { const a = base + v * (NU + 1) + u; const b = a + NU + 1; this.ix.push(a, b, a + 1, b, b + 1, a + 1); }
   }
 
@@ -86,7 +86,7 @@ export class Hair {
       T.copy(pts[Math.min(n - 1, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize();
       N.copy(p).sub(this.C); if (o.hangN && p.y < this.C.y - 0.2) N.y = 0; N.normalize(); S.crossVectors(T, N).normalize(); N.crossVectors(S, T);
       const tip = o.blunt ? (t > 0.94 ? 0.55 : 1) : Math.pow(1 - t, 0.62) * 1.05; const r = w * Math.max(0.03, Math.min(1, 0.45 + t * 4) * tip);
-      const lum = v * (0.74 + 0.34 * sm(0, 0.35, t) - 0.08 * t);
+      const lum = (o.tone || 1) * v * (0.74 + 0.34 * sm(0, 0.35, t) - 0.08 * t);
       for (let j = 0; j <= M; j++) {
         const a = -j / M * PI * 2; const ca = Math.cos(a); const sa = Math.sin(a);
         this.pos.push(p.x + (S.x * ca + N.x * sa * flat) * r, p.y + (S.y * ca + N.y * sa * flat) * r, p.z + (S.z * ca + N.z * sa * flat) * r);

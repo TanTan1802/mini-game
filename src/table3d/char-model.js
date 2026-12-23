@@ -134,7 +134,7 @@ function faceTex(L, skin, hair, female, old, beard) {
     [-1, 1].forEach((s) => {
       const at = (u) => [s * (ex - 0.23 + u * 0.5), by + Math.sin(Math.min(1, u * 1.2) * PI * 0.6) * (female ? 0.07 : 0.045) - (u > 0.7 ? (u - 0.7) * 0.2 : 0)];
       g.strokeStyle = bc; g.globalAlpha = 0.6; g.lineCap = 'butt'; for (let i = 0; i <= 24; i++) { const u = i / 24; const p = at(u); const q = at(Math.min(1, u + 0.05)); g.globalAlpha = 0.6 * Math.min(1, 0.12 + u * 6); g.lineWidth = th * (u < 0.15 ? 0.55 + u * 3.3 : 1.05 - (u - 0.15) * 0.95); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); }
-      g.globalAlpha = 0.8; g.lineWidth = 0.013; for (let i = 0; i < 46; i++) { const u = i / 46; const p = at(u); const h = th * (1.1 - u * 0.75) * 0.55; g.beginPath(); g.moveTo(p[0], p[1] - h); g.lineTo(p[0] + s * (0.03 + u * 0.05), p[1] + h * (1 - u * 0.7)); g.stroke(); } g.globalAlpha = 1; g.lineCap = 'round';
+      g.lineWidth = 0.013; for (let i = 0; i < 46; i++) { const u = i / 46; const p = at(u); const h = th * (1.1 - u * 0.75) * 0.55 * Math.min(1, 0.45 + u * 3.5); g.globalAlpha = 0.8 * Math.min(1, 0.2 + u * 5); g.beginPath(); g.moveTo(p[0], p[1] - h); g.lineTo(p[0] + s * (0.03 + u * 0.05), p[1] + h * (1 - u * 0.7)); g.stroke(); } g.globalAlpha = 1; g.lineCap = 'round';
     });
   });
   t.colorSpace = SRGBColorSpace; return t;
@@ -168,7 +168,7 @@ function prep(H, g, face = 0) {
 }
 
 /** Động tác làm MỘT lần (bắt đầu và kết thúc đúng ở tư thế đứng chơi): đánh bài, đặt tiền / gõ bàn, đổ xúc xắc, bỏ lượt, cử động vặt lúc rảnh */
-export const ONCE = ['play', 'put', 'roll', 'pass', 'fidget', 'talk'];
+export const ONCE = ['play', 'put', 'roll', 'pass', 'fidget', 'talk', 'lookL', 'lookR'];
 const step = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
 const mixA = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k);
 const mixArm = (a, b, k) => ({ T: mixA(a.T, b.T, k), P: mixA(a.P, b.P, k), F: mixA(a.F, b.F, k), N: mixA(a.N, b.N, k), c: mixA(a.c, b.c, k), sh: mixA(a.sh || 0, b.sh || 0, k) });
@@ -237,7 +237,7 @@ export class Character {
     const std = (o) => fleshy(this._own(new MeshStandardMaterial({ roughness: 0.52, ...o })));
     this.skinMat = std({ color: skin }); const fm = std({ map: faceTex(L, skin, hair, this.female, this.c.face === 7, this.female ? 0 : this.c.beard || 0) }); this.faceMap = fm.map;
     const flat = (o) => this._own(new MeshStandardMaterial(o));
-    this.headMesh = this._skinned(g, [this.skinMat, fm, flat({ color: '#7a2230', roughness: 0.5, side: DoubleSide }), flat({ color: this.female ? '#1c110c' : '#33241c', roughness: 0.8, side: DoubleSide }), flat({ color: '#fffaf2', roughness: 0.25 }), flat({ color: '#d85a62', roughness: 0.4 })]);
+    this.headMesh = this._skinned(g, [this.skinMat, fm, flat({ color: '#7a2230', roughness: 0.5 }), flat({ color: this.female ? '#1c110c' : '#33241c', roughness: 0.8, side: DoubleSide }), flat({ color: '#fffaf2', roughness: 0.25 }), flat({ color: '#d85a62', roughness: 0.4 })]);
     // biến dạng nét mặt: cộng dồn trên CPU (lưới nhỏ, chỉ làm lúc quay phim)
     this.base = g.attributes.position.array.slice(); this.morph = {};
     for (const m in M.fig.morphs) { const s = M.fig.morphs[m]; const i = []; const d = []; s.i.forEach((v, k) => { const t = map.get(v); if (t !== undefined) { i.push(t); d.push(s.d[k * 3], s.d[k * 3 + 1], s.d[k * 3 + 2]); } }); this.morph[m] = { i, d }; }
@@ -493,6 +493,10 @@ export class Character {
         const G = this.free; const s = G === 'L' ? -1 : 1; const syl = Math.abs(Math.sin(t * PI * 9)) * (0.55 + 0.45 * Math.sin(t * PI * 5 + 1)); const w = Math.sin(t * PI * 2 * 2);
         const a = { T: [0.06 + w * 0.04, -0.2 + Math.abs(w) * 0.05, 0.52], P: [0.7, -1, -0.2], F: [0.15 + w * 0.12, 0.45, 0.85], N: [-0.45, 0.75, 0.15], c: [0.15, 0.3 + w * 0.1, 0.35, 0.4, 0.45] }; if (G === 'L') L = a; else R = a;
         head[0] = Math.sin(t * PI * 2 * 3) * 0.05; head[1] = s * 0.1 + Math.sin(t * PI * 2) * 0.12; head[2] = s * 0.05; m = { open: 0.08 + syl * 0.4, smile: 0.55, part: 0.15, browUp: 0.35 + 0.35 * Math.max(0, w), pucker: Math.max(0, Math.sin(t * PI * 7)) * 0.25 }; tongue = 0; break;
+      }
+      case 'lookL': case 'lookR': { // liếc sang người đang tới lượt: mắt đi trước, đầu theo sau
+        const s = emo === 'lookL' ? -1 : 1; const v = step(0.08, 0.42, t); const bl = Math.max(bump(0.1, 0.2), bump(0.6, 0.66));
+        head[1] = s * (0.2 + 0.32 * v); head[2] = -s * 0.05 * v; head[0] = 0.03 * v; chest[1] = s * 0.09 * v; gz[0] = s * (0.95 - 0.45 * v); m = { ...m, browUp: 0.35 * v, blinkL: bl, blinkR: bl }; break;
       }
       case 'fidget': { // cử động vặt, mỗi người một kiểu
         const G = this.free; const s = G === 'L' ? -1 : 1; const k = this.c.acc === 1 || this.c.acc === 2 ? 2 : HATS.includes(this.c.acc) ? 1 : this.habit; let a; let b = null; m = { ...m };

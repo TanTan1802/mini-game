@@ -11,11 +11,12 @@ import { parseHuman } from './human.js';
 export const CLIPS = {
   idle: { n: 30, ms: 4600 }, happy: { n: 26, ms: 1700, in: 7 }, sad: { n: 18, ms: 3400, in: 7 }, smug: { n: 16, ms: 3400, in: 7 }, nervous: { n: 18, ms: 1000, in: 6 }, thinking: { n: 20, ms: 3600, in: 7 },
   play: { n: 20, ms: 950, once: true }, put: { n: 18, ms: 900, once: true }, roll: { n: 26, ms: 1250, once: true }, pass: { n: 20, ms: 1500, once: true }, fidget: { n: 22, ms: 2800, once: true }, talk: { n: 24, ms: 2200, once: true },
+  lookL: { n: 16, ms: 2300, once: true }, lookR: { n: 16, ms: 2300, once: true },
 };
 const IN_MS = 300; const OUT_MS = 260; // đoạn vào / ra của màn cảm xúc
 const DEED = { tienlen: ['play', 'pass'], samloc: ['play', 'pass'], phom: ['play', 'put'], poker: ['put', 'pass'], xidach: ['put', 'pass'], cangua: ['roll'], typhu: ['roll'], oanquan: ['put'] };
 /** Màn diễn quay sẵn lúc rảnh, tuỳ game, để tới lúc cần là có ngay */
-const warmList = () => { const d = DEED[document.body.dataset.game] || []; return LOW ? ['thinking', ...d] : ['thinking', ...d, 'happy', 'sad', 'talk', 'fidget', 'smug']; };
+const warmList = () => { const d = DEED[document.body.dataset.game] || []; return LOW ? ['thinking', ...d] : ['thinking', ...d, 'happy', 'sad', 'lookL', 'lookR', 'talk', 'fidget', 'smug']; };
 const LOW = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
 const SHEET_MAX = LOW ? 8e6 : 14e6;    // byte tối đa cho một dải
 const TOTAL_MAX = LOW ? 80e6 : typeof navigator !== 'undefined' && navigator.deviceMemory >= 8 ? 220e6 : 140e6;  // tổng bộ nhớ dải khung hình
@@ -32,12 +33,12 @@ const VIEW = {
   full: { ar: 198 / 112, unit: 4.5, cy: -2.95, l: 0.1, r: 0.1, t: 0.1, b: 0.03 },                             // cả người: phòng chờ
   pawn: { ar: 198 / 112, unit: 4.7, cy: -2.75, l: 0.1, r: 0.1, t: 0.1, b: 0.03, chibi: 1.75 },                // quân cờ: đầu to cho dễ nhận
 };
-const viewOf = (kind, emo) => { const V = VIEW[kind]; return V.wide && !['idle', 'thinking', 'sad', 'nervous'].includes(emo) ? { ...V, ...V.wide } : V; };
+const viewOf = (kind, emo) => { const V = VIEW[kind]; return V.wide && !['idle', 'thinking', 'sad', 'nervous', 'lookL', 'lookR'].includes(emo) ? { ...V, ...V.wide } : V; };
 /** Nơi nhân vật cử động; chỗ khác (danh sách, bảng điểm, ô chọn đồ) là ảnh 3D tĩnh. */
 const ANIM = '.seat-av, .pill-av, .cn-av, .dock-av, .base-av, .lu-fig, .profile-avatar, .pawn, .bc-dealer, .xd-dfig, .tl-me-av, .pk-me-av';
 
 const HALF = '.seat-av, .pill-av, .cn-av, .oq-hud, .tl-me-av, .pk-me-av'; // trong ván: nửa người, không khung tròn
-const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1, pass: 1, fidget: 1, talk: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
+const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1, pass: 1, fidget: 1, talk: 1, lookL: 1, lookR: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
 
 /** Số khung hình thật sự quay: vừa đủ mượt, không quá trần bộ nhớ. */
 export function frameCount(n, bytes, max = SHEET_MAX) { return Math.max(12, Math.min(n, Math.floor(max / bytes))); }
@@ -119,7 +120,26 @@ export class CharStage {
     if (st.liveView || !this._ready(st, old)) {
       if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else if (!st.cv) el.appendChild(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
     }
+    if (st.kind === 'half' && st.emo === 'thinking' && !(old && old.emo === 'thinking')) this.upNow = { st, at: st.t0 + 350 }; // có người mới tới lượt
     if (inf.emotion && this.o.onEmote) this.o.onEmote(el, inf.emotion);
+  }
+
+  /** Có người khác ngồi lệch về phía dir (-1 trái, 1 phải) của ô này không */
+  _beside(st, dir) {
+    const x = st.el.getBoundingClientRect().left;
+    for (const o of this.on.values()) if (o !== st && o.kind === 'half' && o.vis && (o.el.getBoundingClientRect().left - x) * dir >= 40) return true;
+    return false;
+  }
+
+  /** Người mới tới lượt: vài người đang rảnh quanh bàn liếc sang phía họ */
+  _glance(now) {
+    const { st } = this.upNow; this.upNow = null; if (this.calm || !st.el.isConnected) return;
+    const x = st.el.getBoundingClientRect().left;
+    for (const o of this.on.values()) {
+      if (o === st || o.kind !== 'half' || !o.vis || !o.cur || o.emo !== 'idle' || o.cur.s.emo !== 'idle' || Math.random() < 0.3) continue;
+      const d = x - o.el.getBoundingClientRect().left; if (Math.abs(d) < 40) continue;
+      const s = this._sheet(o, d < 0 ? 'lookL' : 'lookR', true); if (s && s.done >= s.tot) o.look = { s, at: now + Math.random() * 500 };
+    }
   }
 
   /** Dải khung hình của một màn diễn cho ô này (chưa có thì tạo việc quay). peek: chỉ xem, không tạo. */
@@ -152,7 +172,7 @@ export class CharStage {
     const s = st.sheet || (st.sheet = this._sheet(st, st.emo)); if (!s) return false;
     const now = s.used = performance.now(); if (old) st.old = old; old = st.old;
     const full = s.done >= s.tot;
-    if (old && old.cur && old.cur.s === s && !s.once) { st.cur = old.cur; st.fid = old.fid; st.old = null; this._paint(st, now); return true; } // cùng màn diễn: chạy tiếp
+    if (old && old.cur && old.cur.s === s && !s.once) { st.cur = old.cur; st.fid = old.fid; st.look = old.look; st.old = null; this._paint(st, now); return true; } // cùng màn diễn: chạy tiếp
     const urgent = s.ni && s.emo !== 'thinking' && s.done; // vui, buồn...: có hình đầu tiên là đổi dáng ngay, cử động tiếp khi quay xong
     if (old && !full && old.cur && !urgent) { // màn mới chưa quay xong: giữ màn cũ (hoặc đứng chơi) cho tới khi xong
       if (!st.cur) { const idle = this._sheet(st, 'idle', true); st.cur = !old.cur.s.once || !idle || idle.done < idle.tot ? old.cur : { s: idle, t0: now, seg: 'loop' }; }
@@ -184,6 +204,10 @@ export class CharStage {
     if (s.once && e >= s.ms) { // làm xong một lần → về đứng chơi (đầu vòng: đúng tư thế kết thúc)
       const idle = this._sheet(st, 'idle'); if (!idle || idle.done < idle.tot) { if (idle) idle.used = now; return { s, a: s.n - 0.01 }; }
       st.cur = { s: idle, t0: now, seg: 'loop' }; st.fid = now + 9000 + Math.random() * 18000; return { s: idle, a: 0 };
+    }
+    if (st.look && now > st.look.at) {
+      const l = st.look.s; st.look = null;
+      if (s.emo === 'idle' && st.emo === 'idle' && st.cv && this.sheets.has(l.id)) { l.used = now; this._ghost(st, st, now, 160); st.cur = { s: l, t0: now, seg: 'loop' }; return { s: l, a: 0 }; }
     }
     if (s.emo === 'idle' && st.emo === 'idle' && now > st.fid && !this.calm) { // rảnh lâu: đúng lúc về đầu vòng thì gãi đầu, ngáp, đẩy kính...
       const lap = Math.floor(e / s.ms); if (c.lap !== undefined && lap > c.lap) { const f = this._sheet(st, 'fidget', true); c.lap = lap; if (f && f.done >= f.tot) { f.used = now; st.cur = { s: f, t0: now, seg: 'loop' }; return { s: f, a: 0 }; } st.fid = now + 5000; } c.lap = lap;
@@ -258,6 +282,7 @@ export class CharStage {
       if (this.calm && st.cur.s.emo === 'idle' && !st.gh && !el.closest('.turn')) continue;
       this._paint(st, now);
     }
+    if (this.upNow && performance.now() > this.upNow.at) this._glance(performance.now());
     if (look) { for (const s of this.sheets.values()) s.seen = this.bases.has(s.base); this._warm(); }
     this._bake();
     if (this.jobs.some((j) => j.seen)) again = true;
@@ -271,6 +296,7 @@ export class CharStage {
     let sum = 0; for (const s of this.sheets.values()) sum += s.bytes;
     for (const emo of warmList()) for (const st of this.on.values()) {
       if (!st.vis || !st.anim || !st.cur || (st.kind !== 'half' && !(st.kind === 'full' && emo === 'fidget' && !LOW)) || this._sheet(st, emo, true)) continue;
+      if (emo.startsWith('look') && !this._beside(st, emo === 'lookL' ? -1 : 1)) continue; // phía đó không có ai
       const id = st.sheet.base + '|' + emo; if (this.gone.has(id)) continue;
       const s = this._sheet(st, emo); if (!s) continue; s.used = performance.now();
       // chật bộ nhớ: bỏ hình của màn khác (phòng chờ, danh sách...) trước, cũ nhất trước
