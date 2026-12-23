@@ -90,12 +90,20 @@ export function relax(S, it = 5) { for (const l of loops(S)) for (let k = 0; k <
 /** Dựng cổ áo từ vòng cổ: rows = [[lên, ra ngoài], …]; gap: góc hở trước ngực */
 export function collar(S, loop, rows, o = {}) {
   const V = S.V; const c = [0, 0, 0]; loop.forEach((i) => V[i].p.forEach((x, q) => { c[q] += x / loop.length; }));
-  const L = [...loop, loop[0]]; const base = V.length;
-  const id = []; let start = 0;
-  L.forEach((i) => { const p = V[i].p; const r = Math.hypot(p[0] - c[0], p[2] - c[2]) || 1; const u = [(p[0] - c[0]) / r, (p[2] - c[2]) / r]; const az = Math.abs(Math.atan2(u[0], u[1])); const k = o.gap ? Math.min(1, Math.max(0, (az - o.gap) / 0.12)) : 1;
-    id.push(k); rows.forEach(([up, outw], j) => { const pt = o.point && j === rows.length - 1 ? o.point * Math.exp(-((az - o.gap - 0.25) ** 2) / 0.06) : 0; V.push({ p: [p[0] + u[0] * outw, p[1] + up * (k > 0 ? 1 : 0) - pt, p[2] + u[1] * outw + pt * 0.12], w: V[i].w, r: [0, -99, 0], col: o.col }); }); });
-  const R = rows.length; void start;
-  for (let a = 0; a < L.length - 1; a++) { if (id[a] <= 0 && id[a + 1] <= 0) continue; for (let j = 0; j < R - 1; j++) { const p = base + a * R + j; S.tri.push(p, p + 1, p + R, p + R, p + 1, p + R + 1); } }
+  const at = loop.map((i) => { const p = V[i].p; return { a: Math.atan2(p[0] - c[0], p[2] - c[2]), r: Math.hypot(p[0] - c[0], p[2] - c[2]), y: p[1], w: V[i].w }; });
+  // vòng cổ vải lởm chởm theo ô lưới: lấy trung bình mềm quanh từng góc thành một vòng trơn, chia đều
+  const n = 56; const gap = o.gap || 0; const base = V.length; const R = rows.length; const PI2 = Math.PI * 2;
+  for (let k = 0; k <= n; k++) {
+    const az = gap + (PI2 - gap * 2) * k / n; let W = 0; let r = 0; let y = 0; const w = {};
+    for (const q of at) { let d = Math.abs(q.a - az) % PI2; if (d > Math.PI) d = PI2 - d; const g = Math.exp(-d * d / 0.05) + 1e-9; W += g; r += q.r * g; y += q.y * g; for (const b in q.w) w[b] = (w[b] || 0) + q.w[b] * g; }
+    r /= W; y /= W; const front = (1 + Math.cos(az)) / 2; const off = Math.min(az, PI2 - az); const ux = Math.sin(az); const uz = Math.cos(az);
+    const round = o.round ? 1 - Math.exp(-(((off - gap) / 0.13) ** 2)) : 1; // bo tròn hai đầu ve cổ
+    rows.forEach(([up, outw, col], j) => {
+      const pt = o.point && j === R - 1 ? o.point * Math.exp(-((off - gap - 0.25) ** 2) / 0.06) : 0; const h = up > 0 ? up * (1 - (o.dip || 0) * front) * (0.45 + 0.55 * round) : up;
+      V.push({ p: [c[0] + ux * (r + outw), y + h - pt, c[2] + uz * (r + outw) + pt * 0.12], w, r: [0, -99, 0], col: col || o.col });
+    });
+  }
+  for (let a = 0; a < n; a++) for (let j = 0; j < R - 1; j++) { const p = base + a * R + j; S.tri.push(p, p + 1, p + R, p + R, p + 1, p + R + 1); }
 }
 
 /** Lưới cuối cùng: tách mặt trước / mặt sau để in vải */

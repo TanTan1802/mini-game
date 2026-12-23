@@ -110,7 +110,7 @@ function faceTex(L, skin, hair, female, old, beard) {
         ln([[s * 0.15, my + (ey - my) * 0.45], [s * 0.3, my + (ey - my) * 0.27], [s * (L.mw + 0.08), my - 0.03]], 0.017, 0.75); ln([[s * (L.mw + 0.015), my], [s * (L.mw + 0.06), my - 0.1], [s * (L.mw + 0.02), my - 0.22]], 0.013, 0.5); ln([[s * 0.035, L.brow - 0.04], [s * 0.055, L.brow + 0.04], [s * 0.035, L.brow + 0.13]], 0.011, 0.45); });
     }
     // môi
-    const lip = female ? mixc(skin, '#c8283f', 0.62) : mixc(skin, '#a05048', 0.27); const w = L.mw; const up = female ? 0.078 : 0.058; const lo = female ? 0.105 : 0.082;
+    const lip = female ? mixc(skin, '#c8283f', 0.62) : mixc(skin, '#a8483f', 0.42); const w = L.mw; const up = female ? 0.078 : 0.058; const lo = female ? 0.105 : 0.082;
     g.fillStyle = lip; g.beginPath(); g.moveTo(-w, my); g.quadraticCurveTo(-w * 0.5, my + up * 0.8, -0.06, my + up * 1.15); g.quadraticCurveTo(0, my + up * 0.75, 0.06, my + up * 1.15); g.quadraticCurveTo(w * 0.5, my + up * 0.8, w, my); g.quadraticCurveTo(w * 0.5, my - lo * 1.25, 0, my - lo * 1.2); g.quadraticCurveTo(-w * 0.5, my - lo * 1.25, -w, my); g.fill();
     blob(0, my - lo * 0.55, w * 0.5, lo * 0.45, '#ffffff', female ? 0.3 : 0.1); blob(0, my - lo * 1.75, w * 0.7, 0.06, dk, 0.4);
     g.strokeStyle = shade(lip, 0.5); g.lineWidth = 0.014; g.beginPath(); g.moveTo(-w * 0.98, my + 0.004); g.quadraticCurveTo(0, my - 0.012, w * 0.98, my + 0.004); g.stroke();
@@ -273,7 +273,7 @@ export class Character {
     const col = chef ? '#f6f4ee' : fabric; const gold = '#e8c05a';
     const sleeve = o === 0 ? 0.36 : o === 3 ? 0.36 : gown ? 0.1 : 0.985;
     const hemY = hipY - (hoodie ? 0.15 : suit || chef ? 0.7 : aodai ? 0.55 : 0.25);
-    const cr = aodai ? 0.36 : suit || chef ? 0.1 : hoodie ? 0.0 : gown ? -0.26 : -0.02; // độ cao cổ áo
+    const cr = aodai ? (female ? 0.1 : 0) : suit || chef ? 0.1 : hoodie ? 0.0 : gown ? -0.26 : -0.02; // độ cao cổ áo
     const bust = sh[1] - (female ? 0.95 : 0.9);
     const topF = (i, x, y, z) => { const a = armW[i]; const fs = a > 0.5 && armT[i] > 0.1 ? (sleeve - armT[i]) * armL : 3; const fh = a > 0.5 ? 3 : gown ? y - hipY + 0.4 : y - hemY; return Math.min(fs, fh, Math.max(neck[1] + cr + (z - neck[2]) * (aodai ? -0.12 : -0.42) - y, Math.min((Math.abs(x) - 0.85) * 1.5, neck[1] + 0.45 - y))); };
     const easy = hoodie ? 0.24 : suit || chef ? 0.17 : aodai ? 0.08 : gown ? 0.07 : 0.1;
@@ -282,9 +282,9 @@ export class Character {
     relax(S, 6); hem(S, 0.08);
     const nk = loops(S).filter((l) => l.every((i) => S.V[i].p[1] > bust && Math.abs(S.V[i].p[0]) < 1.2))[0];
     const cv = rgb(shade(col, suit ? 1.6 : 1));
-    if (nk && aodai) collar(S, nk, [[-0.06, 0.03], [0.2, 0.0], [0.4, -0.03], [0.42, -0.08]], { gap: 0.04, col: rgb(gam ? shade(col, 0.7) : col) });
-    if (nk && suit) { collar(S, nk, [[-0.1, 0], [0.13, 0.0], [0.17, 0.06], [-0.1, 0.2]], { gap: 0.14, point: 0.2, col: [0.95, 0.95, 0.96] }); void cv; }
-    if (nk && chef) collar(S, nk, [[-0.08, 0.02], [0.3, 0.02], [0.33, -0.05]], { gap: 0.12, col: rgb(fabric) });
+    if (nk && aodai) { const cc = rgb(shade(col, gam ? 0.72 : 0.9)); const gd = rgb(gold); const h = female ? 0 : 0.1; const w = female ? 0 : 0.045; collar(S, nk, [[-0.12, 0.05 + w, cc], [0.12, 0.05 + w, cc], [0.34 + h, 0.05 + w, cc], [0.345 + h, 0.062 + w, gd], [0.385 + h, 0.06 + w, gd], [0.4 + h, 0.02 + w, gd], [0.36 + h, w - 0.01, cc], [0.1, w - 0.01, cc]], { gap: 0.07, dip: female ? 0.42 : 0.3, round: 1 }); }
+    if (nk && suit) { collar(S, nk, [[-0.1, 0], [0.13, 0.0], [0.17, 0.06], [-0.1, 0.2]], { gap: 0.05, point: 0.2, col: [0.95, 0.95, 0.96] }); void cv; }
+    if (nk && chef) collar(S, nk, [[-0.1, 0.03], [0.27, 0.03], [0.3, 0.0], [0.27, -0.03], [0, -0.03]], { gap: 0.14, dip: 0.2, round: 1, col: rgb(fabric) });
     if (nk && (o === 0 || o === 3)) collar(S, nk, [[-0.09, 0.035], [0.05, 0.035], [0.09, -0.02], [0.02, -0.07]], { col: rgb(shade(o === 3 ? '#f7f0df' : col, 0.85)) });
     const pr = { neck, sh, hipY, hemY, waist, bust, female, armL: J[b.handL], elbow: J[b.foreL], col, fabric, gold, o };
     const mk = (S2, map, bump, x = {}) => this._skinned(finish(S2), this._own(new MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.6, color: map ? 0xffffff : col, vertexColors: true, roughness: 0.82, side: DoubleSide, ...x })));
