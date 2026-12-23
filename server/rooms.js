@@ -15,11 +15,12 @@ const Season = require('../public/js/season');
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
 const BOT_FIGURE = [2, 1, 2, 1, 1, 1, 1, 2, 1, 2]; // dáng 3D theo tên: 1 nam, 2 nữ
 const BOT_FACE = [2, 3, 5, 1, 7, 6, 4, 6, 7, 1]; // kiểu mặt theo tên (7 = lớn tuổi)
+const BOT_BEARD = [0, 1, 0, 0, 2, 0, 0, 0, 3, 0]; // Chú Tư ria mép, Bác Sáu râu dê, Ông Tám quai nón
 const randomBotAvatar = (name) => {
   const figure = BOT_FIGURE[BOT_NAMES.indexOf(name)] || 1 + Math.floor(Math.random() * 2);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const av = {
-    figure, face: BOT_FACE[BOT_NAMES.indexOf(name)] ?? Math.floor(Math.random() * 7), skin: Math.floor(Math.random() * 4), hair: pick(figure === 2 ? [2, 2, 3, 3, 5, 5] : [0, 0, 1, 4, 6, 6]),
+    beard: BOT_BEARD[BOT_NAMES.indexOf(name)] || 0, figure, face: BOT_FACE[BOT_NAMES.indexOf(name)] ?? Math.floor(Math.random() * 7), skin: Math.floor(Math.random() * 4), hair: pick(figure === 2 ? [2, 2, 3, 3, 5, 5] : [0, 0, 1, 4, 6, 6]),
     hairColor: /^(Ông|Bác)/.test(name) ? 7 : Math.random() < 0.7 ? pick([0, 0, 1, 2]) : Math.floor(Math.random() * 7),
     eyes: pick([0, 0, 0, 3, 3, 1, 2]), mouth: pick([0, 0, 0, 1, 1, 2, 3, 4]), outfit: pick(figure === 2 ? [0, 1, 3, 4, 4, 5, 6] : [0, 1, 2, 2, 3, 4, 6]),
     outfitColor: Math.floor(Math.random() * 8), acc: Math.random() < 0.5 ? 0 : pick(figure === 2 ? [1, 2, 4, 5, 7, 8, 11, 12] : [1, 2, 3, 4, 5, 7]), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
@@ -38,7 +39,7 @@ const GAMES = { poker: Poker, tienlen: TienLen, samloc: SamLoc, cangua: CaNgua, 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose', 'figure', 'face', 'prop'];
+const AVATAR_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'acc', 'bg', 'pose', 'figure', 'face', 'beard', 'prop'];
 const cleanAvatar = (a) => {
   const out = {};
   AVATAR_KEYS.forEach((k) => {

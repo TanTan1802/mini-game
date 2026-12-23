@@ -513,7 +513,7 @@
   // ---------- Tạo hình nhân vật ----------
   let draft = null;
   let aeTab = 'hair';
-  const TAB_ORDER = ['figure', 'face', 'skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'prop', 'acc', 'bg'];
+  const TAB_ORDER = ['figure', 'face', 'beard', 'skin', 'hair', 'hairColor', 'eyes', 'mouth', 'outfit', 'outfitColor', 'pose', 'prop', 'acc', 'bg'];
   const FULL_TABS = new Set(['outfit', 'outfitColor', 'pose', 'prop']);
   function openEditor() {
     draft = { ...myAvatar };
@@ -527,7 +527,10 @@
     const now = Season.current();
     const sets = Object.entries(Season.SETS).sort((a, b) => (b[0] === now) - (a[0] === now));
     $('ae-sets').innerHTML = sets.map(([id, s]) => `<button class="ae-set ${id === now ? 'now' : ''}" data-set="${id}">${s.label}${id === now ? '<i>Đang tới mùa</i>' : ''}</button>`).join('');
-    $('ae-tabs').innerHTML = TAB_ORDER.map((k) => `<button class="ae-tab ${k === aeTab ? 'active' : ''}" data-tab="${k}">${Avatar.OPTIONS[k].label}</button>`).join('');
+    // râu chỉ có ở dáng nam: dáng nữ thì giấu mục này đi
+    const lady = draft.figure ? draft.figure === 2 : draft.outfit === 5 || [2, 3, 5].includes(draft.hair) || [8, 11].includes(draft.acc);
+    if (lady && aeTab === 'beard') aeTab = 'face';
+    $('ae-tabs').innerHTML = TAB_ORDER.filter((k) => !(lady && k === 'beard')).map((k) => `<button class="ae-tab ${k === aeTab ? 'active' : ''}" data-tab="${k}">${Avatar.OPTIONS[k].label}</button>`).join('');
     const opt = Avatar.OPTIONS[aeTab];
     let html = '';
     for (let i = 0; i < opt.count; i++) {
@@ -827,7 +830,8 @@
     b.className = 'fx-bubble' + (emojiOnly ? ' emoji' : '');
     b.textContent = m.text;
     b.style.left = r.left + r.width / 2 + 'px';
-    b.style.top = r.top + 'px';
+    const fig = anchor.querySelector('.c3d-cv'); // nhân vật 3D nhô cao hơn ô ghế: bong bóng nằm trên đầu
+    b.style.top = (fig ? Math.min(r.top, anchor.querySelector('.c3d').getBoundingClientRect().top - 4) : r.top) + 'px';
     // Bong bóng cũ của cùng người đẩy lên trên, không chồng nhau
     document.querySelectorAll(`.fx-bubble[data-pid="${p.id}"]`).forEach((o) => { o.style.top = parseFloat(o.style.top) - (o.offsetHeight + 6) + 'px'; });
     b.dataset.pid = p.id;
@@ -835,6 +839,8 @@
     setTimeout(() => b.remove(), 2800);
     if (emojiOnly && /[😂🤣😄😁🎉👏]/u.test(m.text)) Emo.set(p.id, 'happy', 2000);
     else if (emojiOnly && /[😭😢😡😱]/u.test(m.text)) Emo.set(p.id, 'sad', 2000);
+    else if (!emojiOnly) Emo.act(p.id, 'talk');
+    if (gameState && document.body.dataset.screen === 'game' && Emo.get(p.id, gameState)) Emo.redraw();
   }
   function renderChat() {
     const list = $('chat-list');

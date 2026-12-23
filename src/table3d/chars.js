@@ -9,16 +9,16 @@ import { parseHuman } from './human.js';
 
 /** Màn diễn: số khung hình, thời lượng một vòng (ms) */
 export const CLIPS = {
-  idle: { n: 30, ms: 4600 }, happy: { n: 30, ms: 1700, in: 8 }, sad: { n: 24, ms: 3400, in: 8 }, smug: { n: 24, ms: 3400, in: 8 }, nervous: { n: 20, ms: 1000, in: 7 }, thinking: { n: 26, ms: 3600, in: 8 },
-  play: { n: 20, ms: 950, once: true }, put: { n: 18, ms: 900, once: true }, roll: { n: 26, ms: 1250, once: true }, pass: { n: 24, ms: 1500, once: true }, fidget: { n: 26, ms: 2800, once: true },
+  idle: { n: 30, ms: 4600 }, happy: { n: 26, ms: 1700, in: 7 }, sad: { n: 18, ms: 3400, in: 7 }, smug: { n: 16, ms: 3400, in: 7 }, nervous: { n: 18, ms: 1000, in: 6 }, thinking: { n: 20, ms: 3600, in: 7 },
+  play: { n: 20, ms: 950, once: true }, put: { n: 18, ms: 900, once: true }, roll: { n: 26, ms: 1250, once: true }, pass: { n: 20, ms: 1500, once: true }, fidget: { n: 22, ms: 2800, once: true }, talk: { n: 24, ms: 2200, once: true },
 };
 const IN_MS = 300; const OUT_MS = 260; // đoạn vào / ra của màn cảm xúc
 const DEED = { tienlen: ['play', 'pass'], samloc: ['play', 'pass'], phom: ['play', 'put'], poker: ['put', 'pass'], xidach: ['put', 'pass'], cangua: ['roll'], typhu: ['roll'], oanquan: ['put'] };
 /** Màn diễn quay sẵn lúc rảnh, tuỳ game, để tới lúc cần là có ngay */
-const warmList = () => { const d = DEED[document.body.dataset.game] || []; return LOW ? ['thinking', ...d] : ['thinking', ...d, 'fidget', 'happy', 'sad', 'smug']; };
+const warmList = () => { const d = DEED[document.body.dataset.game] || []; return LOW ? ['thinking', ...d] : ['thinking', ...d, 'happy', 'sad', 'talk', 'fidget', 'smug']; };
 const LOW = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
 const SHEET_MAX = LOW ? 8e6 : 14e6;    // byte tối đa cho một dải
-const TOTAL_MAX = LOW ? 80e6 : 140e6;  // tổng bộ nhớ dải khung hình
+const TOTAL_MAX = LOW ? 80e6 : typeof navigator !== 'undefined' && navigator.deviceMemory >= 8 ? 220e6 : 140e6;  // tổng bộ nhớ dải khung hình
 const FOV = 20;
 const TAN = Math.tan((FOV / 2) * Math.PI / 180);
 /**
@@ -37,7 +37,7 @@ const viewOf = (kind, emo) => { const V = VIEW[kind]; return V.wide && !['idle',
 const ANIM = '.seat-av, .pill-av, .cn-av, .dock-av, .base-av, .lu-fig, .profile-avatar, .pawn, .bc-dealer, .xd-dfig, .tl-me-av, .pk-me-av';
 
 const HALF = '.seat-av, .pill-av, .cn-av, .oq-hud, .tl-me-av, .pk-me-av'; // trong ván: nửa người, không khung tròn
-const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1, pass: 1, fidget: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
+const BLEND = { idle: 1, sad: 1, smug: 1, thinking: 1, pass: 1, fidget: 1, talk: 1 }; // màn diễn chậm: hoà hai khung liền nhau cho mượt
 
 /** Số khung hình thật sự quay: vừa đủ mượt, không quá trần bộ nhớ. */
 export function frameCount(n, bytes, max = SHEET_MAX) { return Math.max(12, Math.min(n, Math.floor(max / bytes))); }
@@ -212,6 +212,12 @@ export class CharStage {
     cv.style.cssText = `left:${-V.l * 100}%;top:${-V.t * 100}%;width:${(1 + V.l + V.r) * 100}%;height:${(1 + V.t + V.b) * 100}%`;
   }
 
+  /** Bỏ một dải khung hình; ô (đang ẩn) nào dùng nó sẽ xin quay lại khi hiện ra */
+  _drop(x) {
+    x.canvas.width = 0; this.sheets.delete(x.id); this.jobs = this.jobs.filter((j) => j !== x);
+    for (const st of this.on.values()) if (st.sheet === x || (st.cur && (st.cur.s === x || st.cur.next === x))) { st.sheet = st.cur = st.old = null; st.shown = st.frame = ''; st.still = false; }
+  }
+
   _evict() {
     let sum = 0;
     for (const s of this.sheets.values()) sum += s.bytes;
@@ -264,9 +270,11 @@ export class CharStage {
     if (this.calm || this.gap > 400 || !this.H || this.jobs.some((j) => j.seen)) return;
     let sum = 0; for (const s of this.sheets.values()) sum += s.bytes;
     for (const emo of warmList()) for (const st of this.on.values()) {
-      if (!st.vis || !st.anim || st.kind !== 'half' || !st.cur || this._sheet(st, emo, true)) continue;
+      if (!st.vis || !st.anim || !st.cur || (st.kind !== 'half' && !(st.kind === 'full' && emo === 'fidget' && !LOW)) || this._sheet(st, emo, true)) continue;
       const id = st.sheet.base + '|' + emo; if (this.gone.has(id)) continue;
       const s = this._sheet(st, emo); if (!s) continue; s.used = performance.now();
+      // chật bộ nhớ: bỏ hình của màn khác (phòng chờ, danh sách...) trước, cũ nhất trước
+      for (const x of [...this.sheets.values()].sort((a, b) => (a.used || 0) - (b.used || 0))) { if (sum + s.est <= TOTAL_MAX * 0.8) break; if (x === s || this.bases.has(x.base) || !x.bytes) continue; sum -= x.bytes; this._drop(x); }
       if (sum + s.est > TOTAL_MAX * 0.8) { this.sheets.delete(s.id); this.jobs.pop(); this.gone.add(id); }
       return;
     }

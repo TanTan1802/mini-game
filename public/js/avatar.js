@@ -18,6 +18,7 @@
     pose: { label: 'Tư thế', count: 5, names: ['Đứng', 'Chống hông', 'Vẫy tay', 'Khoanh tay', 'Like'] },
     figure: { label: 'Dáng 3D', count: 3, names: ['Tự động', 'Nam', 'Nữ'] }, // chỉ đổi bản 3D; tự động = suy từ tóc, váy, nơ
     face: { label: 'Khuôn mặt 3D', count: 8, names: ['Cân đối', 'Thanh tú', 'Tròn', 'Góc cạnh', 'Dài', 'Sắc sảo', 'Phúc hậu', 'Lớn tuổi'] }, // chỉ đổi bản 3D
+    beard: { label: 'Râu 3D', count: 4, names: ['Không', 'Ria mép', 'Râu dê', 'Quai nón'] }, // chỉ dáng nam, bản 3D
     prop: { label: 'Đạo cụ', count: 9, names: ['Không', 'Micro', 'Trà sữa', 'Bao lì xì', 'Quạt giấy', 'Cành mai', 'Đèn ông sao', 'Lồng đèn cá chép', 'Bánh trung thu'] },
   };
   const HATS = [3, 4, 7, 9, 10]; // phụ kiện che tóc
@@ -39,6 +40,7 @@
       if ([2, 3, 5].includes(c.hair)) c.hair = pick([0, 1, 4, 6]); if (c.outfit === 5) c.outfit = pick([0, 1, 2]); if (c.acc === 8 || c.acc === 11 || c.acc === 12) c.acc = 0;
     }
     if (rnd() < 0.7) c.hairColor = pick([0, 0, 1, 2]);
+    c.beard = c.figure === 1 && rnd() < 0.35 ? 1 + Math.floor(rnd() * 3) : 0;
     if (c.face === 7) c.hairColor = 7; // lớn tuổi: tóc bạc
     return c;
   }

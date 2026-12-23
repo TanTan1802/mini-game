@@ -1271,7 +1271,7 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   assert.strictEqual(figureOf({ ...base, outfit: 5 }), 'female');
   assert.strictEqual(figureOf({ ...base, hair: 2, figure: 1 }), 'male'); assert.strictEqual(figureOf({ ...base, figure: 2 }), 'female');
   for (const g of [1, 2]) for (let f = 1; f < A.OPTIONS.face.count; f++) { const c = new Character({ ...base, figure: g, face: f }, A, H); assert.ok(c.M.fig !== H.figs[c.g], 'có lưới riêng'); c.pose('happy', 0.2); finite(c.root, true); c.dispose(); }
-  for (const k of ['hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
+  for (const k of ['beard', 'hair', 'outfit', 'acc', 'prop', 'pose']) for (let i = 0; i < A.OPTIONS[k].count; i++) {
     const c = new Character({ ...base, [k]: i, hairColor: i % 8 }, A, H);
     c.pose('idle', 0.3); finite(c.root, true); c.dispose();
   }

@@ -5,7 +5,7 @@
  */
 (function () {
   // Động tác làm một lần (chỉ nhân vật 3D diễn được): đánh bài, đặt tiền / gõ bàn, đổ xúc xắc, bỏ lượt
-  const ACTS = { play: 950, put: 900, roll: 1250, pass: 1500 };
+  const ACTS = { play: 950, put: 900, roll: 1250, pass: 1500, talk: 2200 };
   const timed = new Map(); // id -> { emo, until }
   let timer = null;
   let onChange = () => {};
@@ -175,6 +175,9 @@
 
   window.Emo = {
     set, get, clear, observe,
+    /** Nhân vật 3D làm một động tác (vd. 'talk' khi gửi tin nhắn); trả về false nếu đang bận cảm xúc */
+    act,
     onChange(fn) { onChange = fn; },
+    redraw() { onChange(); },
   };
 })();
