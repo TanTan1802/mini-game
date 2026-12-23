@@ -396,6 +396,8 @@ body.lite .fb-rays { display: none; }
 }
 .bet-spot { position: absolute; transform: translate(-50%, -50%); z-index: 5; display: flex; align-items: center; gap: 4px; animation: pop .3s; }
 .bet-spot b { font-size: 12px; background: rgba(0, 0, 0, .6); color: var(--gold-hi); padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); }
+.bet-spot b { white-space: nowrap; }
+.bet-spot small { color: #fff; font-size: 11px; font-weight: 700; }
 .blind-tag { font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: #2c6fd6; color: #fff; }
 .blind-tag.bb { background: #d6622c; }
 

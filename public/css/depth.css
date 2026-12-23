@@ -554,7 +554,9 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 .c3d-on .seat .count-badge { z-index: 3; left: 4px; right: auto; top: auto; bottom: 8px; }
 .c3d-on .ct-table { margin-top: 118px; margin-bottom: 30px; }
 .c3d-on .ct-table.pk { margin-top: 142px; }
-@media (min-width: 701px) { .c3d-on .ct-table.pk .seat.me { --seat-w: 104px; margin-top: 44px; } }
+/* bàn dẹt (màn ngang): hai lá úp của người ngồi trên nằm cạnh tên, khỏi đè bài chung */
+@media (min-width: 701px) { .ct-table.pk .seat.top .seat-cards { position: absolute; left: calc(100% + 8px); bottom: 4px; margin: 0; } }
+@media (min-width: 701px) { .c3d-on .ct-table.pk { margin-bottom: 76px; } .c3d-on .ct-table.pk .seat.me { --seat-w: 104px; margin-top: 44px; } }
 .c3d-on .seat.me { margin-top: 30px; } /* lùi ra khỏi mép bàn, khỏi che bài giữa bàn */
 @media (max-width: 700px) {
   .c3d-on .seat-av { height: 44px; }

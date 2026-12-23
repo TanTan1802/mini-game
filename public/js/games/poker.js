@@ -47,6 +47,7 @@
     const seatPos = {};
     s.players.forEach((p, i) => { seatPos[p.id] = UI.seatPos((i - myIdx + n) % n, n); });
 
+    const mid = (id) => Math.abs(seatPos[id].x - 50) < 15; // ngồi giữa phía trên / dưới bàn
     const seats = s.players.map((p) => {
       const pos = seatPos[p.id];
       const isMe = p.id === ctx.me;
@@ -55,8 +56,8 @@
       else if (p.cardCount && !isMe) cards = `<div class="seat-cards">${[0, 1].map((k) => UI.card(null, { back: true, small: true, key: `b${s.handNo}-${k}` })).join('')}</div>`;
       const act = p.allIn && s.phase === 'betting' ? '<span class="stamp red">All-in</span>'
         : p.folded && s.phase === 'betting' && p.cardCount ? '<span class="stamp red">Úp</span>'
-          : p.lastAction ? `<span class="mini-tag">${UI.esc(p.lastAction)}</span>` : '';
-      return `<div class="seat ${isMe ? 'me' : ''} ${p.id === s.turn ? 'turn' : ''} ${p.folded && s.phase === 'betting' ? 'folded' : ''} ${winners.has(p.name) ? 'winner' : ''}"
+          : p.lastAction && !(p.bet > 0 && mid(p.id) && /\d$/.test(p.lastAction)) ? `<span class="mini-tag">${UI.esc(p.lastAction)}</span>` : '';
+      return `<div class="seat ${isMe ? 'me' : ''} ${pos.y < 25 && mid(p.id) ? 'top' : ''} ${p.id === s.turn ? 'turn' : ''} ${p.folded && s.phase === 'betting' ? 'folded' : ''} ${winners.has(p.name) ? 'winner' : ''}"
           style="left:${pos.x}%;top:${pos.y}%" data-key="seat-${p.id}" data-anchor="seat-${p.id}">
         <div class="seat-av">${ctx.avatar(p.id, 58)}</div>
         <div class="seat-plate"><span class="seat-name">${winners.has(p.name) ? '🏆 ' : ''}${UI.esc(p.name)}</span>
@@ -70,14 +71,18 @@
     // Chip cược trước mặt mỗi người
     const bets = s.players.filter((p) => p.bet > 0).map((p) => {
       const at = UI.lerp(seatPos[p.id], center, 0.42);
+      // người ngồi trên / dưới: chip né hai lá úp, nồi tiền; bàn dẹt (màn ngang) thì để lệch sang trái
+      if (mid(p.id)) { if (window.innerWidth > 700) { const up = seatPos[p.id].y < 50; at.x = up ? 25 : 35; at.y = up ? 27 : 76; } else if (seatPos[p.id].y < 25) at.y += 7; } else if (window.innerWidth <= 700 && Math.abs(at.y - 50) < 9) { at.y = 61; at.x = at.x < 50 ? 27 : 72.5; } // hai bên: nằm dưới hàng bài chung
       const blind = s.street === 'preflop' && (p.sb || p.bb) && /Mù/.test(p.lastAction || '') ? `<span class="blind-tag ${p.bb ? 'bb' : ''}">${p.bb ? 'BB' : 'SB'}</span>` : '';
-      return `<div class="bet-spot" style="left:${at.x}%;top:${at.y}%" data-key="bet-${p.id}" data-bet="${p.id}">${FX.chipStack(p.bet)}<b data-bump="${p.bet}">${UI.money(p.bet)}</b>${blind}</div>`;
+      // hành động có số tiền ghi luôn cạnh chồng chip, khỏi thêm một nhãn đè lên
+      const verb = mid(p.id) && !blind && !p.allIn && /\d$/.test(p.lastAction || '') ? `<small>${UI.esc(p.lastAction.replace(/\s*[\d.,]+$/, ''))}</small> ` : '';
+      return `<div class="bet-spot" style="left:${at.x}%;top:${at.y}%" data-key="bet-${p.id}" data-bet="${p.id}">${FX.chipStack(p.bet)}<b data-bump="${p.bet}">${verb}${UI.money(p.bet)}</b>${mid(p.id) || window.innerWidth > 700 ? blind : ''}</div>`;
     }).join('');
     const dealer = s.players.find((p) => p.dealer);
     let dealerBtn = '';
     if (dealer) {
       const d = UI.lerp(seatPos[dealer.id], center, 0.24);
-      dealerBtn = `<div class="dealer-btn" style="left:${d.x + 6}%;top:${d.y}%" data-key="dealer">D</div>`;
+      dealerBtn = `<div class="dealer-btn" style="left:${d.x + 6}%;top:${d.y + (mid(dealer.id) ? 0 : window.innerWidth <= 700 ? 21 : 10)}%" data-key="dealer">D</div>`;
     }
 
     const board = [];
