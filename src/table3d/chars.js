@@ -127,11 +127,10 @@ export class CharStage {
         const n = st.anim ? frameCount(clip.n, fw * fh * 4) : 1;
         const cols = Math.min(n, Math.max(1, Math.floor(4096 / fw)), Math.ceil(Math.sqrt(n * fh / fw)));
         const canvas = document.createElement('canvas');
-        canvas.width = cols * fw; canvas.height = Math.ceil(n / cols) * fh;
-        s = { id, inf, kind: st.kind, emo: st.emo, px, fw, fh, n, cols, ms: clip.ms, canvas, g: canvas.getContext('2d'), done: 0, bytes: canvas.width * canvas.height * 4 };
+        canvas.width = canvas.height = 1; // chỉ cấp bộ nhớ khi thật sự quay
+        s = { id, inf, kind: st.kind, emo: st.emo, px, fw, fh, n, cols, ms: clip.ms, canvas, g: canvas.getContext('2d'), done: 0, bytes: 0 };
         this.sheets.set(id, s);
         this.jobs.push(s);
-        this._evict();
       }
       st.sheet = s;
     }
@@ -175,7 +174,7 @@ export class CharStage {
     const busy = new Set([...this.on.values()].map((x) => x.sheet));
     for (const s of [...this.sheets.values()].sort((a, b) => (a.used || 0) - (b.used || 0))) {
       if (sum < TOTAL_MAX * 0.7) break;
-      if (busy.has(s) || !s.used) continue;
+      if (busy.has(s) || !s.used || !s.bytes) continue;
       sum -= s.bytes; s.canvas.width = 0; this.sheets.delete(s.id);
       this.jobs = this.jobs.filter((j) => j !== s);
     }
@@ -230,6 +229,7 @@ export class CharStage {
       if (!s) return;
       const ch = this._char(s.inf);
       if (!ch.ready) { if (this.jobs.length > 1) this.jobs.push(this.jobs.splice(this.jobs.indexOf(s), 1)[0]); return; } // đang biên dịch ngầm: để người khác quay trước
+      if (!s.bytes) { s.canvas.width = s.cols * s.fw; s.canvas.height = Math.ceil(s.n / s.cols) * s.fh; s.bytes = s.canvas.width * s.canvas.height * 4; this._evict(); }
       this._render(ch, s.kind, s.emo, s.n === 1 ? 0.12 : (s.at || (s.at = ch.times(s.emo, s.n)))[s.done], s.fw, s.fh);
       this._compose(s.g, (s.done % s.cols) * s.fw, Math.floor(s.done / s.cols) * s.fh, s);
       this.baked = true;

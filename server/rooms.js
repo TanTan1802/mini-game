@@ -19,8 +19,8 @@ const randomBotAvatar = (name) => {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const av = {
     figure, skin: Math.floor(Math.random() * 4), hair: pick(figure === 2 ? [2, 2, 3, 5, 5, 4] : [0, 0, 1, 4, 6, 6]),
-    hairColor: /^(Ông|Bác)/.test(name) ? 7 : Math.random() < 0.7 ? pick([0, 0, 1, 2]) : Math.floor(Math.random() * 8),
-    eyes: Math.floor(Math.random() * 5), mouth: Math.floor(Math.random() * 5), outfit: pick(figure === 2 ? [0, 1, 3, 4, 4, 5, 6] : [0, 1, 2, 2, 3, 4, 6]),
+    hairColor: /^(Ông|Bác)/.test(name) ? 7 : Math.random() < 0.7 ? pick([0, 0, 1, 2]) : Math.floor(Math.random() * 7),
+    eyes: Math.floor(Math.random() * 5), mouth: pick([0, 0, 0, 1, 1, 2, 3, 4]), outfit: pick(figure === 2 ? [0, 1, 3, 4, 4, 5, 6] : [0, 1, 2, 2, 3, 4, 6]),
     outfitColor: Math.floor(Math.random() * 8), acc: Math.random() < 0.5 ? 0 : pick(figure === 2 ? [1, 2, 4, 5, 7, 8, 11, 12] : [1, 2, 3, 4, 5, 7]), bg: Math.floor(Math.random() * 8), pose: Math.floor(Math.random() * 5),
     prop: Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 8),
   };
