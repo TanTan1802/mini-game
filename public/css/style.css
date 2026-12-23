@@ -338,6 +338,7 @@ details.log-box summary { cursor: pointer; font-size: 13px; color: var(--muted);
 .ct-center { position: absolute; left: 22%; right: 22%; top: 24%; bottom: 26%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; z-index: 3; }
 .deck { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; }
 .deck .playing-card { position: absolute; --w: 46px; left: -23px; top: -32px; }
+.deck.xd-deck { position: relative; left: auto; top: auto; align-self: center; }
 
 .seat { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 6; width: 120px; transition: opacity .3s; }
 .seat-av { position: relative; border-radius: 50%; box-shadow: 0 0 0 3px #1a0f06, 0 0 0 4px var(--gold), 0 8px 16px rgba(0, 0, 0, .6); transition: box-shadow .3s; }
@@ -1386,6 +1387,7 @@ body.big .rp-btns button { height: 54px; min-width: 58px; font-size: 22px; }
 .g3d-host.hidden { display: none; }
 .g3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .game-root.g3d .ct-table .playing-card,
+.game-root.g3d .xd-hand .playing-card,
 .game-root.g3d .my-panel .hole .playing-card,
 .game-root.g3d .my-panel .hand-fan .playing-card { opacity: 0 !important; transition: none !important; animation: none !important; }
 .game-root.g3d .my-panel .hand-fan .playing-card * { transition: none !important; animation: none !important; }

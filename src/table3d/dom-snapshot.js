@@ -29,7 +29,9 @@ const center = (r, o) => ({ x: r.left + r.width / 2 - o.left, y: r.top + r.heigh
 
 /** Vùng của lá theo phần tử cha gần nhất (thứ tự quan trọng: vùng hẹp trước). */
 const ZONES = [
-  ['.my-panel', 'hand'],               // bài trên tay mình (.hand-fan, hay 2 lá tẩy Poker .hole)
+  ['.my-panel, .xd-me', 'hand'],       // bài trên tay mình (.hand-fan, 2 lá tẩy Poker .hole, Xì Dách .xd-me)
+  // Xì Dách: bài người khác / nhà cái — úp là 'seat', ngửa là 'reveal' (tách bên dưới)
+  ['.xd-seat, .xd-dcards', 'xd'],
   // Poker
   ['.pk-board', 'board'],
   // Tiến Lên / Sâm Lốc
@@ -68,9 +70,10 @@ function rgbOf(str) {
  * @returns {null | {W, H, table, hand, anchors, items, myTurn, hasPlay}}
  */
 export function readSnapshot(root) {
-  const wrap = root.querySelector('.ct-wrap');
-  const felt = root.querySelector('.ct-felt');
+  const wrap = root.querySelector('.ct-wrap, .xd-layout');
+  const felt = root.querySelector('.ct-felt, .xd-felt');
   if (!wrap || !felt) return null;
+  const flat = felt.hasAttribute('data-g3d-flat'); // bàn phẳng (không nghiêng như bàn oval)
   const o = root.getBoundingClientRect();
   const cache = new Map();
   const tints = new Map();
@@ -80,14 +83,14 @@ export function readSnapshot(root) {
   const snap = {
     W: o.width,
     H: o.height,
-    table: { ...center(fr, o), w: fr.width, h: fr.height, tiltDeg: lite ? 0 : tiltDeg },
+    table: { ...center(fr, o), w: fr.width, h: fr.height, tiltDeg: lite || flat ? 0 : tiltDeg, flat },
     hand: null,
     anchors: {},
     items: [],
     myTurn: !!root.querySelector('.my-panel.active'),
     hasPlay: !!root.querySelector('.pile-cur'),
   };
-  const handEl = root.querySelector('.my-panel .hand-fan, .my-panel .hole');
+  const handEl = root.querySelector('.my-panel .hand-fan, .my-panel .hole, .xd-me .xd-hand');
   if (handEl) {
     const hr = handEl.getBoundingClientRect();
     snap.hand = { ...center(hr, o), w: hr.width, h: hr.height };
@@ -99,7 +102,7 @@ export function readSnapshot(root) {
   }
   const stockCan = !!root.querySelector('.ph-stock.can');
   const zoneCount = {};
-  const cards = root.querySelectorAll('.ct-table .playing-card, .my-panel .hand-fan .playing-card, .my-panel .hole .playing-card');
+  const cards = root.querySelectorAll('.ct-table .playing-card, .my-panel .hand-fan .playing-card, .my-panel .hole .playing-card, .xd-hand .playing-card');
   for (const el of cards) {
     if (el.closest('.deck')) continue;
     let zone = 'table';
@@ -110,6 +113,7 @@ export function readSnapshot(root) {
     const pondEl = !seatEl && el.closest('[data-key^="pond-"]');
     const seat = seatEl ? seatEl.dataset.anchor : pondEl ? 'seat-' + pondEl.dataset.key.slice(5) : null;
     const card = el.classList.contains('back') ? null : el.dataset.card || null;
+    if (zone === 'xd') zone = card ? 'reveal' : 'seat';
     const zk = zone + '|' + (seat || '');
     const order = (zoneCount[zk] = (zoneCount[zk] || 0) + 1) - 1;
     const key = card || `B:${seat || zone}:${el.dataset.key || order}`;

@@ -60,7 +60,8 @@
     }
 
     // ---- Nhà cái ----
-    const dealerBox = `<div class="xd-dealer ${s.turn === dealer.id ? 'turn' : ''}" data-key="dealer">
+    const dealerBox = `<div class="xd-dealer ${s.turn === dealer.id ? 'turn' : ''}" data-key="dealer" data-anchor="seat-${dealer.id}">
+      <div class="deck xd-deck" data-anchor="deck"></div>
       <div class="xd-dfig">${ctx.figure ? ctx.figure(dealer.id, 70) : ctx.avatar(dealer.id, 56)}<span>🎩 Nhà cái<br><b>${UI.esc(dealer.name)}</b>${dealer.id === ctx.me ? ' (bạn)' : ''}</span></div>
       <div class="xd-dcards">${dealer.id === ctx.me ? '' : handHTML(dealer, 'd', { cls: 'mid' })}${dealer.id === ctx.me ? '' : badge(dealer)}</div>
     </div>`;
@@ -70,7 +71,7 @@
     const seats = others.map((p) => {
       const target = myTurn && iDeal && o.canCheck && o.targets.includes(p.id);
       const oc = p.outcome;
-      return `<div class="xd-seat ${s.turn === p.id ? 'turn' : ''} ${oc ? (oc.pts > 0 ? 'won' : oc.pts < 0 ? 'lost' : 'tie') : ''}" data-key="seat-${p.id}">
+      return `<div class="xd-seat ${s.turn === p.id ? 'turn' : ''} ${oc ? (oc.pts > 0 ? 'won' : oc.pts < 0 ? 'lost' : 'tie') : ''}" data-key="seat-${p.id}" data-anchor="seat-${p.id}">
         <div class="xd-shead">${ctx.avatar(p.id, 30)}<b>${UI.esc(p.name)}</b>${p.bet ? `<span class="xd-bet"><i class="chip red solo"></i>${p.bet}</span>` : s.phase === 'bet' ? '<span class="mini-tag">⏳</span>' : ''}</div>
         ${handHTML(p, p.id, { small: true })}
         <div class="xd-sfoot">${badge(p)}${p.stood && !oc && s.phase !== 'result' ? '<span class="mini-tag">✋ dằn</span>' : ''}${oc ? `<span class="xd-oc">${oc.pts > 0 ? '+' : ''}${oc.pts}</span>` : ''}</div>
@@ -103,7 +104,7 @@
       <div class="bc-layout xd-layout">
         <div class="bc-main xd-main">
           ${dealerBox}
-          <div class="xd-felt" data-key="felt">
+          <div class="xd-felt" data-key="felt" data-g3d-flat>
             ${seats ? `<div class="xd-seats" data-key="seats">${seats}</div>` : ''}
             ${mine}
           </div>
@@ -128,6 +129,8 @@
     // ---- Hiệu ứng ----
     const total = s.players.reduce((a, p) => a + (p.hand ? p.hand.length : p.count), 0);
     const before = Object.values(lastCounts).reduce((a, b) => a + b, 0);
+    // Bàn 3D (nếu bật): chia bài = lúc bàn đang trống mà có bài; lá rút thêm tự bay từ bộ bài
+    const g3d = !!(window.Table3D && Table3D.sync(root, { deal: before === 0 && total > 0 }));
     if (total > before) UI.sfx(total - before > 2 ? 'deal' : 'card');
     if (myTurn && lastTurn !== ctx.me) { UI.sfx('turn'); UI.buzz && UI.buzz('turn'); }
     if (me && me.hand && me.hand.length === 2 && newDeal === false && lastCounts[me.id] === 0 && ['xiban', 'xidach'].includes(me.kind)) {
@@ -143,7 +146,7 @@
           if (p.delta > 0) FX.coins(dl, row, { count: Math.min(6, 1 + p.delta), delay: i * 120 });
           else FX.coins(row, dl, { count: Math.min(6, 1 - p.delta), delay: i * 120 });
         });
-        if (me && me.delta >= 4) { FX.banner('THẮNG ĐẬM!', { sub: `+${me.delta} điểm`, duration: 1600 }); FX.confetti(); UI.sfx('fanfare'); UI.buzz && UI.buzz('win'); }
+        if (me && me.delta >= 4) { FX.banner('THẮNG ĐẬM!', { sub: `+${me.delta} điểm`, duration: 1600 }); FX.confetti(); if (g3d) Table3D.fx('win', 'hand'); UI.sfx('fanfare'); UI.buzz && UI.buzz('win'); }
         else if (me && me.delta > 0) { UI.sfx('win'); UI.buzz && UI.buzz('hit'); }
         else if (me && me.delta < 0) UI.sfx('bad');
       }, 350);
@@ -200,5 +203,5 @@
     </div>`;
   }
 
-  window.GameViews.xidach = { render };
+  window.GameViews.xidach = { render, uses3d: true };
 })();

@@ -54,6 +54,9 @@ export function plan(prev, items, hints = {}) {
         ops.push({ type: 'play', key: it.key, from: it.from, delay: it.delay || 0 });
       } else if (it.zone === 'hand') {
         ops.push({ type: 'draw', key: it.key, from: 'stock', delay: 0 });
+      } else if (it.zone === 'seat') {
+        // lưng bài mới trước ghế (rút bài — Xì Dách): bay từ bộ bài
+        ops.push({ type: 'draw', key: it.key, from: 'deck', delay: 0 });
       } else if (it.zone === 'board') {
         ops.push({ type: 'draw', key: it.key, from: 'deck', delay: boardK++ * BOARD_STEP });
       } else if (REVEAL[it.zone]) {

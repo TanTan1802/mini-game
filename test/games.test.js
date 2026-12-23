@@ -1191,6 +1191,9 @@ test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bà
   assert.deepStrictEqual(ops.filter((o) => o.type === 'draw').map((o) => [o.key, o.from, o.delay]), [['2C', 'deck', 0], ['7D', 'deck', BOARD_STEP], ['JH', 'deck', 2 * BOARD_STEP]]);
   ops = plan(zones(pk), [pk[0], pk[1], it('QS', 'reveal', { seat: 'seat-b' })], {});
   assert.deepStrictEqual(ops.slice(2).map((o) => [o.key, o.type]), [['QS', 'reveal'], ['B:seat-b:b1-0', 'remove']]);
+  // 8. Xì Dách: người khác rút thêm → lưng bài mới bay từ bộ bài
+  ops = plan(zones(pk), [...pk, it('B:seat-b:b-2-b', 'seat', { seat: 'seat-b', order: 1 })], {});
+  assert.deepStrictEqual(ops.find((o) => o.key === 'B:seat-b:b-2-b'), { type: 'draw', key: 'B:seat-b:b-2-b', from: 'deck', delay: 0 });
 });
 
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
