@@ -4,6 +4,7 @@ import { gsap } from 'gsap/gsap-core.js';
 import { TableScene, TIERS } from './table-scene.js';
 import { CardAnimationController } from './animator.js';
 import { readSnapshot } from './dom-snapshot.js';
+import { DiceRoller } from './dice.js';
 
 /**
  * @param host     phần tử chứa canvas (phủ lên #game-root)
@@ -44,4 +45,9 @@ function create(host, opts = {}) {
   };
 }
 
-window.Table3DEngine = { create, version: 1 };
+/** Bộ đổ xúc xắc 3D (dùng chung cho mọi game có xúc xắc). */
+function createDice(opts = {}) {
+  return new DiceRoller(gsap, { dpr: opts.lite ? 1.25 : 1.75, shadows: !opts.lite, onLost: opts.onLost });
+}
+
+window.Table3DEngine = { create, createDice, version: 2 };

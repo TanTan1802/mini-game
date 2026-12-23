@@ -1196,6 +1196,31 @@ test('Bàn 3D: lập kế hoạch animation (chia, đánh, dọn bàn, lật bà
   assert.deepStrictEqual(ops.find((o) => o.key === 'B:seat-b:b-2-b'), { type: 'draw', key: 'B:seat-b:b-2-b', from: 'deck', delay: 0 });
 });
 
+test('Xúc xắc 3D: dừng đúng mặt kết quả, chữ đứng thẳng, nảy rồi nằm yên', async () => {
+  const path = require('path');
+  const { pathToFileURL } = require('url');
+  const imp = (f) => import(pathToFileURL(path.join(__dirname, '..', 'src', 'table3d', f)).href);
+  const { restQuat, bounceHeight, FACE_VAL } = await imp('dice.js');
+  const { Vector3 } = await import('three');
+  // pháp tuyến / hướng "lên" của từng ô mặt (khớp shader)
+  const N = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+  const U = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+  const near = (v, x, y, z) => Math.abs(v.x - x) < 1e-6 && Math.abs(v.y - y) < 1e-6 && Math.abs(v.z - z) < 1e-6;
+  for (let v = 1; v <= 6; v++) {
+    const f = FACE_VAL.indexOf(v);
+    const q = restQuat(v);
+    assert.ok(near(new Vector3(...N[f]).applyQuaternion(q), 0, 0, 1), `mặt ${v} hướng về camera`);
+    assert.ok(near(new Vector3(...U[f]).applyQuaternion(q), 0, 1, 0), `mặt ${v} đứng thẳng`);
+    // xoay thêm quanh trục nhìn (xúc xắc Bầu Cua nằm nghiêng) vẫn giữ mặt hướng về camera
+    assert.ok(near(new Vector3(...N[f]).applyQuaternion(restQuat(v, 0.3)), 0, 0, 1));
+  }
+  assert.strictEqual(FACE_VAL[0] + FACE_VAL[1], 7, 'mặt đối nhau cộng lại bằng 7');
+  assert.strictEqual(bounceHeight(0), 2.2);
+  assert.strictEqual(bounceHeight(1), 0);
+  assert.ok(bounceHeight(0.4) < 1e-9 && bounceHeight(0.53) > 0.4 && bounceHeight(0.74) < 0.2, 'nảy nhỏ dần');
+  for (let t = 0; t <= 1; t += 0.01) assert.ok(bounceHeight(t) >= 0, 'không chìm xuống bàn');
+});
+
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
   const fs = require('fs');
   const { build, OUT } = require('../scripts/build-3d.js');

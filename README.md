@@ -133,6 +133,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
   - riêng **Phỏm**: bốc bài thì lá bay úp từ nọc rồi lật lên tay, **ăn bài** thì lá bay từ bài đánh về tay người ăn, hạ phỏm thì bài bay ra trước mặt. Lá trên tay vẫn có viền màu theo phỏm và nền vàng kèm chữ "ĂN" cho lá đã ăn.
   - riêng **Poker**: 2 lá tẩy chia vòng từ bộ bài, bài chung (flop, turn, river) bay úp từ bộ bài rồi lật lần lượt. Tới lúc lật bài thì bài đối thủ lật ngửa tại ghế, các lá làm nên bộ thắng sáng viền, và nếu mình thắng thì các lá đó xoay lên kèm hạt vàng. Người đã úp bài thì lá mờ đi.
   - riêng **Xì Dách** (bàn phẳng, không nghiêng): bài bay từ chỗ nhà cái tới từng người, rút thêm thì lá bay từ bộ bài, nhà cái xét hoặc lật hết thì bài lật ngửa ngay tại ghế. Thắng đậm thì bài trên tay mình xoay lên kèm hạt vàng.
+  - **xúc xắc 3D** cho Cá Ngựa, Cờ Tỷ Phú và Bầu Cua (cùng công tắc **🎲 Bàn 3D**): xúc xắc bay vào, nảy 2–3 lần, xoay chậm dần rồi dừng đúng mặt kết quả, đúng chỗ và đúng kích thước của xúc xắc thường, kèm bóng đổ. Bầu Cua: mở bát thì 3 viên nảy nhẹ trên đĩa rồi nằm yên đúng con vật.
 
   Mặt bàn, ghế, nút và chữ vẫn là giao diện thường, nên chạm chọn bài, hướng dẫn chơi và xem lại ván chạy y như cũ. "Tự động" chỉ bật khi máy có WebGL 2, không ở chế độ Nhẹ hoặc giảm chuyển động, và máy không quá yếu. Đang chơi mà giật thì bàn tự hạ chất lượng (bỏ bóng, giảm độ nét); vẫn giật thì quay về bàn thường. Gói 3D (~180 KB nén) chỉ được tải khi bật.
 - ✨ Chế độ hiệu ứng **Tự động / Đẹp / Nhẹ** (menu ☰): máy yếu hoặc bật "giảm chuyển động" sẽ tự chuyển sang Nhẹ.
@@ -183,7 +184,7 @@ docs/luat-choi/     Luật chơi chi tiết (Markdown)
 render.yaml         Cấu hình triển khai lên Render (chơi online)
 scripts/build-pages.js  Tạo bản web tĩnh P2P cho GitHub Pages
 scripts/build-3d.js     Gói src/table3d → public/js/table3d-engine.js (esbuild, chỉ lấy phần Three.js cần dùng)
-src/table3d/        Bàn 3D: atlas.js (vẽ 52 lá + lưng lên 1 texture), card-instancer.js (InstancedMesh + shader),
+src/table3d/        Bàn 3D: dice.js (xúc xắc 3D), atlas.js (vẽ 52 lá + lưng lên 1 texture), card-instancer.js (InstancedMesh + shader),
                     table-scene.js (camera, đèn, bóng, vòng vẽ theo nhu cầu, tự hạ chất lượng), animator.js (GSAP),
                     plan.js (chọn animation: chia / đánh / dọn bàn / lật — có test), dom-snapshot.js (đọc vị trí lá từ DOM)
 server/bots.js      Máy chơi (AI) 3 chế độ cho cả 5 game

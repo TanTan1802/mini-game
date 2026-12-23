@@ -126,9 +126,19 @@
       UI.sfx('dice');
       bowl.animate([0, 1, 2, 3, 4, 5, 6, 7, 0].map((k, i, a) => ({ transform: `translate(${i === a.length - 1 ? 0 : (k % 2 ? 7 : -7)}px, ${i % 3 ? -4 : 0}px) rotate(${i === a.length - 1 ? 0 : (k % 2 ? 4 : -4)}deg)` })), { duration: 900, easing: 'ease-in-out' });
     }
+    if (window.Table3D) Table3D.preload();
     if (opened) {
       UI.sfx('land');
-      root.querySelectorAll('.bc-die').forEach((d, i) => d.animate([{ transform: 'scale(.4) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
+      // Xúc xắc 3D: mở bát thì 3 viên nảy nhẹ, xoay về mặt kết quả (giữ đúng độ nghiêng của từng viên)
+      const dieEls = [...root.querySelectorAll('.bc-die')];
+      const faces = SYMS.map((x) => (x.id === 'bau' ? { svg: GOURD } : { text: x.art }));
+      const used3d = window.Table3D && s.dice && Table3D.dice(dieEls.map((el, i) => {
+        const m = getComputedStyle(el).transform;
+        const mm = m && m !== 'none' ? m.match(/matrix\(([^)]+)\)/) : null;
+        const ang = mm ? Math.atan2(Number(mm[1].split(',')[1]), Number(mm[1].split(',')[0])) : 0;
+        return { el, value: SYMS.findIndex((x) => x.id === s.dice[i]) + 1, faces, mode: 'settle', delay: 180 + i * 110, duration: 560, rz: -ang };
+      }));
+      if (!used3d) root.querySelectorAll('.bc-die').forEach((d, i) => d.animate([{ transform: 'scale(.4) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }],
         { duration: 420, delay: 180 + i * 110, easing: 'cubic-bezier(.3,.7,.4,1.3)', fill: 'backwards' }));
       const board = root.querySelector('#bc-board');
       setTimeout(() => {

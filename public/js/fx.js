@@ -140,6 +140,13 @@
     if (!wrap) return;
     const cube = wrap.querySelector('.die3d');
     if (reduced()) return setDie(wrap, v);
+    // Xúc xắc 3D (WebGL) nếu bật: lăn trên canvas rồi trả lại đúng mặt cho xúc xắc DOM
+    if (window.Table3D && Table3D.dice([{ el: wrap, value: v, delay: o.delay || 0, duration: o.duration || 1100 }])) {
+      wrap.dataset.rolling = '1';
+      setDie(wrap, v);
+      setTimeout(() => { delete wrap.dataset.rolling; }, (o.duration || 1100) + (o.delay || 0));
+      return;
+    }
     const [rx, ry] = ORIENT[v];
     const sx = 720 + 360 * Math.floor(Math.random() * 2);
     const sy = 720 + 360 * Math.floor(Math.random() * 2);
@@ -166,6 +173,7 @@
   }
   /** Đồng bộ mặt xúc xắc theo data-value (khi không lăn). */
   function syncDice(root) {
+    if (window.Table3D) Table3D.preload(); // tải sẵn gói 3D để lần đổ đầu tiên đã có xúc xắc 3D
     root.querySelectorAll('.die3d-wrap').forEach((w) => {
       if (!w.dataset.rolling && w.dataset.shown !== w.dataset.value) setDie(w, Number(w.dataset.value));
     });

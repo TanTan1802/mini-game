@@ -159,8 +159,31 @@
     if (pref !== 'off') tooSlow = false;
   }
 
+  // ---------- Xúc xắc 3D (Cá Ngựa, Cờ Tỷ Phú, Bầu Cua) ----------
+  let dicer = null;
+  let diceQueue = null;
+  function preload() { if (wanted()) load().catch(() => {}); }
+  /**
+   * Lăn xúc xắc bằng WebGL. list: [{ el, value, faces?, mode, delay, duration }].
+   * Trả về false (giao diện tự lăn bằng DOM) nếu 3D tắt hoặc gói 3D chưa tải xong.
+   * Các lần gọi trong cùng một nhịp được gộp thành một lần lăn (2 viên Cờ Tỷ Phú).
+   */
+  function dice(list) {
+    if (!wanted() || !list || !list.length) return false;
+    if (!window.Table3DEngine) { preload(); return false; }
+    try {
+      if (!dicer) dicer = window.Table3DEngine.createDice({ lite: tooSlow, onLost: () => { broken = true; } });
+    } catch (err) { broken = true; console.warn('Xúc xắc 3D:', err); return false; }
+    if (!diceQueue) {
+      diceQueue = [];
+      Promise.resolve().then(() => { const q = diceQueue; diceQueue = null; try { dicer.roll(q); } catch (err) { console.warn('Xúc xắc 3D:', err); q.forEach((d) => { d.el.style.opacity = ''; }); } });
+    }
+    list.forEach((d) => { d.el.style.opacity = '0'; diceQueue.push(d); });
+    return true;
+  }
+
   window.Table3D = {
-    sync, off, fx, setPref, wanted, supported: webgl,
+    sync, off, fx, setPref, wanted, supported: webgl, dice, preload,
     get pref() { return pref; },
     label() { return `🎲 Bàn 3D: ${LABEL[pref]}${pref === 'auto' ? ` (đang ${wanted() ? 'Bật' : 'Tắt'})` : ''}${!webgl() ? ' — máy không hỗ trợ' : ''}`; },
     active(root) { return !!(engine && root && root.classList.contains('g3d')); },

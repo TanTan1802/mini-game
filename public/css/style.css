@@ -1385,6 +1385,9 @@ body.big .rp-btns button { height: 54px; min-width: 58px; font-size: 22px; }
 /* ---------- Bàn 3D (Three.js): canvas phủ lên #game-root, lá bài DOM ẩn nhưng vẫn bấm được ---------- */
 .g3d-host { position: absolute; z-index: 5; pointer-events: none; overflow: visible; }
 .g3d-host.hidden { display: none; }
+.g3d-dice-host { position: fixed; z-index: 170; pointer-events: none; transition: opacity .15s; }
+.g3d-dice-host.hidden { display: none; }
+.g3d-dice-host.fade { opacity: 0; }
 .g3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .game-root.g3d .ct-table .playing-card,
 .game-root.g3d .xd-hand .playing-card,
