@@ -65,7 +65,7 @@ export class Hair {
 
   /** Lớp tóc nền ôm sọ (che da đầu) */
   cap(o = {}) {
-    const NU = 60; const NV = 16; const base = this.pos.length / 3; const k = o.k || 1.035; const cc = this.col.clone().multiplyScalar(o.dark || 0.8);
+    const NU = 60; const NV = 16; const base = this.pos.length / 3; const k = o.k || 1.048; const cc = this.col.clone().multiplyScalar(o.dark || 0.8);
     for (let v = 0; v <= NV; v++) for (let u = 0; u <= NU; u++) {
       const az = (u / NU * 2 - 1) * PI; const e = Math.asin(Hair.line(az, o)); const el = PI / 2 - (PI / 2 - e) * v / NV;
       const d = new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));

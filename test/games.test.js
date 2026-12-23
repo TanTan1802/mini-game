@@ -1276,7 +1276,8 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
     c.pose('idle', 0.3); finite(c.root, true); c.dispose();
   }
   const { Vector3 } = await import('three');
-  for (const cfg of [{ ...base, prop: 2 }, { ...base, hair: 2, pose: 3 }]) {
+  // skin 0..3 đổi thói quen → đủ 4 kiểu ăn mừng / buồn / cử động vặt
+  for (const cfg of [{ ...base, prop: 2 }, { ...base, hair: 2, pose: 3 }, ...[0, 1, 2, 3].map((skin) => ({ ...base, skin })), { ...base, skin: 1, prop: 3 }]) {
     const c = new Character(cfg, A, H);
     // đoạn chuyển vào màn cảm xúc: đi từ đúng tư thế đứng chơi tới đúng khung đầu
     const spot = (emo, t) => { c.pose(emo, t); c.root.updateMatrixWorld(true); return ['head', 'handL', 'handR'].flatMap((b) => c.B[b].getWorldPosition(new Vector3()).toArray()); };

@@ -449,12 +449,22 @@ export class Character {
         hips[1] = S(1, 0.25) * 0.16; spine[2] = S(1) * 0.08; chest[0] = -0.14; chest[1] = -S(1, 0.25) * 0.14; head[0] = -0.16 + S(2) * 0.06; head[2] = S(1) * 0.16;
         const pump = (ph) => ({ T: [0.2 + 0.05 * S(1, ph), 0.62 + 0.2 * S(2, ph), 0.22], P: [1, -0.4, -0.1], F: [-0.15, 1, 0.1], N: [-0.4, 0, 1], c: [0.7, 1.1, 1.1, 1.1, 1.1], sh: 0.12 }); L = pump(0); R = pump(0.5);
         if (this.prop) { const o = this.propSide === 'L' ? L : R; o.F = [-0.2, 0.3, 1]; o.N = [-1, 0, 0]; }
+        // mỗi người một kiểu mừng: 0 hai nắm đấm, 1 vỗ tay, 2 "Yes!" giật tay, 3 giơ hai tay vẫy
+        const v = this.prop && this.habit % 2 ? 2 : this.habit; const both = (f) => { L = f(0); R = f(0.5); };
+        if (v === 1) { const o = 0.5 + 0.5 * S(4); chest[0] = -0.02; h = hop * 0.5; both(() => ({ T: [-0.2 + o * 0.15, 0.02, 0.56], P: [0.9, -0.8, -0.1], F: [-0.18 + o * 0.12, 0.9, 0.35], N: [-1, 0, 0.1], c: 0.06, sh: 0.05 })); }
+        else if (v === 2) { const G = this.free; const k = 0.5 + 0.5 * S(2); const a = { T: [0.12, 0.02 + 0.5 * k, 0.4 - 0.08 * k], P: [1, -0.7, -0.1], F: [-0.12, 1, 0.12], N: [-0.7, 0, -0.7], c: [0.7, 1.1, 1.1, 1.1, 1.1], sh: 0.08 * k }; const st = this._stand(G === 'L' ? 'R' : 'L', t); if (G === 'L') { L = a; R = st; } else { R = a; L = st; } chest[1] = (G === 'L' ? 1 : -1) * (0.1 - 0.16 * k); head[0] = -0.08 + 0.1 * (1 - k); }
+        else if (v === 3) both((q) => { const w = S(2, q); return { T: [0.24 + 0.07 * w, 0.74, 0.12], P: [1, -0.2, -0.2], F: [0.1 + 0.32 * w, 1, 0.05], N: [-0.1, 0, 1], c: 0.08, sh: 0.16 }; });
         m = { smile: 1.05, open: 0.42 + 0.14 * u, blinkL: 0.62 + 0.25 * u, blinkR: 0.62 + 0.25 * u, browUp: 0.8 }; tongue = 0; break;
       }
       case 'sad': { // vỗ trán, lắc đầu, vai xuôi
         const k = S(1); spine[0] = 0.14; chest[0] = 0.13 + S(1) * 0.03; neck[0] = 0.12; head[0] = 0.2; head[1] = S(2) * 0.13; head[2] = -0.1; hips[2] = 0.03;
         L = { T: [0.05, -0.9, 0.24], P: [0.4, 0, -1], F: [0, -1, 0.2], N: [-1, 0, 0], c: 0.35, sh: -0.12 }; const pal = { T: [-0.2, 0.17 + k * 0.012, 0.55], P: [0.7, -1, 0.1], F: [-0.62, 0.78, -0.12], N: [-0.15, -0.1, -1], c: 0.22 }; R = pal;
         if (this.prop && this.propSide === 'R') { R = this._stand('R', t); L = pal; }
+        // mỗi người một kiểu buồn: 0 vỗ trán, 1 ôm đầu, 2 thở dài buông xuôi, 3 chống má
+        const v = this.prop && this.habit === 1 ? 2 : this.habit;
+        if (v === 1) { const a = () => ({ T: [-0.03, 0.46 + k * 0.012, 0.16], P: [1, 0.05, 0.35], F: [-0.7, 0.68, -0.15], N: [-0.75, -0.6, -0.1], c: 0.35, sh: 0.1 }); L = a(); R = a(); head[0] = 0.16; head[2] = 0; }
+        else if (v === 2) { const sigh = step(0.1, 0.4, t) * (1 - step(0.5, 0.75, t)); chest[0] = 0.16 - 0.12 * sigh; head[0] = 0.24 - 0.16 * sigh; head[1] = S(1) * 0.08; const a = (q) => ({ T: [0.06, -0.93, 0.14 + S(1, q) * 0.02], P: [0.4, 0, -1], F: [0, -1, 0.15], N: [-1, 0, 0], c: 0.3, sh: -0.14 + 0.2 * sigh }); if (!this.prop || this.propSide === 'R') L = a(0); if (!this.prop || this.propSide === 'L') R = a(0.3); if (this.prop) { if (this.propSide === 'L') L = this._stand('L', t); else R = this._stand('R', t); } }
+        else if (v === 3) { const G = this.free; const s = G === 'L' ? -1 : 1; const a = { T: [-0.17, 0.09 + k * 0.01, 0.4], P: [0.7, -1, 0.2], F: [-0.3, 0.95, 0.02], N: [-0.6, 0, -0.8], c: [0.6, 1, 1, 1, 1], sh: 0.04 }; const st = this._stand(G === 'L' ? 'R' : 'L', t); if (G === 'L') { L = a; R = st; } else { R = a; L = st; } head[0] = 0.12; head[1] = -s * 0.1 + S(1) * 0.04; head[2] = -s * 0.16; }
         m = { down: 0.95, browSad: 1.1, blinkL: 0.55 + bump(0.3, 0.6) * 0.45, blinkR: 0.55 + bump(0.3, 0.6) * 0.45, press: 0.15 }; tongue = 0; gz[1] = -0.25; break;
       }
       case 'smug': // khoanh tay, hất cằm, nhếch một bên mày
