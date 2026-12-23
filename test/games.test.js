@@ -1302,6 +1302,28 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   assert.ok(A.svg({ acc: 7 }, { size: 58 }).startsWith('<svg'));
 });
 
+test('Cảm xúc nhân vật: đánh bài, bỏ lượt, chặt heo, ăn phỏm, xét bài, đổ xúc xắc đều có phản ứng đúng', () => {
+  const fs = require('fs'); const path = require('path'); const vm = require('vm');
+  const Avatar = { use3d: true }; const win = { Avatar };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'emotions.js'), 'utf8'), { window: win, Avatar, document: { hidden: true }, setInterval() {}, setTimeout: () => 0, clearTimeout() {} });
+  const E = win.Emo;
+  const P = (o = {}) => ['a', 'b'].map((id) => ({ id, count: 13, score: 0, ...(o[id] || {}) }));
+  const check = (name, base, from, to, want) => {
+    const now = { ...base, players: P(), ...to }; E.clear(); E.observe({ ...base, players: P(), ...from }); E.observe(now);
+    assert.deepStrictEqual(['a', 'b'].map((id) => E.get(id, now)), want, name);
+  };
+  const tl = { game: 'tienlen', gameNo: 1 };
+  check('đánh bài', tl, { turn: 'a' }, { turn: 'b', players: P({ a: { count: 10 } }) }, ['play', 'thinking']);
+  check('chia ván mới không phải đánh bài', tl, { players: P({ a: { count: 14 } }) }, { gameNo: 2 }, [null, null]);
+  check('bỏ lượt', tl, {}, { players: P({ a: { passed: true } }) }, ['pass', null]);
+  check('chặt heo: cảm xúc lấn động tác', { ...tl, game: 'samloc' }, {}, { players: P({ a: { count: 9, score: 5 }, b: { score: -5 } }) }, ['smug', 'sad']);
+  check('ăn phỏm', { game: 'phom', dealId: 1 }, {}, { players: P({ a: { count: 14 } }), lastTake: { id: 'a', from: 'b', eat: true, n: 1 } }, ['smug', 'sad']);
+  check('xét bài', { game: 'xidach', dealId: 1 }, {}, { players: P({ a: { settled: true, delta: -2 } }) }, ['sad', null]);
+  check('đổ xúc xắc', { game: 'cangua', turn: 'a' }, { rollId: 1 }, { rollId: 2, turn: null }, ['roll', null]);
+  Avatar.use3d = false; // nhân vật phẳng không có động tác tay
+  check('bản phẳng', tl, {}, { turn: 'b', players: P({ a: { count: 10 } }) }, [null, 'thinking']);
+});
+
 test('Bàn 3D: file gói js/table3d-engine.js khớp với mã nguồn src/table3d', () => {
   const fs = require('fs');
   const { build, OUT } = require('../scripts/build-3d.js');

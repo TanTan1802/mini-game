@@ -273,6 +273,11 @@
       anim = null;
       const q = queued;
       queued = null;
+      if (lm.gain && !s.result && window.Emo) { // rải xong mới lộ cảm xúc: ăn quan hoặc ăn đậm thì ăn mừng, bên kia tiếc
+        const big = lm.quan || lm.gain >= 8;
+        Emo.set(mover, big ? 'happy' : 'smug', 2600);
+        if (big) s.players.forEach((p) => { if (p.id !== mover) Emo.set(p.id, 'sad', 2600); });
+      }
       // vẽ trạng thái thật của nước này (đã gồm rải lại 5 sỏi nếu có), rồi diễn tiếp nước mới nếu đã tới
       draw(root, s, ctx, s.cells, statsOf(s), true);
       finishFx(root, s, ctx);

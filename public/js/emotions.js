@@ -67,7 +67,7 @@
     const p = s.players.find((x) => x.id === id);
     if (!p) return null;
     switch (s.game) {
-      case 'tienlen': if (s.phase === 'playing' && p.count === 1 && !p.finished) return 'nervous'; break;
+      case 'tienlen': case 'samloc': if (s.phase === 'playing' && p.count === 1 && !p.finished) return 'nervous'; break;
       case 'poker': if (p.allIn && !p.folded && s.phase === 'betting') return 'nervous'; break;
       case 'typhu':
         if (p.bankrupt) return 'sad';
@@ -103,7 +103,7 @@
     }
 
     switch (s.game) {
-      case 'tienlen':
+      case 'tienlen': case 'samloc':
       case 'cangua': {
         // Điểm đổi giữa ván = chặt heo / đá ngựa
         if (s.result) break;
@@ -114,6 +114,15 @@
           if (d > 0) set(p.id, 'smug');
           else if (d < 0) set(p.id, 'sad');
         }
+        break;
+      }
+      case 'phom': { // ăn được lá: người ăn đắc ý, người bị ăn tiếc
+        const t = s.lastTake;
+        if (t && t.eat && (!p0.lastTake || p0.lastTake.n !== t.n)) { set(t.id, 'smug', 2600); set(t.from, 'sad', 2600); }
+        break;
+      }
+      case 'xidach': { // vừa được xét bài
+        for (const p of s.players) { const o = old.get(p.id); if (o && p.settled && !o.settled && !p.dealer && p.delta) set(p.id, p.delta > 0 ? 'happy' : 'sad', 3000); }
         break;
       }
       case 'poker': {

@@ -153,16 +153,17 @@ export class CharStage {
     const now = s.used = performance.now(); if (old) st.old = old; old = st.old;
     const full = s.done >= s.tot;
     if (old && old.cur && old.cur.s === s && !s.once) { st.cur = old.cur; st.fid = old.fid; st.old = null; this._paint(st, now); return true; } // cùng màn diễn: chạy tiếp
-    if (old && !full && old.cur) { // màn mới chưa quay xong: giữ màn cũ (hoặc đứng chơi) cho tới khi xong
+    const urgent = s.ni && s.emo !== 'thinking' && s.done; // vui, buồn...: có hình đầu tiên là đổi dáng ngay, cử động tiếp khi quay xong
+    if (old && !full && old.cur && !urgent) { // màn mới chưa quay xong: giữ màn cũ (hoặc đứng chơi) cho tới khi xong
       if (!st.cur) { const idle = this._sheet(st, 'idle', true); st.cur = !old.cur.s.once || !idle || idle.done < idle.tot ? old.cur : { s: idle, t0: now, seg: 'loop' }; }
       if (st.cur.s.emo !== st.emo) { this._paint(st, now); return false; }
     }
     if (!s.done) return false;
     if (st.cur && st.cur.s === s) return true;
     const from = st.cur && st.cv ? st : old && old.cv ? old : null; st.old = null;
-    if (from && full) {
+    if (from && (full || urgent)) {
       const c = from.cur; const F = c.s;
-      if (st.emo === 'idle' && F.ni && F.done >= F.tot && c.seg !== 'out') { st.cur = { s: F, t0: now, seg: 'out', next: s }; if (c.seg !== 'in') this._ghost(st, from, now, 110); } else { st.cur = { s, t0: now, seg: s.ni ? 'in' : 'loop' }; this._ghost(st, from, now, 130); }
+      if (st.emo === 'idle' && F.ni && F.done >= F.tot && c.seg !== 'out') { st.cur = { s: F, t0: now, seg: 'out', next: s }; if (c.seg !== 'in') this._ghost(st, from, now, 110); } else { st.cur = { s, t0: now, seg: s.ni && full ? 'in' : 'loop' }; this._ghost(st, from, now, 130); }
     } else st.cur = { s, t0: s.emo === 'idle' ? now - this._phase(st) * s.ms : now, seg: 'loop' };
     this._paint(st, now);
     return true;
@@ -179,7 +180,7 @@ export class CharStage {
     let c = st.cur; let e = now - c.t0;
     if (c.seg === 'in') { if (e < IN_MS) return { s: c.s, a: c.s.n + e / IN_MS * c.s.ni }; c.seg = 'loop'; c.t0 += IN_MS; e = now - c.t0; }
     if (c.seg === 'out') { if (e < OUT_MS) return { s: c.s, a: c.s.n + (1 - e / OUT_MS) * (c.s.ni - 0.01) }; c = st.cur = { s: c.next, t0: c.t0 + OUT_MS, seg: 'loop' }; e = now - c.t0; }
-    const s = c.s; if (s.n === 1 || s.done < s.tot) return { s, a: 0 };
+    const s = c.s; if (s.n === 1) return { s, a: 0 }; if (s.done < s.tot) { if (s.emo !== 'idle') c.t0 = now; return { s, a: 0 }; }
     if (s.once && e >= s.ms) { // làm xong một lần → về đứng chơi (đầu vòng: đúng tư thế kết thúc)
       const idle = this._sheet(st, 'idle'); if (!idle || idle.done < idle.tot) { if (idle) idle.used = now; return { s, a: s.n - 0.01 }; }
       st.cur = { s: idle, t0: now, seg: 'loop' }; st.fid = now + 9000 + Math.random() * 18000; return { s: idle, a: 0 };
@@ -277,16 +278,20 @@ export class CharStage {
   /** Việc quay cần nhất: ô chưa có hình → dáng đứng chơi → cảm xúc đang chờ → quay sẵn. Cùng hạng thì làm nốt dải đang dở. */
   _pick() {
     const want = new Map();
-    for (const st of this.on.values()) if (st.vis !== false && st.sheet && st.sheet.done < st.sheet.tot) want.set(st.sheet, Math.max(want.get(st.sheet) || 0, st.cv || st.sheet.done ? 2 : 4));
+    for (const st of this.on.values()) if (st.vis !== false && st.sheet && st.sheet.done < st.sheet.tot) want.set(st.sheet, Math.max(want.get(st.sheet) || 0, !st.cv && !st.sheet.done ? 4 : !st.sheet.done && st.sheet.ni && st.emo !== 'thinking' ? 3.95 : 2));
     let best = null; let top = -1;
-    for (const j of this.jobs) { if (!j.seen) continue; const v = (j.emo === 'idle' && want.get(j) !== 4 ? 3 : want.get(j) || 0) + j.done / j.tot * 0.9; if (v > top) { top = v; best = j; } }
+    for (const j of this.jobs) { if (!j.seen) continue; const v = (j.emo === 'idle' && !(want.get(j) > 3) ? 3 : want.get(j) || 0) + j.done / j.tot * 0.9; if (v > top) { top = v; best = j; } }
     return best;
   }
 
   _bake() {
     // mỗi khung tốn quá lâu hoặc trang đang ì → quay thưa lại, nhường ván bài và thao tác chạm
     const t0 = performance.now();
-    if (!this.H || t0 < this.nextBake) return;
+    if (!this.H) return;
+    if (t0 < this.nextBake) { // đang giãn nhịp: chỉ chen ngang khi có người vừa vui / buồn mà chưa có hình nào
+      let hot = false; for (const st of this.on.values()) if (st.vis && st.cur && st.sheet && !st.sheet.done && st.sheet.ni && st.emo !== 'thinking') hot = true;
+      if (!hot) return;
+    }
     // nhịp quay tự điều chỉnh: từ lần quay trước tới giờ trang chạy ì → giãn thêm; mượt → rút ngắn lại
     if (this.cntDt && this.jobs.length) { const avg = this.sumDt / this.cntDt; this.gap = window.C3D_RUSH ? 0 : avg > 26 ? Math.min(2500, this.gap * 1.6 + 40) : this.gap * 0.75; if (this.gap < 12) this.gap = 0; this.sumDt = this.cntDt = 0; }
     while (this.jobs.length) {
