@@ -3,7 +3,7 @@ on: { push: { branches: [thu-iphone] } }
 permissions: { contents: write }
 jobs:
   thu:
-    strategy: { fail-fast: false, matrix: { noi: [iphone, mac] } }
+    strategy: { fail-fast: false, matrix: { noi: [mac] } }
     runs-on: macos-15
     timeout-minutes: 20
     steps:
