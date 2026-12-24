@@ -1,0 +1,18 @@
+name: Thử trên Safari iPhone giả lập
+on: { push: { branches: [thu-iphone] } }
+permissions: { contents: write }
+jobs:
+  thu:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/build-pages.js dist-pages
+      - run: bash thu/chay.sh
+      - if: always()
+        run: |
+          git config user.name thu; git config user.email thu@users.noreply.github.com
+          git checkout -q --orphan kq; git rm -rqf --cached . ; git add -f thu/kq; git commit -qm "kết quả thử"; git push -f origin HEAD:thu-iphone-kq
