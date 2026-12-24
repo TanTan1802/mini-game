@@ -3,6 +3,7 @@ on: { push: { branches: [thu-iphone] } }
 permissions: { contents: write }
 jobs:
   thu:
+    strategy: { fail-fast: false, matrix: { noi: [iphone, mac] } }
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -11,8 +12,8 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci --ignore-scripts
       - run: node scripts/build-pages.js dist-pages
-      - run: bash thu/chay.sh
+      - run: bash thu/${{ matrix.noi }}.sh
       - if: always()
         run: |
           git config user.name thu; git config user.email thu@users.noreply.github.com
-          git checkout -q --orphan kq; git rm -rqf --cached . ; git add -f thu/kq; git commit -qm "kết quả thử"; git push -f origin HEAD:thu-iphone-kq
+          git checkout -q --orphan kq; git rm -rqf --cached . ; git add -f thu/kq; git commit -qm "kết quả thử"; git push -f origin HEAD:thu-iphone-kq-${{ matrix.noi }}
