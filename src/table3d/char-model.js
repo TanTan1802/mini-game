@@ -4,13 +4,14 @@
 // Đơn vị của lưới: đêximét. Nhóm `root` thu nhỏ sao cho tâm đầu ở gốc toạ độ và bàn chân ở y = FEET.
 import {
   Group, Mesh, SkinnedMesh, Skeleton, Bone, MeshStandardMaterial, MeshBasicMaterial, BufferGeometry, BufferAttribute, Float32BufferAttribute, Uint16BufferAttribute,
-  Color, Matrix4, Quaternion, Vector3, CanvasTexture, SRGBColorSpace, RepeatWrapping, DoubleSide, CircleGeometry, SphereGeometry, BoxGeometry,
+  Color, Matrix4, Quaternion, Vector3, SRGBColorSpace, RepeatWrapping, DoubleSide, CircleGeometry, SphereGeometry, BoxGeometry,
 } from 'three';
 import { Parts, addAcc, addProp, EMO_FX, MAT, tor, cyl, sph, box } from './char-props.js';
 import { Hair, buildHair, measureSkull } from './char-hair.js';
 import { measure, sew, hem, loops, collar, finish, print, relax } from './char-cloth.js';
 
 export { MAT };
+import { pen, byteTexture } from './bytes.js';
 import { silky, fleshy, unify, WHITE } from './char-mat.js';
 
 const PI = Math.PI;
@@ -31,7 +32,7 @@ const HATS = [3, 4, 7, 9, 10];
 export function figureOf(c) { if (c.figure) return c.figure === 2 ? 'female' : 'male'; return c.outfit === 5 || [2, 3, 5].includes(c.hair) || [8, 11].includes(c.acc) ? 'female' : 'male'; }
 
 // ---------- Ảnh vẽ: mặt, mắt, sợi tóc, vải ----------
-function canvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new CanvasTexture(cv); t.anisotropy = 4; return t; }
+function canvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(pen(cv), w, h); const t = byteTexture(cv); t.anisotropy = 4; return t; }
 let strandTex; let weaveTex;
 function strands() {
   if (strandTex || !hasDom()) return strandTex || null;
@@ -275,7 +276,7 @@ export class Character {
     const pr = { neck, sh, hipY, hemY, waist, bust, female, armL: J[b.handL], elbow: J[b.foreL], col, fabric, gold, o };
     const mk = (S2, map, bump, x = {}) => this._skinned(finish(S2), this._own(new MeshStandardMaterial({ map, color: map ? 0xffffff : col, vertexColors: true, roughness: 0.82, side: DoubleSide, ...x })));
     // màu cổ áo riêng đi theo màu đỉnh, nên ô "trơn" của ảnh vải là màu trắng
-    yield; const cloth = print((g, bk) => paintTop(g, bk, pr), true, '#ffffff'); yield; const folds = print((g, bk) => paintFolds(g, bk, pr), false, '#808080'); if (cloth && folds) { const x = cloth.image.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = 0.75; x.drawImage(folds.image, 0, 0); x.restore(); cloth.needsUpdate = true; folds.dispose(); } yield; /* nếp vải tô thẳng vào màu áo */ this.top = mk(S, cloth, null, aodai || gown ? { roughness: 0.42 } : {});
+    yield; const cloth = print((g, bk) => paintTop(g, bk, pr), (g, bk) => paintFolds(g, bk, pr)); yield; this.top = mk(S, cloth, null, aodai || gown ? { roughness: 0.42 } : {});
     yield; // quần
     const pants = ['#35507c', '#33363f', '#23283a', '#3f4c66', '#f3efe6', null, '#2b3038', '#f3efe6'][o]; const pc = suit ? shade(fabric, 0.42) : pants; let pf = () => -1;
     if (!gown) {
@@ -292,7 +293,7 @@ export class Character {
       const S4 = sew(H, M.fig, { quads: H.quads.skirt, smooth: 2, f: (i, x, y, z) => (gown ? 1 : Math.min(y - (knee - 1.3), 0.86 - Math.abs(Math.sin(Math.atan2(x, z - 0.2))))), off: () => (gown ? 0.1 : 0.2),
         move: (p, i, y) => { const d = cl((yt - y) / (yt + 7)); const a = Math.atan2(p[0], p[2]); if (gown) { const k = 1 - 0.13 * Math.exp(-d * 22) + d * 0.62 + Math.cos(a * 11) * 0.075 * Math.sqrt(d); p[0] *= k; p[2] *= k; p[1] -= d * 0.75; } else { const k = 1 - 0.12 * Math.exp(-d * 22); p[0] *= k; p[2] *= k; p[2] += Math.sin(p[0] * 3.2) * 0.05 * d + Math.sign(p[2]) * d * 0.12; } } });
       if (gown) S4.V.forEach((v) => { const d = cl((yt - v.r[1]) / (yt + 7)); v.w = { [b.hips]: 1 }; void d; });
-      relax(S4, 3); hem(S4, 0.05); mk(S4, print((g, bk) => paintSkirt(g, bk, pr), true, '#ffffff'), null, { roughness: 0.42 });
+      relax(S4, 3); hem(S4, 0.05); mk(S4, print((g, bk) => paintSkirt(g, bk, pr)), null, { roughness: 0.42 });
     }
     // chi tiết nổi
     const D = new Parts(); const chest = J[b.chest]; const front = (x, y) => surfaceZ(S, x, y);

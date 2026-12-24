@@ -12,6 +12,7 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci --ignore-scripts
       - run: node scripts/build-pages.js dist-pages
+      - run: git fetch -q --depth 1 origin cca1d15201cd9362efc157306fe4fb097bb90ba3 && git worktree add -q --detach cu FETCH_HEAD && ln -s ../node_modules cu/node_modules && (cd cu && node scripts/build-pages.js dist-pages)
       - run: bash thu/mac.sh
       - if: always()
         run: |

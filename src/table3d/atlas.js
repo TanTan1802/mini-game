@@ -36,7 +36,7 @@ export function drawAtlas(cell = 150, big = false, doc = document) {
   const cv = doc.createElement('canvas');
   cv.width = W * COLS;
   cv.height = H * ROWS;
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d', { willReadFrequently: true });
   const serif = '"Playfair Display", Georgia, "Times New Roman", serif';
   for (let s = 0; s < 4; s++) {
     for (let r = 0; r < 13; r++) drawFace(g, r * W, s * H, W, H, RANKS[r], SUITS[s], serif, big);

@@ -2,9 +2,10 @@
 // Canvas trong suốt phủ đúng lên #game-root: mặt bàn nỉ, ghế, nút bấm… vẫn là DOM như cũ;
 // chỉ LÁ BÀI được vẽ bằng WebGL. Đơn vị thế giới = 1px CSS: camera đặt sao cho mặt phẳng z = 0
 // trùng khít với màn hình → một điểm DOM (x, y) nằm ở (x − W/2, H/2 − y, 0).
+import { pen, fill, byteTexture } from './bytes.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, PointLight, Mesh, PlaneGeometry,
-  ShadowMaterial, CanvasTexture, SRGBColorSpace, VSMShadowMap, Vector3, Points, PointsMaterial,
+  ShadowMaterial, SRGBColorSpace, VSMShadowMap, Vector3, Points, PointsMaterial,
   BufferGeometry, BufferAttribute, AdditiveBlending, MathUtils,
 } from 'three';
 import { CardInstancer } from './card-instancer.js';
@@ -51,8 +52,7 @@ export class TableScene {
     this.table = { cx: 0, cy: 0, tilt: 0.4, n: new Vector3(0, 0, 1), p: new Vector3() };
 
     this.big = document.documentElement.classList.contains('big-mode');
-    this.atlasCanvas = drawAtlas(TIERS[this.tierIdx].cell, this.big);
-    this.atlas = new CanvasTexture(this.atlasCanvas);
+    this.atlas = byteTexture(drawAtlas(TIERS[this.tierIdx].cell, this.big));
     this.atlas.colorSpace = SRGBColorSpace;
     this.atlas.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
     this.cards = new CardInstancer(this.atlas, 192, this.uTime);
@@ -246,17 +246,8 @@ export class TableScene {
   /** Vẽ lại atlas (vd. phông chữ vừa tải xong). */
   redrawAtlas() {
     const fresh = drawAtlas(TIERS[this.tierIdx].cell, this.big);
-    const g = this.atlasCanvas.getContext('2d');
-    if (fresh.width !== this.atlasCanvas.width || fresh.height !== this.atlasCanvas.height) {
-      // đổi kích thước: texture trên GPU được cấp vùng nhớ cố định theo kích thước cũ (texStorage2D)
-      // → phải bỏ đi để three.js cấp lại, nếu không chỉ một phần atlas được ghi đè (lá bị lẫn ô)
-      this.atlasCanvas.width = fresh.width;
-      this.atlasCanvas.height = fresh.height;
-      this.atlas.dispose();
-    }
-    g.clearRect(0, 0, this.atlasCanvas.width, this.atlasCanvas.height);
-    g.drawImage(fresh, 0, 0);
-    this.atlas.needsUpdate = true;
+    fill(this.atlas, fresh); // đổi kích thước thì texture cũ trên GPU được bỏ để cấp lại
+    fresh.width = fresh.height = 0;
     this.requestRender();
   }
 
@@ -282,14 +273,14 @@ class GoldBurst {
     geo.setAttribute('color', new BufferAttribute(this.col, 3));
     const dot = document.createElement('canvas');
     dot.width = dot.height = 64;
-    const g = dot.getContext('2d');
+    const g = pen(dot);
     const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     grd.addColorStop(0, 'rgba(255,255,240,1)');
     grd.addColorStop(0.25, 'rgba(255,220,120,.9)');
     grd.addColorStop(1, 'rgba(255,180,40,0)');
     g.fillStyle = grd;
     g.fillRect(0, 0, 64, 64);
-    this.tex = new CanvasTexture(dot);
+    this.tex = byteTexture(dot);
     this.mat = new PointsMaterial({ size: 14, map: this.tex, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: true });
     this.points = new Points(geo, this.mat);
     this.points.frustumCulled = false;

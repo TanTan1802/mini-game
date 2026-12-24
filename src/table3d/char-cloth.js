@@ -1,6 +1,7 @@
 // "Tiệm may" cho nhân vật 3D: cắt lớp vải từ lưới bao quanh người theo các mặt phẳng (tay áo, gấu, cổ…), nới rộng, gấp mép,
 // rồi in hoạ tiết bằng ảnh chiếu thẳng từ phía trước / phía sau.
-import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, CanvasTexture, SRGBColorSpace } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute, SRGBColorSpace } from 'three';
+import { pen, byteTexture } from './bytes.js';
 
 export const BOX = { x: 6.2, y0: -8.6, y1: 8, w: 1152, h: 768 };
 
@@ -125,11 +126,16 @@ export function finish(S, color) {
 }
 
 /** Vẽ ảnh vải: draw(g, back) theo toạ độ người (y hướng lên). Trả về null khi không có canvas (chạy test). */
-export function print(draw, srgb = true, base = '#ffffff') {
+export function print(draw, folds) {
   if (typeof document === 'undefined') return null;
-  const cv = document.createElement('canvas'); cv.width = BOX.w; cv.height = BOX.h; const g = cv.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, BOX.w, BOX.h);
+  const cv = sheet(draw, '#ffffff');
+  if (folds) { const f = sheet(folds, '#808080'); const g = pen(cv); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.75; g.drawImage(f, 0, 0); f.width = f.height = 0; } // nếp vải tô thẳng vào màu áo
+  const t = byteTexture(cv); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function sheet(draw, base) {
+  const cv = document.createElement('canvas'); cv.width = BOX.w; cv.height = BOX.h; const g = pen(cv); g.fillStyle = base; g.fillRect(0, 0, BOX.w, BOX.h);
   const sx = BOX.w / (BOX.x * 4); const sy = BOX.h / (BOX.y1 - BOX.y0);
   [0, 1].forEach((back) => { g.save(); g.beginPath(); g.rect(back * BOX.w / 2 + (back ? 0 : 0), 0, BOX.w / 2, BOX.h); g.clip(); g.translate(BOX.w / 4 + back * BOX.w / 2, BOX.h * BOX.y1 / (BOX.y1 - BOX.y0)); g.scale(sx, -sy); g.lineCap = g.lineJoin = 'round'; draw(g, !!back); g.restore(); });
   g.fillStyle = base; g.fillRect(0, 0, 12, 10);
-  const t = new CanvasTexture(cv); if (srgb) t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
+  return cv;
 }

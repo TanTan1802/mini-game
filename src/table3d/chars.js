@@ -6,6 +6,7 @@
 import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Group, PCFShadowMap, NeutralToneMapping } from 'three';
 import { Character, ONCE } from './char-model.js';
 import { parseHuman } from './human.js';
+import { pen } from './bytes.js';
 import { fadeQuad } from './char-mat.js';
 import { Live, Governor } from './chars-live.js';
 
@@ -179,7 +180,7 @@ export class CharStage {
       const cols = Math.min(tot, Math.max(1, Math.floor(4096 / fw)), Math.ceil(Math.sqrt(tot * fh / fw)));
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 1; // chỉ cấp bộ nhớ khi thật sự quay
-      s = { id, base, inf, kind: st.kind, emo, px, fw, fh, n, ni, tot, cols, ms: clip.ms, once: !!clip.once, canvas, g: canvas.getContext('2d'), done: 0, bytes: 0, est: cols * fw * Math.ceil(tot / cols) * fh * 4, seen: true };
+      s = { id, base, inf, kind: st.kind, emo, px, fw, fh, n, ni, tot, cols, ms: clip.ms, once: !!clip.once, canvas, g: pen(canvas), done: 0, bytes: 0, est: cols * fw * Math.ceil(tot / cols) * fh * 4, seen: true };
       this.sheets.set(id, s);
       this.jobs.push(s);
     }
@@ -210,7 +211,7 @@ export class CharStage {
 
   /** Giữ lại hình cuối của màn cũ, mờ dần trong lúc màn mới bắt đầu */
   _ghost(st, from, now, ms) {
-    const cv = document.createElement('canvas'); cv.width = from.cv.width; cv.height = from.cv.height; cv.getContext('2d').drawImage(from.cv, 0, 0);
+    const cv = document.createElement('canvas'); cv.width = from.cv.width; cv.height = from.cv.height; pen(cv).drawImage(from.cv, 0, 0);
     st.gh = { cv, V: from.view, t0: now, ms };
   }
 
@@ -237,7 +238,7 @@ export class CharStage {
   /** Vẽ hình hiện tại của ô. Màn chậm thì hoà khung sau đè lên khung trước theo phần lẻ. */
   _paint(st, now) {
     const { s, a: f } = this._frame(st, now); s.used = now;
-    if (!st.cv) { st.cv = document.createElement('canvas'); st.g = st.cv.getContext('2d'); st.el.replaceChildren(st.cv); }
+    if (!st.cv) { st.cv = document.createElement('canvas'); st.g = pen(st.cv); st.el.replaceChildren(st.cv); }
     if (st.shown !== s.id) { st.shown = s.id; st.view = viewOf(s.kind, s.emo); st.px = s.px; if (st.cv.width !== s.fw || st.cv.height !== s.fh) { st.cv.width = s.fw; st.cv.height = s.fh; } this._place(st.cv, s.kind, s.emo); st.frame = ''; }
     const a = Math.min(s.tot - 1, Math.floor(f)); const mix = (BLEND[s.emo] || a >= s.n) && s.done >= s.tot && s.n > 1 ? Math.round((f - Math.floor(f)) * 4) / 4 : 0;
     const gh = st.gh; const ga = gh ? 1 - (now - gh.t0) / gh.ms : 0; if (gh && ga <= 0) { st.gh = null; st.frame = ''; }
@@ -456,7 +457,7 @@ export class CharStage {
       const cv = st.cv = document.createElement('canvas');
       cv.width = Math.round(px * (1 + V.l + V.r)); cv.height = Math.round(px * V.ar * (1 + V.t + V.b));
       this._place(cv, st.kind);
-      st.g = cv.getContext('2d');
+      st.g = pen(cv);
       st.el.replaceChildren(cv);
       this.spin = this.spin || { yaw: 0, v: 0 };
       cv.style.touchAction = 'pan-y'; cv.style.pointerEvents = 'auto'; cv.style.cursor = 'grab';

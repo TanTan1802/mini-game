@@ -6,9 +6,10 @@
 // Mặt (theo pháp tuyến trong hệ toạ độ của khối, cạnh = 1):
 //   ô 0: +Z  · ô 1: −Z  · ô 2: +X  · ô 3: −X  · ô 4: +Y  · ô 5: −Y
 //   xúc xắc chấm: ô i mang giá trị FACE_VAL[i] (hai mặt đối nhau cộng lại = 7)
+import { pen, fill, byteTexture } from './bytes.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, PlaneGeometry,
-  ShadowMaterial, MeshStandardMaterial, CanvasTexture, SRGBColorSpace, Quaternion, Vector3, Matrix4,
+  ShadowMaterial, MeshStandardMaterial, SRGBColorSpace, Quaternion, Vector3, Matrix4,
   PCFSoftShadowMap, MathUtils, Points, PointsMaterial, BufferGeometry, BufferAttribute, AdditiveBlending, NormalBlending,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -83,7 +84,7 @@ export function drawDiceAtlas(cell, faces, onLate, doc = document) {
   const cv = doc.createElement('canvas');
   cv.width = cell * 3;
   cv.height = cell * 2;
-  const g = cv.getContext('2d');
+  const g = pen(cv);
   for (let f = 0; f < 6; f++) {
     const x = (f % 3) * cell;
     const y = Math.floor(f / 3) * cell;
@@ -157,13 +158,13 @@ class Sparks {
     };
     const dot = document.createElement('canvas');
     dot.width = dot.height = 32;
-    const g = dot.getContext('2d');
+    const g = pen(dot);
     const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     grd.addColorStop(0, 'rgba(255,255,255,1)');
     grd.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grd;
     g.fillRect(0, 0, 32, 32);
-    this.tex = new CanvasTexture(dot);
+    this.tex = byteTexture(dot);
     // hai lớp: bụi (trộn thường) và hạt vàng (cộng sáng)
     this.dust = new Points(geoOf(this.d), new PointsMaterial({ size: 10, map: this.tex, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: NormalBlending }));
     this.gold = new Points(geoOf(this.g), new PointsMaterial({ size: 12, map: this.tex, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
@@ -273,11 +274,10 @@ export class DiceRoller {
   _material(faces) {
     const key = faces ? faces.map((f) => f.text || 'svg').join('|') : 'pips';
     if (!this.mats.has(key)) {
-      const tex = new CanvasTexture(null);
+      const cv = drawDiceAtlas(128, faces, () => fill(tex, cv));
+      const tex = byteTexture(cv, true);
       tex.colorSpace = SRGBColorSpace;
       tex.anisotropy = 4;
-      tex.image = drawDiceAtlas(128, faces, () => { tex.needsUpdate = true; });
-      tex.needsUpdate = true;
       this.mats.set(key, diceMaterial(tex));
     }
     return this.mats.get(key);
