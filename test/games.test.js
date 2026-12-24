@@ -1296,7 +1296,7 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   // dựng trực tiếp: khung nào cũng có chuyển động, đổi màn diễn bất chợt cũng không nhảy tư thế
   const CLIPS = { idle: { ms: 4600 }, happy: { ms: 1700 }, sad: { ms: 3400 }, thinking: { ms: 3600 }, smug: { ms: 3400 }, nervous: { ms: 1000 }, play: { ms: 950 }, pass: { ms: 1500 }, lookL: { ms: 2300 }, talk: { ms: 2200 } };
   for (const cfg of [{ ...base, skin: 0 }, { ...base, skin: 2, prop: 2 }]) {
-    const c = new Character(cfg, A, H, true); let steps = 1; while (c.step()) steps++; assert.ok(steps > 8, 'dựng chia nhiều bước nhỏ');
+    const c = new Character(cfg, A, H, true); let steps = 1; while (c.step()) steps++; const hg = c.headMesh.geometry; const ver = () => hg.attributes.position.version + hg.attributes.normal.version; const v0 = ver(); assert.ok(steps > 8, 'dựng chia nhiều bước nhỏ');
     const L = { emo: 'idle', t0: 0, ph: 0.2, sp: 1, k0: 0 }; let prev = null; let now = 0; let still = 0;
     for (const emo of ['idle', 'thinking', 'play', 'idle', 'happy', 'sad', 'lookL', 'smug', 'talk', 'pass', 'thinking', 'idle']) {
       if (now) Object.assign(L, { emo, t0: now, k0: now, cut: true });
@@ -1305,6 +1305,8 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
         if (prev) { const d = p.map((v, k) => v.distanceTo(prev[k])); assert.ok(Math.max(...d) < 0.42, `${emo} khung ${i}: nhảy ${Math.max(...d).toFixed(2)}`); if (Math.max(...d) < 1e-5) still++; } prev = p;
       }
     }
+    assert.strictEqual(ver(), v0, 'chớp mắt, đổi nét mặt không được ghi đè lưới mặt (iPhone chớp đen)');
+    c._applyFace({ blinkL: 1 }, 0); assert.strictEqual(c.headMesh.morphTargetInfluences[c.face.blinkL], 1);
     assert.strictEqual(still, 0, 'không có khung nào đứng im'); finite(c.root); c.dispose();
   }
   // bật 3D: ô trống mang mã nhân vật; hình nhỏ vẫn là SVG

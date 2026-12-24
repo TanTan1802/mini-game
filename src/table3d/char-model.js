@@ -199,7 +199,7 @@ export class Character {
     // da nằm trong hệ của rig nên ma trận nghịch tính từ khớp nghỉ
     this.skel = new Skeleton(this.bones, J.map((p) => new Matrix4().makeTranslation(-p[0], -p[1], -p[2])));
     const worn = yield* this._dress(A.OUTFIT_COLORS[c.outfitColor]); yield;
-    this._headMesh(hair, worn); yield; this._limbs(worn); this._eyes(EYE[c.hairColor]);
+    yield* this._headMesh(hair, worn); yield; this._limbs(worn); this._eyes(EYE[c.hairColor]);
     // tóc + phụ kiện gắn vào xương đầu
     const hg = this.hg = new Group(); const hj = J[b.head]; hg.position.set(-hj[0], -hj[1], -hj[2]); this.B.head.add(hg); yield;
     const HR = new Hair(M.C, M.skull, hair);
@@ -229,7 +229,7 @@ export class Character {
     return { g, map, src };
   }
 
-  _headMesh(hair, worn) {
+  * _headMesh(hair, worn) {
     const { M, H } = this; const P = M.fig.pos; const L = M.L; const skin = this.skin; const Q = M.headQ; const face = []; const rest = []; const inner = [];
     const N = headNormals(M, H); const bag = mouthBag(M.b0 || M);
     for (let i = 0; i < Q.length; i += 4) {
@@ -245,8 +245,8 @@ export class Character {
     const std = (o) => fleshy(this._own(new MeshStandardMaterial({ roughness: 0.52, ...o })));
     this.skinMat = std({ color: skin }); const fm = std({ map: faceTex(L, skin, hair, this.female, this.c.face === 7, this.female ? 0 : this.c.beard || 0) }); this.faceMap = fm.map;
     const flat = (o) => this._own(new MeshStandardMaterial(o));
-    this.headMesh = this._skinned(g, [this.skinMat, fm, flat({ color: '#7a2230', roughness: 0.5 }), flat({ color: this.female ? '#1c110c' : '#33241c', roughness: 0.8, side: DoubleSide }), flat({ color: '#fffaf2', roughness: 0.25 }), flat({ color: '#d85a62', roughness: 0.4 })]);
-    // biến dạng nét mặt: cộng dồn trên CPU (lưới nhỏ, chỉ làm lúc quay phim)
+    this.headMesh = this._skinned(g, [std({ color: skin }), fm, flat({ color: '#7a2230', roughness: 0.5 }), flat({ color: this.female ? '#1c110c' : '#33241c', roughness: 0.8, side: DoubleSide }), flat({ color: '#fffaf2', roughness: 0.25 }), flat({ color: '#d85a62', roughness: 0.4 })]);
+    // biến dạng nét mặt: xem _targets
     this.base = g.attributes.position.array.slice(); this.morph = {};
     for (const m in M.fig.morphs) { const s = M.fig.morphs[m]; const i = []; const d = []; s.i.forEach((v, k) => { const t = map.get(v); if (t !== undefined) { i.push(t); d.push(s.d[k * 3], s.d[k * 3 + 1], s.d[k * 3 + 2]); } }); this.morph[m] = { i, d }; }
     { // răng: tách hàm trên / hàm dưới theo mảng liền nhau, mỗi hàm luôn dời nguyên khối (không méo theo môi)
@@ -257,6 +257,7 @@ export class Character {
       this.upIx = mid.filter((x) => x[1] >= cut).flatMap((x) => x[0]); this.lowIx = mid.filter((x) => x[1] < cut).flatMap((x) => x[0]);
     }
     this.tongueIx = src.map((v, i) => [v, i]).filter(([v]) => v >= H.parts.tongue[0] && v < H.parts.tongue[0] + H.parts.tongue[1]).map((x) => x[1]);
+    yield; yield* this._targets(g, src);
   }
 
   _limbs(f) { // tay, vai, cẳng chân: bỏ phần đã có vải che
@@ -394,25 +395,32 @@ export class Character {
     return { m, tongue };
   }
 
-  _applyFace(m, tongue) {
-    let key = tongue; for (const k in m) key += k + Math.round(m[k] * 80); if (key === this.faceKey) return; this.faceKey = key; // nét mặt không đổi: khỏi tính lại lưới
-    const g = this.headMesh.geometry; const p = g.attributes.position; const N = g.attributes.normal; if (!this.baseN) this._baseNormals(g); for (const k in m) if (this.morph[k] && Math.abs(m[k]) >= 0.002 && !this.morph[k].ni) this._morphNormals(g, this.morph[k]);
-    p.array.set(this.base); N.array.set(this.baseN);
-    for (const k in m) { const w = m[k]; const M = this.morph[k]; if (!M || Math.abs(w) < 0.002) continue; for (let i = 0; i < M.i.length; i++) { const v = M.i[i] * 3; p.array[v] += M.d[i * 3] * w; p.array[v + 1] += M.d[i * 3 + 1] * w; p.array[v + 2] += M.d[i * 3 + 2] * w; } for (let i = 0; i < M.ni.length; i++) N.array[M.ni[i]] += M.nd[i] * w; }
-    const shut = !m.open && !m.part && !tongue; // ngậm miệng: răng lùi vào, khe môi tối chứ không trắng
-    const put = (ix, dy, dz) => { for (const i of ix) { p.array[i * 3] = this.base[i * 3]; p.array[i * 3 + 1] = this.base[i * 3 + 1] + dy; p.array[i * 3 + 2] = this.base[i * 3 + 2] + dz; } };
-    put(this.upIx, shut ? 0 : -0.03, shut ? -0.16 : -0.02); if (this.lowIx.length) { const c = this.lowIx[0] * 3; for (const i of this.lowIx) for (let a = 0; a < 3; a++) p.array[i * 3 + a] = this.base[c + a] - (a === 2 ? 0.5 : 0); } // hàm dưới giấu hẳn: chỉ hàm trên lộ ra khi cười
-    if (m.open && !tongue) for (const i of this.tongueIx) { p.array[i * 3 + 1] -= 0.5 * m.open; p.array[i * 3 + 2] -= 0.25 * m.open; } // há miệng: lưỡi hạ theo hàm
-    if (tongue) for (const i of this.tongueIx) { const z = this.base[i * 3 + 2]; const f = cl((z - this.M.L.eye[2] + 0.55) / 0.5); p.array[i * 3 + 2] += 0.42 * f * tongue; p.array[i * 3 + 1] -= 0.16 * f * f * tongue; }
-    p.needsUpdate = N.needsUpdate = true;
+  /**
+   * Mọi nét mặt nằm sẵn trong bộ nhớ đồ hoạ (morph target), mỗi khung chỉ gửi mức độ (vài con số). Trước đây mỗi lần chớp mắt
+   * phải ghi đè cả lưới mặt lên GPU: tốn, và Safari trên iPhone có lúc vẽ nhầm dữ liệu đang ghi dở.
+   * Ngoài nét mặt gốc còn có: _shut / _open (hàm răng trên), _drop (lưỡi hạ khi há miệng), _tongue (thè lưỡi).
+   */
+  * _targets(g, src) {
+    const { base, H } = this; const n = base.length; const p = g.attributes.position; const [l0, ln] = H.parts.lash; const teeth = new Set([...this.upIx, ...this.lowIx]);
+    if (this.lowIx.length) { const c = this.lowIx[0] * 3; const at = [base[c], base[c + 1], base[c + 2] - 0.5]; for (const i of this.lowIx) for (let a = 0; a < 3; a++) base[i * 3 + a] = at[a]; } // hàm dưới giấu hẳn: chỉ hàm trên lộ ra khi cười
+    const D = {}; for (const m in this.morph) { const M = this.morph[m]; const d = D[m] = new Float32Array(n); M.i.forEach((v, k) => { if (!teeth.has(v)) for (let a = 0; a < 3; a++) d[v * 3 + a] = M.d[k * 3 + a]; }); }
+    for (const m of ['blinkL', 'blinkR']) thinLash(base, D[m], src, l0, ln);
+    const spot = (ix, f) => { const d = new Float32Array(n); for (const i of ix) { const [y, z] = f(i); d[i * 3 + 1] = y; d[i * 3 + 2] = z; } return d; };
+    D._shut = spot(this.upIx, () => [0, -0.16]); D._open = spot(this.upIx, () => [-0.03, -0.02]); D._drop = spot(this.tongueIx, () => [-0.5, -0.25]);
+    D._tongue = spot(this.tongueIx, (i) => { const f = cl((base[i * 3 + 2] - this.M.L.eye[2] + 0.55) / 0.5); return [-0.16 * f * f, 0.42 * f]; });
+    p.array.set(base); g.computeVertexNormals(); const N = g.attributes.normal.array.slice(); const P = []; const Q = []; this.face = {}; let k = 0;
+    for (const m in D) { // độ lệch pháp tuyến của từng nét mặt: cũng tính sẵn một lần
+      const d = D[m]; const q = new Float32Array(n);
+      if (m[0] !== '_') { for (let i = 0; i < n; i++) p.array[i] = base[i] + d[i]; g.computeVertexNormals(); const v = g.attributes.normal.array; for (let i = 0; i < n; i++) q[i] = v[i] - N[i]; if (++k % 4 === 0) yield; }
+      this.face[m] = P.length; P.push(new BufferAttribute(d, 3)); Q.push(new BufferAttribute(q, 3));
+    }
+    p.array.set(base); g.attributes.normal.array.set(N); g.morphAttributes.position = P; g.morphAttributes.normal = Q; g.morphTargetsRelative = true; this.headMesh.updateMorphTargets(); this.morph = null;
   }
 
-  _baseNormals(g) { g.attributes.position.array.set(this.base); g.computeVertexNormals(); this.baseN = g.attributes.normal.array.slice(); }
-
-  /** Độ lệch pháp tuyến của một nét mặt, tính một lần rồi cộng dồn theo mức (tính lại cả lưới mỗi khung quá tốn; shader tự chuẩn hoá) */
-  _morphNormals(g, M) {
-    const p = g.attributes.position.array; p.set(this.base); for (let i = 0; i < M.i.length; i++) for (let a = 0; a < 3; a++) p[M.i[i] * 3 + a] += M.d[i * 3 + a];
-    g.computeVertexNormals(); const n = g.attributes.normal.array; M.ni = []; M.nd = []; for (let i = 0; i < n.length; i++) { const d = n[i] - this.baseN[i]; if (Math.abs(d) > 0.004) { M.ni.push(i); M.nd.push(d); } }
+  _applyFace(m, tongue) {
+    const w = this.headMesh.morphTargetInfluences; const F = this.face; w.fill(0); for (const k in m) if (F[k] !== undefined && Math.abs(m[k]) >= 0.002) w[F[k]] = m[k];
+    const shut = !m.open && !m.part && !tongue; w[F._shut] = shut ? 1 : 0; w[F._open] = shut ? 0 : 1; // ngậm miệng: răng lùi vào, khe môi tối chứ không trắng
+    w[F._drop] = tongue ? 0 : m.open || 0; w[F._tongue] = tongue || 0;
   }
 
   /** Chụp tư thế (góc khớp, nét mặt) để hoà hai tư thế với nhau */
@@ -605,6 +613,15 @@ export class Character {
     this.own.forEach((m) => { ['map', 'bumpMap'].forEach((k) => { if (m[k] && m[k] !== strandTex) m[k].dispose(); }); m.dispose(); });
     if (this.skel) this.skel.dispose();
   }
+}
+
+/** Nhắm mắt thì lông mi chỉ còn là một nét mảnh ôm bờ mi; để nguyên nó gập xuống thành dải đen dày, mỗi lần chớp mắt loé đen. */
+function thinLash(base, d, src, l0, ln) {
+  const lash = []; const lid = []; let far = 0; const len = (i) => Math.hypot(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]);
+  src.forEach((v, i) => { if (v >= l0 && v < l0 + ln) { if (len(i) > 1e-4) lash.push(i); } else far = Math.max(far, len(i)); });
+  src.forEach((v, i) => { if (!(v >= l0 && v < l0 + ln) && len(i) > far * 0.35) lid.push(i); });
+  const at = (i, a) => base[i * 3 + a] + d[i * 3 + a];
+  for (const i of lash) { let b = 1e9; let q = -1; for (const j of lid) { const e = (at(i, 0) - at(j, 0)) ** 2 + (at(i, 1) - at(j, 1)) ** 2 + (at(i, 2) - at(j, 2)) ** 2; if (e < b) { b = e; q = j; } } if (q >= 0) for (let a = 0; a < 3; a++) d[i * 3 + a] = at(q, a) + (at(i, a) - at(q, a)) * 0.3 + (a === 2 ? 0.008 : 0) - base[i * 3 + a]; }
 }
 
 /** Các đỉnh thuộc khoang miệng: loang trên lưới từ đáy khoang ra, dừng ở mép môi. */
