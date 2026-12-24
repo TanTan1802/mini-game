@@ -48,7 +48,7 @@ export const Live = {
     if (!L) L = { emo: st.emo, t0: st.t0, ph: Math.random(), sp: 0.88 + Math.random() * 0.24, k0: 0, fid: st.t0 + 5000 + Math.random() * 12000, last: 0 };
     else if (L.emo !== st.emo) this._go(L, st.emo, st.t0);
     L.at = this.scanNo; st.L = L;
-    if (old && old.cv) { st.cv = old.cv; st.g = old.g; st.w = old.w; st.box = old.box; st.el.replaceChildren(st.cv); } else st.el.appendChild(this.A.node(st.el.dataset.av3));
+    if (old && old.cv) { st.cv = old.cv; st.g = old.g; st.w = old.w; st.box = old.box; st.el.replaceChildren(st.cv); } else st.el.replaceChildren(this.A.node(st.el.dataset.av3));
     this.io.observe(st.el);
   },
 
@@ -80,6 +80,10 @@ export const Live = {
         g.L['r' + g.kind] = now; g.ch.chibi = g.V.chibi || 1; g.ch.live(g.L, now, this.clips);
         this._shoot(g.ch, g.V, g.fw, g.fh, g.x, this.gh - g.y - g.fh);
       }
+      // một lần chép cả tấm từ WebGL sang bản nháp 2D, làm mờ mép ở đó; ô đang hiện chỉ nhận hình đã hoàn chỉnh
+      const a = this.atlas || (this.atlas = document.createElement('canvas')); if (a.width < need.w || a.height < need.h) { a.width = Math.max(a.width, need.w); a.height = Math.max(a.height, need.h); }
+      const c = a.getContext('2d'); c.clearRect(0, 0, need.w, need.h); c.drawImage(r.domElement, 0, 0, need.w, need.h, 0, 0, need.w, need.h);
+      c.globalCompositeOperation = 'destination-out'; for (const g of ready) if (g.V.fade) c.drawImage(this._mask(g.kind, g.fw, g.fh, g.V.fade), g.x, g.y); c.globalCompositeOperation = 'source-over';
       for (const g of ready) for (const st of g.to) this._blit(st, g);
     }
     // theo dõi nhịp: bỏ qua lúc đang dựng người mới
@@ -92,20 +96,20 @@ export const Live = {
     }
   },
 
-  /** Chép hình vừa vẽ sang ô, làm mờ mép bằng một mặt nạ dựng sẵn */
+  /** Chép hình đã hoàn chỉnh từ bản nháp sang ô */
   _blit(st, g) {
-    const { fw, fh, V } = g; const box = fw + 'x' + fh;
+    const { fw, fh } = g; const box = fw + 'x' + fh;
     if (!st.cv) { st.cv = document.createElement('canvas'); st.g = st.cv.getContext('2d'); }
     if (st.box !== box) { st.box = box; st.cv.width = fw; st.cv.height = fh; this._place(st.cv, st.kind, 'happy'); }
     if (st.cv.parentNode !== st.el) st.el.replaceChildren(st.cv);
-    const c = st.g; c.globalCompositeOperation = 'copy'; c.drawImage(this.renderer.domElement, g.x, g.y, fw, fh, 0, 0, fw, fh);
-    if (V.fade) { c.globalCompositeOperation = 'destination-in'; c.drawImage(this._mask(st.kind, fw, fh, V.fade), 0, 0); }
+    st.g.clearRect(0, 0, fw, fh); st.g.drawImage(this.atlas, g.x, g.y, fw, fh, 0, 0, fw, fh);
   },
 
+  /** Phần cần xoá ở mép (đậm dần ra ngoài), dựng một lần cho mỗi cỡ */
   _mask(kind, fw, fh, k) {
     const key = kind + fw + 'x' + fh; let m = this.masks.get(key); if (m) return m;
     if (this.masks.size > 12) this.masks.clear();
-    m = document.createElement('canvas'); m.width = fw; m.height = fh; const g = m.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, fw, fh); this._edges(g, 0, 0, fw, fh, kind, k); this.masks.set(key, m); return m;
+    m = document.createElement('canvas'); m.width = fw; m.height = fh; const g = m.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, fw, fh); this._edges(g, 0, 0, fw, fh, kind, k); g.globalCompositeOperation = 'source-out'; g.fillRect(0, 0, fw, fh); this.masks.set(key, m); return m;
   },
 
   /** Máy không dựng trực tiếp nổi: chuyển mọi ô sang phát lại khung quay sẵn */

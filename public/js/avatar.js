@@ -391,7 +391,8 @@
     const f = infos.get(key);
     const size = f && (f.opts.size || 48);
     if (!f || size < 28) return '';
-    return `<span class="avatar-svg c3d${f.full ? ' fig' : ''}" data-key="c3${key}" data-av3="${key}" data-morph-skip${f.emotion ? ` data-emo="${f.emotion}"` : ''} style="--as:${size}px" aria-hidden="true"></span>`;
+    // khoá không kèm cảm xúc: đổi cảm xúc thì giữ nguyên ô và canvas, chỉ đổi mã (thay ô mới làm Safari chớp đen)
+    return `<span class="avatar-svg c3d${f.full ? ' fig' : ''}" data-key="c3${f.id}-${size}${f.full ? 'F' : ''}" data-av3="${key}" data-morph-skip${f.emotion ? ` data-emo="${f.emotion}"` : ''} style="--as:${size}px" aria-hidden="true"></span>`;
   }
   // Bản dựng sẵn (DOM) của từng nhân vật, nhân bản thay vì phân tích chuỗi
   const nodes = new Map();

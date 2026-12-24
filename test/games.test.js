@@ -1312,6 +1312,10 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   const tag = A.svg({ acc: 7 }, { size: 58, emotion: 'happy', lazy: true });
   assert.ok(/^<span class="avatar-svg c3d"/.test(tag) && /data-emo="happy"/.test(tag));
   assert.strictEqual(A.info(tag.match(/data-av3="([^"]+)"/)[1]).c.acc, 7);
+  // đổi cảm xúc phải giữ nguyên khoá của ô (thay ô + canvas mới thì Safari trên iPhone chớp đen), chỉ đổi mã
+  const at = (o, k) => A.svg({ acc: 7 }, { size: 64, ...o }).match(new RegExp(`${k}="([^"]+)"`))[1];
+  for (const emotion of ['happy', 'thinking', 'play']) { assert.strictEqual(at({ emotion }, 'data-key'), at({}, 'data-key')); assert.notStrictEqual(at({ emotion }, 'data-av3'), at({}, 'data-av3')); }
+  assert.notStrictEqual(at({ full: true }, 'data-key'), at({}, 'data-key'));
   assert.ok(A.svg({ acc: 7 }, { size: 22 }).startsWith('<svg'));
   A.use3d = false;
   assert.ok(A.svg({ acc: 7 }, { size: 58 }).startsWith('<svg'));

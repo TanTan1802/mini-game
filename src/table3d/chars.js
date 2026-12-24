@@ -84,8 +84,8 @@ export class CharStage {
     this.make = []; this.gid = this.scanNo = this.quiet = this.js = this.wt = this.wn = 0;
     this.io = new IntersectionObserver((es) => { for (const e of es) { const st = this.on.get(e.target); if (st) st.away = !e.isIntersecting; } this.wake(); }, { rootMargin: '60px' });
     fetch(o.model || 'models/human.bin').then((x) => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }).then((b) => { this.H = parseHuman(b); this.wake(); }).catch((e) => { if (!this.dead) { console.warn('Không tải được lưới nhân vật:', e); if (o.onLost) o.onLost(); } });
-    this.mo = new MutationObserver(() => this.scan());
-    this.mo.observe(document.body, { childList: true, subtree: true });
+    this.mo = new MutationObserver((ms) => { for (const m of ms) if (m.type === 'attributes') this._swap(m.target); this.scan(); });
+    this.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-av3'] });
     this.scan();
   }
 
@@ -108,12 +108,24 @@ export class CharStage {
 
   wake() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(this._tick); }
 
-  _mount(el) {
+  /** Ô vẫn ở nguyên chỗ, chỉ đổi cảm xúc: giữ canvas đang hiện, đổi màn diễn trên chính nó */
+  _swap(el) {
+    const st = this.on.get(el); const inf = st && this.A.info(el.dataset.av3); if (!inf || inf === st.inf) return;
+    if (!st.inf || inf.id !== st.inf.id || !st.L) { this.on.delete(el); this._mount(el, st.inf && inf.id === st.inf.id && st.cv ? st : null); this.wake(); return; }
+    const was = st.emo; st.inf = inf; st.emo = inf.emotion || 'idle'; st.t0 = performance.now();
+    if (st.kind !== 'half' && st.kind !== 'three' && ONCE.includes(st.emo)) st.emo = 'idle';
+    if (st.L.emo !== st.emo) { if ([...this.on.values()].some((o) => o !== st && o.L === st.L)) st.L = { ...st.L, gid: 0 }; this._go(st.L, st.emo, st.t0); }
+    if (st.kind === 'half' && st.emo === 'thinking' && was !== 'thinking') this.upNow = { st, at: st.t0 + 350 };
+    if (inf.emotion && this.o.onEmote) this.o.onEmote(el, inf.emotion);
+    this.wake();
+  }
+
+  _mount(el, prev) {
     const inf = this.A.info(el.dataset.av3);
     const st = { el, inf, emo: (inf && inf.emotion) || 'idle', t0: performance.now(), frame: '', sheet: null, cv: null };
     // cùng nhân vật vừa đứng đúng chỗ này (trang vẽ lại, đổi cảm xúc): nối tiếp cử động, không bắt đầu lại từ đầu
-    let old = null;
-    if (inf) for (const o of this.on.values()) if (!o.el.isConnected && o.cv && o.inf.id === inf.id && !o.liveView && !!o.inf.full === !!inf.full) old = o;
+    let old = prev || null; if (prev && !prev.liveView) { st.cv = prev.cv; st.g = prev.g; }
+    if (inf && !old) for (const o of this.on.values()) if (!o.el.isConnected && o.cv && o.inf.id === inf.id && !o.liveView && !!o.inf.full === !!inf.full) old = o;
     this.on.set(el, st);
     if (!inf) return;
     st.anim = !!el.closest(ANIM);
@@ -124,7 +136,7 @@ export class CharStage {
     if (old && (old.kind !== st.kind || !st.anim)) old = null;
     if (this._isLive(st)) this._liveMount(st);
     else if (st.liveView || !this._ready(st, old)) {
-      if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else if (!st.cv) el.appendChild(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
+      if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else if (!st.cv) el.replaceChildren(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
     }
     if (st.kind === 'half' && st.emo === 'thinking' && !(old && old.emo === 'thinking')) this.upNow = { st, at: st.t0 + 350 }; // có người mới tới lượt
     if (inf.emotion && this.o.onEmote) this.o.onEmote(el, inf.emotion);
