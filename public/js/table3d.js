@@ -206,8 +206,8 @@
     document.addEventListener('DOMContentLoaded', () => document.body.appendChild(box));
     let frames = 0; let last = performance.now(); let prev = last; let worst = []; let fps = 0;
     box.onclick = () => { worst = []; };
-    let n0 = 0; // nhân vật: số lần vẽ mỗi giây, mức vẽ (-1 = phát lại khung quay sẵn), số canvas, số lần mất WebGL
-    const nv = () => { const d = window.Chars3D && Chars3D.debug(); if (!d) return ''; const v = d.shots - n0; n0 = d.shots; return ` · NV ${v * 2}/s mức ${d.live} canvas ${d.slots} mất ${d.lost}`; };
+    let n0 = 0; // nhân vật: số lần vẽ mỗi giây, mức vẽ (-1 = phát lại khung quay sẵn), độ trễ của chip (ms), số khung hỏng đã bỏ, số chương trình đổ màu
+    const nv = () => { const d = window.Chars3D && Chars3D.debug(); if (!d) return ''; const v = d.shots - n0; n0 = d.shots; return ` · NV ${v * 2}/s mức ${d.live} trễ ${d.lag} bỏ ${d.bad} ct ${d.programs}`; };
     const loop = (now) => {
       frames++;
       worst.push([now, 1000 / Math.max(1, now - prev)]);
