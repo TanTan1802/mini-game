@@ -1,0 +1,6 @@
+do Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 dpr1 500x848
+do GL Apple GPU
+do {"live":0,"slots":0,"lost":0,"shots":0,"moves":["half thinking","half idle","half idle","half idle"],"fps":"1 FPS · thấp 1 · bài 3D · cao · NV 0/s mức 0 canvas 0 mất 0"}
+do {"live":0,"slots":1,"lost":0,"shots":0,"moves":["half thinking"],"fps":"60 FPS · thấp 11 · bài 3D · cao · NV 0/s mức 0 canvas 1 mất 0"}
+xong lỗi The object is in an invalid state.getImageData@[native code]
+@http://localhost:4950/:263:425
