@@ -147,6 +147,9 @@ const step = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 -
 const mixA = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k);
 const mixArm = (a, b, k) => ({ T: mixA(a.T, b.T, k), P: mixA(a.P, b.P, k), F: mixA(a.F, b.F, k), N: mixA(a.N, b.N, k), c: mixA(a.c, b.c, k), sh: mixA(a.sh || 0, b.sh || 0, k) });
 
+/** Đỉnh không có hướng (răng: hai mặt dán vào nhau nên triệt tiêu; môi, mi khép bẹp) thì cho nhìn thẳng ra trước, nếu không chip Apple có thể vẽ thành điểm đen */
+export function upright(n) { for (let i = 0; i < n.length; i += 3) if (!(n[i] ** 2 + n[i + 1] ** 2 + n[i + 2] ** 2 > 1e-4)) { n[i] = n[i + 1] = 0; n[i + 2] = 1; } return n; }
+
 export class Character {
   /** c: cấu hình nhân vật; A: bảng màu của Avatar; H: lưới người (parseHuman) */
   constructor(c, A, H, lazy) {
@@ -382,10 +385,10 @@ export class Character {
     const spot = (ix, f) => { const d = new Float32Array(n); for (const i of ix) { const [y, z] = f(i); d[i * 3 + 1] = y; d[i * 3 + 2] = z; } return d; };
     D._shut = spot(this.upIx, () => [0, -0.16]); D._open = spot(this.upIx, () => [-0.03, -0.02]); D._drop = spot(this.tongueIx, () => [-0.5, -0.25]);
     D._tongue = spot(this.tongueIx, (i) => { const f = cl((base[i * 3 + 2] - this.M.L.eye[2] + 0.55) / 0.5); return [-0.16 * f * f, 0.42 * f]; });
-    p.array.set(base); g.computeVertexNormals(); const N = g.attributes.normal.array.slice(); const P = []; const Q = []; this.face = {}; let k = 0;
+    p.array.set(base); g.computeVertexNormals(); const N = upright(g.attributes.normal.array).slice(); const P = []; const Q = []; this.face = {}; let k = 0;
     for (const m in D) { // độ lệch pháp tuyến của từng nét mặt: cũng tính sẵn một lần
       const d = D[m]; const q = new Float32Array(n);
-      if (m[0] !== '_') { for (let i = 0; i < n; i++) p.array[i] = base[i] + d[i]; g.computeVertexNormals(); const v = g.attributes.normal.array; for (let i = 0; i < n; i++) q[i] = v[i] - N[i]; if (++k % 4 === 0) yield; }
+      if (m[0] !== '_') { for (let i = 0; i < n; i++) p.array[i] = base[i] + d[i]; g.computeVertexNormals(); const v = upright(g.attributes.normal.array); for (let i = 0; i < n; i++) q[i] = v[i] - N[i]; if (++k % 4 === 0) yield; }
       this.face[m] = P.length; P.push(new BufferAttribute(d, 3)); Q.push(new BufferAttribute(q, 3));
     }
     p.array.set(base); g.attributes.normal.array.set(N); g.morphAttributes.position = P; g.morphAttributes.normal = Q; g.morphTargetsRelative = true; this.headMesh.updateMorphTargets(); this.morph = null;

@@ -10,7 +10,9 @@ function hook(m) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uKind = { value: m.userData.kind };
     s.vertexShader = 'attribute vec3 sdir; varying vec3 vSd;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvSd = normalMatrix * sdir;');
-    s.fragmentShader = 'varying vec3 vSd; uniform vec2 uKind;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    s.fragmentShader = 'varying vec3 vSd; uniform vec2 uKind;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (!(dot(vNormal, vNormal) > 1e-8)) normal = vec3(0.0, 0.0, 1.0);') // mặt lưới bẹp (mi mắt khép) không có hướng: chip Apple cho ra điểm đen
+      .replace('#include <opaque_fragment>', 'if (!(outgoingLight.r >= 0.0 && outgoingLight.g >= 0.0 && outgoingLight.b >= 0.0)) outgoingLight = diffuseColor.rgb * 0.7;\n#include <opaque_fragment>')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
     if (uKind.x > 0.0) { vec3 sd = vSd / max(length(vSd), 1e-4); vec3 kl = directionalLights[0].direction; vec3 kh = normalize(kl + geometryViewDir); float ns = (diffuseColor.g - vColor.g * 0.8) * 0.5;
       vec3 kt = normalize(sd + normal * (0.1 + ns) + 1e-4); float th = dot(kt, kh); float a = sqrt(max(0.0, 1.0 - th * th)); float f = clamp(dot(normal, kl) * 0.8 + 0.25, 0.0, 1.0);
