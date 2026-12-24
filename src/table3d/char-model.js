@@ -176,7 +176,7 @@ const mixArm = (a, b, k) => ({ T: mixA(a.T, b.T, k), P: mixA(a.P, b.P, k), F: mi
 export class Character {
   /** c: cấu hình nhân vật; A: bảng màu của Avatar; H: lưới người (parseHuman) */
   constructor(c, A, H, lazy) {
-    this.c = c; this.H = H; this.own = []; this.root = new Group(); this.building = this._build(A);
+    this.c = c; this.H = H; this.own = []; this.low = []; this.root = new Group(); this.building = this._build(A);
     if (!lazy) while (this.step());
   }
 
@@ -303,10 +303,10 @@ export class Character {
     if (!gown) {
       const wide = aodai ? 0.5 : 0; pf = (i, x, y) => (armW[i] > 0.3 ? -1 : Math.min(hemY + 0.7 - y, y - (ankle - (aodai ? 0.25 : 0.05))));
       const S2 = hem(sew(H, M.fig, { quads: T, smooth: 5, f: pf, off: (i, x, y) => 0.04 + 0.1 * cl((hipY - 0.6 - y) / 1.5) + wide * cl((hipY - 1.5 - y) / 4) }), 0.06);
-      this._skinned(finish(S2, rgb(pc)), this._own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide }))); yield;
+      this.low.push(this._skinned(finish(S2, rgb(pc)), this._own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide })))); yield;
       const so = suit || chef ? '#1c1816' : aodai ? '#7c2d2a' : '#f2efe9'; const sf = (i, x, y) => ankle + 0.12 - y;
       const S3 = sew(H, M.fig, { quads: T, smooth: 4, f: sf, off: () => 0.12, move: (p) => { if (p[1] < -8.02) p[1] = -8.17; } });
-      S3.V.forEach((v) => { v.col = rgb(v.p[1] < -7.98 ? (suit || chef ? '#0d0b0a' : '#ffffff') : so); }); this._skinned(finish(S3), this._own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: DoubleSide })));
+      S3.V.forEach((v) => { v.col = rgb(v.p[1] < -7.98 ? (suit || chef ? '#0d0b0a' : '#ffffff') : so); }); this.low.push(this._skinned(finish(S3), this._own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: DoubleSide }))));
       const p0 = pf; pf = (i, x, y) => Math.max(p0(i, x, y), sf(i, x, y));
     }
     yield; if (gown || aodai) { // chân váy xoè / tà áo dài

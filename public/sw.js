@@ -31,7 +31,8 @@ function fromCache(req) {
 }
 
 function networkFirst(req) {
-  const net = fetch(req).then((res) => {
+  // hỏi lại máy chủ xem tệp có đổi không (GitHub Pages cho trình duyệt giữ bản cũ 10 phút, dễ lẫn mã cũ với mới)
+  const net = fetch(req, req.mode === 'navigate' ? undefined : { cache: 'no-cache' }).then((res) => {
     if (res.ok && res.type === 'basic') {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));

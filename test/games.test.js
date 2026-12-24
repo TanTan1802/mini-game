@@ -1344,14 +1344,12 @@ test('Cảm xúc nhân vật: đánh bài, bỏ lượt, chặt heo, ăn phỏm,
 });
 
 test('Nhân vật 3D: tự chọn mức vẽ theo sức máy', async () => {
-  const { Governor, TIERS, pack } = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', 'chars-live.js')).href);
+  const { Governor, TIERS } = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', 'chars-live.js')).href);
   const run = (n, f, tier) => { const g = new Governor(tier); for (let i = 0; i < n; i++) g.window(...f(g.tier)); return g.tier; };
   assert.strictEqual(run(60, () => [16.7, 2]), 0, 'máy khoẻ giữ mức cao nhất');
   assert.strictEqual(run(60, () => [33.3, 2]), 0, 'màn hình khoá 30 hình/giây: không đổ lỗi cho nhân vật');
   assert.strictEqual(run(60, (t) => [[40, 20, 17, 17][t], 3]), 1, 'giảm một mức là đủ thì dừng ở đó');
   assert.ok(run(8, (t) => [[400, 220, 110, 20][t] || 20, 3]) >= TIERS.length, 'máy không có chip đồ hoạ: về cách quay sẵn');
-  const L = [[300, 200], [600, 300], [300, 250], [900, 100]].map(([fw, fh]) => ({ fw, fh })); const s = pack(L);
-  L.forEach((a, i) => { assert.ok(a.x + a.fw <= s.w && a.y + a.fh <= s.h); L.slice(i + 1).forEach((b) => assert.ok(a.x + a.fw <= b.x || b.x + b.fw <= a.x || a.y + a.fh <= b.y || b.y + b.fh <= a.y, 'ô không chồng nhau')); });
 });
 
 test('Nhân vật 3D: đối tượng dựng hình (renderer, cảnh, nhóm xoay...) không bị ghi đè tên', () => {
