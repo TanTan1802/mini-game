@@ -199,7 +199,7 @@ export class CharStage {
     }
     if (!s.done) return false;
     if (st.cur && st.cur.s === s) return true;
-    const from = st.cur && st.cv ? st : old && old.cv ? old : null; st.old = null;
+    const from = st.cur && st.cv ? st : old && old.cv && old.cur ? old : null; st.old = null;
     if (from && (full || urgent)) {
       const c = from.cur; const F = c.s;
       if (st.emo === 'idle' && F.ni && F.done >= F.tot && c.seg !== 'out') { st.cur = { s: F, t0: now, seg: 'out', next: s }; if (c.seg !== 'in') this._ghost(st, from, now, 110); } else { st.cur = { s, t0: now, seg: s.ni && full ? 'in' : 'loop' }; this._ghost(st, from, now, 130); }
