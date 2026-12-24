@@ -1,9 +1,10 @@
-// Nhân vật dựng trực tiếp từng khung hình (cách mặc định cho người ngồi quanh bàn). Mỗi người một canvas WebGL gắn thẳng vào ghế.
-// Chuyển động liên tục, đổi cảm xúc là chuyển ngay
+// Nhân vật dựng trực tiếp từng khung hình (cách mặc định cho người ngồi quanh bàn). Một bộ vẽ WebGL ẩn dùng chung;
+// chip báo vẽ xong mới lấy điểm ảnh về (không chặn trang, không dồn việc), kiểm khung có hỏng không rồi mới đưa lên ghế. Chuyển động liên tục, đổi cảm xúc là chuyển ngay
 // từ đúng tư thế đang đứng. Máy đuối thì giảm dần số lần vẽ; vẫn không kham nổi mới quay về cách quay sẵn (chars.js).
 
-import { WebGLRenderer, Scene, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, CustomBlending, ZeroFactor, OneMinusSrcAlphaFactor } from 'three';
+import { Group } from 'three';
 import { EMO_FX } from './char-props.js';
+import { pack, lift, unify } from './char-mat.js';
 
 /** Mức vẽ: iv = khoảng cách tối thiểu giữa hai lần vẽ một người (ms); part = phần số người vẽ mỗi khung; dpr = độ nét tối đa */
 export const TIERS = [{ iv: 14, part: 1, dpr: 2 }, { iv: 28, part: 0.5, dpr: 2 }, { iv: 45, part: 0, dpr: 1.5 }];
@@ -28,28 +29,8 @@ export class Governor {
   }
 }
 
-/** Tối đa bao nhiêu nhân vật vẽ trực tiếp cùng lúc (iPhone cho mỗi trang 16 ngữ cảnh WebGL); quá số này thì phát lại khung quay sẵn */
-export const MAX_SLOTS = 7;
-
-/** Một ô vẽ: canvas WebGL riêng gắn thẳng vào ghế. Không chép hình qua canvas 2D: trên Safari iPhone bước chép vừa chậm vừa chớp đen. */
-class Slot {
-  constructor(cam, setupLook, onLost) {
-    const r = this.renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
-    r.setPixelRatio(1); r.setClearColor(0, 0); r.autoClear = false; this.canvas = r.domElement; this.cam = cam; this.w = this.h = 0; this.st = null; this.id = ''; this.ok = false;
-    this.scene = new Scene(); setupLook(r, this.scene); this.turn = new Group(); this.scene.add(this.turn);
-    // tấm xoá mờ mép dưới và hai bên, vẽ sau cùng ngay trong WebGL
-    this.fade = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: { k: { value: new Vector2() } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 u; uniform vec2 k; float e(float d, float w) { return w > 0.0 ? clamp(d / w, 0.0, 1.0) : 1.0; } void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - e(u.y, k.x) * e(u.x, k.y) * e(1.0 - u.x, k.y)); }', transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: ZeroFactor, blendDst: OneMinusSrcAlphaFactor }));
-    this.fade.frustumCulled = false; this.fade.renderOrder = 1e4; this.scene.add(this.fade);
-    this.lost = () => { if (!this.dead) onLost(this); }; this.canvas.addEventListener('webglcontextlost', this.lost);
-  }
-
-  size(w, h) { if (w === this.w && h === this.h) return false; this.w = w; this.h = h; this.renderer.setSize(w, h, false); return true; }
-
-  dispose() { this.dead = true; this.st = null; this.canvas.remove(); this.renderer.dispose(); this.renderer.forceContextLoss(); }
-}
-
 export const Live = {
-  _isLive(st) { return this.lv && st.anim && !st.liveView && !st.noLive && (st.kind === 'half' || st.kind === 'three'); },
+  _isLive(st) { return this.lv && st.anim && !st.liveView && st.kind !== 'bust'; },
 
   /** Ô mới: nối tiếp chuyển động và cả canvas của ô cũ cùng nhân vật, trang vẽ lại cũng không chớp */
   _liveMount(st) {
@@ -64,86 +45,84 @@ export const Live = {
     if (!L) L = { emo: st.emo, t0: st.t0, ph: Math.random(), sp: 0.88 + Math.random() * 0.24, k0: 0, fid: st.t0 + 5000 + Math.random() * 12000, last: 0 };
     else if (L.emo !== st.emo) this._go(L, st.emo, st.t0);
     L.at = this.scanNo; st.L = L;
-    if (old && old.slot && old.cv) { const p = st.slot = old.slot; p.st = st; old.slot = null; st.cv = old.cv; st.w = old.w; st.el.replaceChildren(st.cv); } else st.el.replaceChildren(this.A.node(st.el.dataset.av3));
+    if (old && old.cv) { for (const k of ['cv', 'g', 'w', 'img', 'px', 'cov', 'lum']) st[k] = old[k]; st.el.replaceChildren(st.cv); } else st.el.replaceChildren(this.A.node(st.el.dataset.av3));
     this.io.observe(st.el);
   },
 
   _go(L, emo, now) { L.emo = emo; L.t0 = now; L.k0 = now; L.cut = true; },
 
-  /** Tìm (hoặc tạo) canvas cho một ghế; null = chờ khung sau */
-  _slot(st, now) {
-    let p = null;
-    for (const o of this.slots) { if (o.st && (o.st.slot !== o || !this.on.has(o.st.el))) o.st = null; if (!o.st && (!p || o.id === st.inf.id)) p = o; }
-    if (!p) {
-      if (this.slots.length >= this.maxSlots) { st.noLive = true; st.L = null; return null; }
-      if (now < this.nextSlot) return null; this.nextSlot = now + 120; this.quiet = now + 900; // tạo dần từng cái
-      try { p = new Slot(this.cam, this.setupLook, (o) => this._lostSlot(o)); } catch (e) { this.maxSlots = this.slots.length; return null; }
-      this.slots.push(p);
-    }
-    p.st = st; st.slot = p; return p;
-  },
-
-  _lostSlot(p) {
-    const st = p.st; this.slots = this.slots.filter((o) => o !== p); if (st) this._free(st); p.dispose();
-    this.lost = (this.lost || 0) + 1; this.maxSlots = Math.max(0, Math.min(this.maxSlots, this.slots.length)); if (this.lost > 2) this._bakeMode(); this.wake();
-  },
-
-  /** Ghế ẩn đi hoặc biến mất: trả canvas lại để người khác dùng */
-  _free(st) {
-    const p = st.slot; if (!p) return; st.slot = null; if (p.st === st) p.st = null; st.cv = null;
-    if (p.canvas.parentNode === st.el) st.el.replaceChildren(this.A.node(st.el.dataset.av3));
-  },
-
-  /** Diễn tập ngoài màn hình: biên dịch trước mọi chất liệu (cả sao, mây, lá bài) để lúc đổi cảm xúc không khựng */
-  _rehearse(p, ch, id) {
-    if (p.id === id && p.ch === ch) return p.ok;
-    p.id = id; p.ch = ch; p.ok = false; this.quiet = Math.max(this.quiet, performance.now() + 900);
-    const all = new Group(); all.scale.setScalar(0.001); for (const e in EMO_FX) { const g = new Group(); EMO_FX[e].make(g); all.add(g); }
-    ch.root.add(all); ch.pose('play', 0.3);
-    const done = () => {
-      if (p.dead || p.ch !== ch || ch.gone) { all.removeFromParent(); return; }
-      ch.root.add(all); ch.pose('play', 0.3); p.size(64, 64); this._shoot(ch, this.viewOf('half', 'happy'), 64, 64, 0, 0, 0, p);
-      all.removeFromParent(); all.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); p.ok = true; this.quiet = Math.max(this.quiet, performance.now() + 500); this.wake();
-    };
-    p.renderer.compileAsync(ch.root, this.cam, p.scene).then(done, done); all.removeFromParent(); return false;
+  /** Dựng thử một hình nhỏ ngoài màn hình (kèm mọi vật thể cảm xúc) để dữ liệu và chất liệu có sẵn trên chip trước khi cần */
+  _rehearse(ch) {
+    const all = new Group(); all.scale.setScalar(0.001); for (const e in EMO_FX) { const g = new Group(); EMO_FX[e].make(g); all.add(g); } unify(all);
+    if (this.gw < 64 || this.gh < 64) { this.gw = Math.max(64, this.gw); this.gh = Math.max(64, this.gh); this.renderer.setSize(this.gw, this.gh, false); }
+    ch.root.add(all); ch.pose('play', 0.3); this.fade.visible = true; this._shoot(ch, this.viewOf('full', 'idle'), 64, 64, 0, 0); this.fade.visible = false; ch.shown = null;
+    all.removeFromParent(); all.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); this.quiet = Math.max(this.quiet, performance.now() + 500);
   },
 
   _liveTick(items, now, dt) {
     if (!this.H) return;
     const T = TIERS[this.gov.tier]; const t0 = performance.now(); let list = [];
+    this._collect(now);
     for (const st of items) {
       const L = st.L; if (!st.w) st.w = st.el.offsetWidth; if (!st.w) continue;
       // rảnh lâu: gãi đầu, ngáp, đẩy kính...; có người tới lượt: liếc sang
-      if (st.emo === 'idle') { if (L.emo !== 'idle') { if (this.clips[L.emo].once && now - L.t0 > this.clips[L.emo].ms) { this._go(L, 'idle', now); L.k0 = 0; L.cut = false; } } else if (L.look && now > L.look.at) { this._go(L, L.look.emo, now); L.look = null; } else if (now > L.fid) { this._go(L, 'fidget', now); L.fid = now + 9000 + Math.random() * 16000; } }
-      const p = st.slot || this._slot(st, now); if (!p) continue;
-      const ch = this._char(st.inf, true); if (!ch.built || !this._rehearse(p, ch, st.inf.id)) continue;
-      if (!st.cv || now - (st.at || 0) >= T.iv - 2) list.push(st);
+      if (st.emo === 'idle' && st.kind !== 'pawn') { if (L.emo !== 'idle') { if (this.clips[L.emo].once && now - L.t0 > this.clips[L.emo].ms) { this._go(L, 'idle', now); L.k0 = 0; L.cut = false; } } else if (L.look && now > L.look.at) { this._go(L, L.look.emo, now); L.look = null; } else if (now > L.fid) { this._go(L, 'fidget', now); L.fid = now + 9000 + Math.random() * 16000; } }
+      const ch = this._char(st.inf); if (ch.ready && (!st.cv || now - (st.at || 0) >= T.iv - 2)) list.push(st);
     }
-    list.sort((a, b) => (a.at || 0) - (b.at || 0));
-    if (T.part < 1) list = list.slice(0, Math.max(1, Math.ceil(items.length * T.part)));
-    for (const st of list) {
-      const p = st.slot; const V = this.viewOf(st.kind, 'happy'); const px = Math.max(24, Math.round(st.w * Math.min(window.devicePixelRatio || 1, T.dpr)));
-      const fw = Math.round(px * (1 + V.l + V.r)); const fh = Math.round(px * V.ar * (1 + V.t + V.b));
-      st.at = now; p.ch.chibi = V.chibi || 1; p.ch.live(st.L, now, this.clips); p.size(fw, fh);
-      p.fade.material.uniforms.k.value.set(V.fade || 0, st.kind === 'half' ? 0.07 : 0);
-      this._shoot(p.ch, V, fw, fh, 0, 0, 0, p); this.shots++;
-      if (!st.cv) { st.cv = p.canvas; this._place(st.cv, st.kind, 'happy'); }
-      if (st.cv.parentNode !== st.el) st.el.replaceChildren(st.cv); // vẽ xong mới gắn vào trang
+    if (list.length && !this.pend) { // khung trước chưa xong thì chưa vẽ thêm
+      list.sort((a, b) => (a.at || 0) - (b.at || 0)); list = list.slice(0, T.part < 1 ? Math.min(4, Math.max(1, Math.ceil(items.length * T.part))) : 8);
+      const jobs = list.map((st) => { const V = this.viewOf(st.kind, 'happy'); const px = Math.max(24, Math.round(st.w * Math.min(window.devicePixelRatio || 1, T.dpr))); return { st, V, px, fw: Math.round(px * (1 + V.l + V.r)), fh: Math.round(px * V.ar * (1 + V.t + V.b)) }; });
+      const need = pack(jobs); const r = this.renderer; if (need.w > this.gw || need.h > this.gh) { this.gw = Math.max(this.gw, need.w); this.gh = Math.max(this.gh, need.h); r.setSize(this.gw, this.gh, false); }
+      this.fade.visible = true;
+      for (const j of jobs) {
+        const { st, V } = j; const ch = this._char(st.inf); st.at = now; ch.chibi = V.chibi || 1; ch.live(st.L, now, this.clips);
+        this.fade.material.uniforms.k.value.set(V.fade || 0, st.kind === 'half' ? 0.07 : 0); this._shoot(ch, V, j.fw, j.fh, j.x, j.y);
+      }
+      this.fade.visible = false; this._request(jobs, need, now);
     }
     // theo dõi nhịp: bỏ qua lúc đang dựng người mới
     this.js += performance.now() - t0;
     if (now < this.quiet || dt > 400 || document.hidden) { this.js = this.wt = this.wn = 0; return; }
     this.wt += dt; this.wn++;
     if (this.wt > 900 && this.wn >= 4) {
+      if (this.lag > 260 && !window.C3D_LIVE) { this._bakeMode(); return; }
       const tier = this.gov.window(this.wt / this.wn, this.js / this.wn); this.js = this.wt = this.wn = 0;
       if (tier >= TIERS.length) { if (window.C3D_LIVE) this.gov.tier = TIERS.length - 1; else this._bakeMode(); }
     }
   },
 
+  /** Nhờ chip chép hình vừa vẽ sang vùng đệm; xong lúc nào sẽ có tín hiệu lúc đó */
+  _request(jobs, need, now) {
+    const gl = this.renderer.getContext(); const size = need.w * need.h * 4;
+    if (!this.pbo) this.pbo = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); if (!this.raw || this.raw.byteLength < size) { this.raw = new Uint32Array(size / 4); gl.bufferData(gl.PIXEL_PACK_BUFFER, size, gl.STREAM_READ); }
+    gl.readPixels(0, 0, need.w, need.h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.pend = { jobs, need, at: now, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) }; gl.flush();
+  },
+
+  _collect(now) {
+    const p = this.pend; if (!p) return; const gl = this.renderer.getContext();
+    const s = gl.clientWaitSync(p.sync, 0, 0); if (s === gl.TIMEOUT_EXPIRED && now - p.at < 2000) return;
+    gl.deleteSync(p.sync); this.pend = null; this.lag += (Math.min(1000, now - p.at) - this.lag) * 0.15; if (s === gl.TIMEOUT_EXPIRED || s === gl.WAIT_FAILED) { this.bad++; return; }
+    const n = p.need.w * p.need.h; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.raw, 0, n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    for (const j of p.jobs) if (this.on.get(j.st.el) === j.st && j.st.L) this._show(j, p.need.w);
+  },
+
+  /** Đưa một hình lên ghế. Khung trống hoặc tối sầm đột ngột là khung hỏng: bỏ, giữ hình đang có. */
+  _show(j, W) {
+    const { st, fw, fh } = j;
+    if (!st.img || st.img.width !== fw || st.img.height !== fh) { st.img = new ImageData(fw, fh); st.img.u32 = new Uint32Array(st.img.data.buffer); }
+    const { n, lum } = lift(this.raw, W, j.x, j.y, fw, fh, st.img.u32); const cov = n / (fw * fh);
+    if (cov < 0.02 || lum < 8 || (st.cv && st.cov && (cov < st.cov * 0.6 || lum < st.lum * 0.72) && (st.odd = (st.odd || 0) + 1) < 4)) { this.bad++; return; }
+    if (st.odd || !st.cov) { st.cov = cov; st.lum = lum; st.odd = 0; } else { st.cov += (cov - st.cov) * 0.2; st.lum += (lum - st.lum) * 0.2; }
+    const cv = st.cv || document.createElement('canvas'); if (!st.cv) st.g = cv.getContext('2d', { willReadFrequently: true });
+    if (cv.width !== fw || cv.height !== fh) { cv.width = fw; cv.height = fh; } if (!st.cv) { st.cv = cv; this._place(cv, st.kind, 'happy'); }
+    st.g.putImageData(st.img, 0, 0); this.shots++; if (cv.parentNode !== st.el) st.el.replaceChildren(cv);
+  },
+
   /** Máy không dựng trực tiếp nổi: chuyển mọi ô sang phát lại khung quay sẵn */
   _bakeMode() {
     this.lv = false;
-    for (const st of this.on.values()) if (st.L) { this._free(st); st.L = null; st.cur = st.sheet = null; st.shown = st.frame = ''; }
-    for (const p of this.slots) p.dispose(); this.slots = [];
+    for (const st of this.on.values()) if (st.L) { st.L = null; st.cur = st.sheet = null; st.shown = st.frame = ''; }
   },
 };

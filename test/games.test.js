@@ -1296,7 +1296,8 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
   // dựng trực tiếp: khung nào cũng có chuyển động, đổi màn diễn bất chợt cũng không nhảy tư thế
   const CLIPS = { idle: { ms: 4600 }, happy: { ms: 1700 }, sad: { ms: 3400 }, thinking: { ms: 3600 }, smug: { ms: 3400 }, nervous: { ms: 1000 }, play: { ms: 950 }, pass: { ms: 1500 }, lookL: { ms: 2300 }, talk: { ms: 2200 } };
   for (const cfg of [{ ...base, skin: 0 }, { ...base, skin: 2, prop: 2 }]) {
-    const c = new Character(cfg, A, H, true); let steps = 1; while (c.step()) steps++; const hg = c.headMesh.geometry; const ver = () => hg.attributes.position.version + hg.attributes.normal.version; const v0 = ver(); assert.ok(steps > 8, 'dựng chia nhiều bước nhỏ');
+    const c = new Character(cfg, A, H, true); let steps = 1; while (c.step()) steps++; const hg = c.headMesh.geometry; const ver = () => hg.attributes.position.version + hg.attributes.normal.version; const v0 = ver(); { const N = hg.attributes.normal; for (const M of [null, ...hg.morphAttributes.normal]) for (let i = 0; i < N.count; i++) if (!(Math.hypot(N.getX(i) + (M ? M.getX(i) : 0), N.getY(i) + (M ? M.getY(i) : 0), N.getZ(i) + (M ? M.getZ(i) : 0)) > 0.02)) assert.fail('đỉnh mặt không có hướng → điểm đen trên chip Apple'); }
+    assert.ok(steps > 8, 'dựng chia nhiều bước nhỏ');
     const L = { emo: 'idle', t0: 0, ph: 0.2, sp: 1, k0: 0 }; let prev = null; let now = 0; let still = 0;
     for (const emo of ['idle', 'thinking', 'play', 'idle', 'happy', 'sad', 'lookL', 'smug', 'talk', 'pass', 'thinking', 'idle']) {
       if (now) Object.assign(L, { emo, t0: now, k0: now, cut: true });
@@ -1352,6 +1353,21 @@ test('Nhân vật 3D: tự chọn mức vẽ theo sức máy', async () => {
   assert.strictEqual(run(60, () => [33.3, 2]), 0, 'màn hình khoá 30 hình/giây: không đổ lỗi cho nhân vật');
   assert.strictEqual(run(60, (t) => [[40, 20, 17, 17][t], 3]), 1, 'giảm một mức là đủ thì dừng ở đó');
   assert.ok(run(8, (t) => [[400, 220, 110, 20][t] || 20, 3]) >= TIERS.length, 'máy không có chip đồ hoạ: về cách quay sẵn');
+});
+
+test('Nhân vật 3D: gộp chất liệu (Safari nghẽn khi biên dịch nhiều), khung hỏng không được hiện', async () => {
+  const imp = (f) => import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', f)).href);
+  const { pack, lift } = await imp('char-mat.js'); const { Live } = await imp('chars-live.js');
+  const L = [[300, 200], [600, 300], [300, 250], [900, 100]].map(([fw, fh]) => ({ fw, fh })); const s = pack(L);
+  L.forEach((a, i) => { assert.ok(a.x + a.fw <= s.w && a.y + a.fh <= s.h); L.slice(i + 1).forEach((b) => assert.ok(a.x + a.fw <= b.x || b.x + b.fw <= a.x || a.y + a.fh <= b.y || b.y + b.fh <= a.y, 'ô không chồng nhau')); });
+  // chép điểm ảnh: lật dọc, trả màu về dạng chưa nhân độ trong
+  const src = new Uint32Array([0xff010203, 0, 0x80402010, 0xff0a0b0c]); const out = new Uint32Array(4); const r = lift(src, 2, 0, 0, 2, 2, out);
+  assert.strictEqual(out[2], 0xff010203); assert.strictEqual(out[1], 0xff0a0b0c); assert.strictEqual(out[0] >>> 24, 0x80); assert.strictEqual(out[0] & 255, 31); assert.strictEqual(r.n, 2);
+  // khung trống hoặc đen giữa chừng bị bỏ, hình cũ giữ nguyên; đổi thật (kéo dài) thì vẫn được nhận
+  global.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } }; const had = global.document;
+  let shown = 0; const el = { replaceChildren(c) { c.parentNode = el; } }; global.document = { createElement: () => ({ getContext: () => ({ putImageData() { shown++; } }) }) };
+  const me = { raw: null, bad: 0, shots: 0, _place() {} }; const st = { el, kind: 'half' }; const go = (v) => { me.raw = new Uint32Array(100).fill(v); Live._show.call(me, { st, fw: 10, fh: 10, x: 0, y: 0 }, 10); };
+  try { for (let i = 0; i < 5; i++) go(0xff8090a0); assert.strictEqual(shown, 5); go(0xff000000); go(0); assert.strictEqual(shown, 5); assert.strictEqual(me.bad, 2); go(0xff8090a0); assert.strictEqual(shown, 6); for (let i = 0; i < 5; i++) go(0xff404040); assert.ok(shown > 6); const k = shown; for (let i = 0; i < 9; i++) go(0xff000000); assert.strictEqual(shown, k, 'đen kéo dài cũng không hiện'); } finally { global.document = had; delete global.ImageData; }
 });
 
 test('Nhân vật 3D: đối tượng dựng hình (renderer, cảnh, nhóm xoay...) không bị ghi đè tên', () => {

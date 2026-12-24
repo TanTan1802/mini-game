@@ -11,6 +11,8 @@ import { Hair, buildHair, measureSkull } from './char-hair.js';
 import { measure, sew, hem, loops, collar, finish, print, relax } from './char-cloth.js';
 
 export { MAT };
+import { silky, fleshy, unify, WHITE } from './char-mat.js';
+
 const PI = Math.PI;
 export const FEET = -6.6;
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -22,34 +24,6 @@ export function shade(hex, f) {
 }
 const mixc = (a, b, t) => '#' + new Color(a).lerp(new Color(b), t).getHexString();
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
-/** Bóng tóc: vệt sáng chạy ngang các sợi (theo hướng sợi `sdir`), như tóc thật chứ không như nhựa. */
-function silky(m, k = 1) {
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uSilk = { value: k };
-    s.vertexShader = 'attribute vec3 sdir; varying vec3 vSd;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvSd = normalMatrix * sdir;');
-    s.fragmentShader = 'varying vec3 vSd; uniform float uSilk;\n' + s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    #if NUM_DIR_LIGHTS > 0
-    { vec3 kl = directionalLights[0].direction; vec3 kh = normalize(kl + geometryViewDir); float ns = (diffuseColor.g - vColor.g * 0.8) * 0.5;
-      vec3 kt = normalize(normalize(vSd) + normal * (0.1 + ns)); float th = dot(kt, kh); float a = sqrt(max(0.0, 1.0 - th * th)); float f = clamp(dot(normal, kl) * 0.8 + 0.25, 0.0, 1.0);
-      vec3 k2 = normalize(normalize(vSd) - normal * (0.16 - ns)); float t2 = dot(k2, kh); float b = sqrt(max(0.0, 1.0 - t2 * t2));
-      float up = (normal.y - 0.42) / 0.3; f *= 0.22 + 0.95 * exp(-up * up); // vệt bóng là một vòng quanh đỉnh đầu; mái và tóc buông thẳng đứng thì tối hơn
-      reflectedLight.directSpecular += uSilk * f * (vec3(0.13, 0.12, 0.108) * pow(a, 90.0) + (diffuseColor.rgb * 1.3 + 0.03) * pow(b, 22.0) * 0.55); }
-    #endif`);
-  };
-  return m;
-}
-/** Da: ánh sáng thấm qua da nên ranh giới sáng–tối ngả hồng và mềm */
-function fleshy(m) {
-  m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    #if NUM_DIR_LIGHTS > 0
-    { float nl = dot(normal, directionalLights[0].direction); float w = clamp((nl + 0.45) / 1.45, 0.0, 1.0) - clamp(nl, 0.0, 1.0);
-      reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.42, 0.3) * w * 0.42;
-      float fr = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 3.0); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.72, 0.6) * fr * 0.22; }
-    #endif`);
-  };
-  return m;
-}
 const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const HATS = [3, 4, 7, 9, 10];
 
@@ -173,6 +147,9 @@ const step = (a, b, t) => { const x = cl((t - a) / (b - a)); return x * x * (3 -
 const mixA = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k);
 const mixArm = (a, b, k) => ({ T: mixA(a.T, b.T, k), P: mixA(a.P, b.P, k), F: mixA(a.F, b.F, k), N: mixA(a.N, b.N, k), c: mixA(a.c, b.c, k), sh: mixA(a.sh || 0, b.sh || 0, k) });
 
+/** Đỉnh không có hướng (răng: hai mặt dán vào nhau nên triệt tiêu; môi, mi khép bẹp) thì cho nhìn thẳng ra trước, nếu không chip Apple có thể vẽ thành điểm đen */
+export function upright(n) { for (let i = 0; i < n.length; i += 3) if (!(n[i] ** 2 + n[i + 1] ** 2 + n[i + 2] ** 2 > 1e-4)) { n[i] = n[i + 1] = 0; n[i + 2] = 1; } return n; }
+
 export class Character {
   /** c: cấu hình nhân vật; A: bảng màu của Avatar; H: lưới người (parseHuman) */
   constructor(c, A, H, lazy) {
@@ -210,7 +187,7 @@ export class Character {
     const sh = this.shadow = new Mesh(new CircleGeometry(1.25, 28), this.shadowMat); sh.rotation.x = -PI / 2; sh.position.y = FEET - 0.02; this.root.add(sh);
     this.free = c.prop && this.propSide === 'R' ? 'L' : 'R'; this.habit = (c.skin + c.hair * 3 + c.hairColor + c.outfit * 5 + (c.face || 0)) % 4;
     this.fx = new Group(); this.fx.scale.setScalar(0.62); this.fx.position.y = 0.05; this.root.add(this.fx); this.chibi = 1;
-    this._hands();
+    this._hands(); this._card('play', 0.3); this.card.visible = false; unify(this.root);
   }
 
   _own(m) { this.own.push(m); return m; }
@@ -237,7 +214,7 @@ export class Character {
       for (let k = 0; k < 4; k++) { const v = Q[i + k]; const x = P[v * 3]; const y = P[v * 3 + 1]; const z = P[v * 3 + 2]; if (Math.abs(x) > L.x - 0.03 || y < L.y0 + 0.02 || y > L.y1 - 0.02 || N[v * 3 + 2] < -0.25) f = false; if (bag.has(v)) inn++; }
       (inn === 4 ? inner : f ? face : rest).push(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]);
     }
-    const lash = []; for (let i = 0; i < H.quads.lash.length; i += 4) if (P[H.quads.lash[i] * 3 + 1] + P[H.quads.lash[i + 2] * 3 + 1] > 2 * L.eye[1] + 0.02) lash.push(...H.quads.lash.slice(i, i + 4)); // chỉ giữ mi trên
+    const lash = []; for (let i = 0; i < H.quads.lash.length; i += 4) if (P[H.quads.lash[i] * 3 + 1] + P[H.quads.lash[i + 2] * 3 + 1] > 2 * L.eye[1] + 0.02) { const q = H.quads.lash.slice(i, i + 4); lash.push(...q, q[3], q[2], q[1], q[0]); } // chỉ giữ mi trên; hai mặt
     const { g, map, src } = this._sub([[rest, 0], [face, 1], [inner, 2], [lash, 3], [H.quads.teeth, 4], [H.quads.tongue, 5]]);
     const uv = new Float32Array(src.length * 2); const l0 = H.parts.lash[0];
     src.forEach((v, i) => { const l = v - l0; if (l >= 0 && l < H.parts.lash[1]) { uv[i * 2] = H.lashUV[l * 2]; uv[i * 2 + 1] = H.lashUV[l * 2 + 1]; } else { uv[i * 2] = P[v * 3] / (2 * L.x) + 0.5; uv[i * 2 + 1] = (P[v * 3 + 1] - L.y0) / (L.y1 - L.y0); } });
@@ -296,9 +273,9 @@ export class Character {
     if (nk && chef) collar(S, nk, [[-0.1, 0.03], [0.27, 0.03], [0.3, 0.0], [0.27, -0.03], [0, -0.03]], { gap: 0.14, dip: 0.2, round: 1, col: rgb(fabric) });
     if (nk && (o === 0 || o === 3)) collar(S, nk, [[-0.09, 0.035], [0.05, 0.035], [0.09, -0.02], [0.02, -0.07]], { col: rgb(shade(o === 3 ? '#f7f0df' : col, 0.85)) });
     const pr = { neck, sh, hipY, hemY, waist, bust, female, armL: J[b.handL], elbow: J[b.foreL], col, fabric, gold, o };
-    const mk = (S2, map, bump, x = {}) => this._skinned(finish(S2), this._own(new MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.6, color: map ? 0xffffff : col, vertexColors: true, roughness: 0.82, side: DoubleSide, ...x })));
+    const mk = (S2, map, bump, x = {}) => this._skinned(finish(S2), this._own(new MeshStandardMaterial({ map, color: map ? 0xffffff : col, vertexColors: true, roughness: 0.82, side: DoubleSide, ...x })));
     // màu cổ áo riêng đi theo màu đỉnh, nên ô "trơn" của ảnh vải là màu trắng
-    yield; const cloth = print((g, bk) => paintTop(g, bk, pr), true, '#ffffff'); yield; const folds = print((g, bk) => paintFolds(g, bk, pr), false, '#808080'); yield; this.top = mk(S, cloth, folds, aodai || gown ? { roughness: 0.42 } : {});
+    yield; const cloth = print((g, bk) => paintTop(g, bk, pr), true, '#ffffff'); yield; const folds = print((g, bk) => paintFolds(g, bk, pr), false, '#808080'); if (cloth && folds) { const x = cloth.image.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = 0.75; x.drawImage(folds.image, 0, 0); x.restore(); cloth.needsUpdate = true; folds.dispose(); } yield; /* nếp vải tô thẳng vào màu áo */ this.top = mk(S, cloth, null, aodai || gown ? { roughness: 0.42 } : {});
     yield; // quần
     const pants = ['#35507c', '#33363f', '#23283a', '#3f4c66', '#f3efe6', null, '#2b3038', '#f3efe6'][o]; const pc = suit ? shade(fabric, 0.42) : pants; let pf = () => -1;
     if (!gown) {
@@ -408,10 +385,10 @@ export class Character {
     const spot = (ix, f) => { const d = new Float32Array(n); for (const i of ix) { const [y, z] = f(i); d[i * 3 + 1] = y; d[i * 3 + 2] = z; } return d; };
     D._shut = spot(this.upIx, () => [0, -0.16]); D._open = spot(this.upIx, () => [-0.03, -0.02]); D._drop = spot(this.tongueIx, () => [-0.5, -0.25]);
     D._tongue = spot(this.tongueIx, (i) => { const f = cl((base[i * 3 + 2] - this.M.L.eye[2] + 0.55) / 0.5); return [-0.16 * f * f, 0.42 * f]; });
-    p.array.set(base); g.computeVertexNormals(); const N = g.attributes.normal.array.slice(); const P = []; const Q = []; this.face = {}; let k = 0;
+    p.array.set(base); g.computeVertexNormals(); const N = upright(g.attributes.normal.array).slice(); const P = []; const Q = []; this.face = {}; let k = 0;
     for (const m in D) { // độ lệch pháp tuyến của từng nét mặt: cũng tính sẵn một lần
       const d = D[m]; const q = new Float32Array(n);
-      if (m[0] !== '_') { for (let i = 0; i < n; i++) p.array[i] = base[i] + d[i]; g.computeVertexNormals(); const v = g.attributes.normal.array; for (let i = 0; i < n; i++) q[i] = v[i] - N[i]; if (++k % 4 === 0) yield; }
+      if (m[0] !== '_') { for (let i = 0; i < n; i++) p.array[i] = base[i] + d[i]; g.computeVertexNormals(); const v = upright(g.attributes.normal.array); for (let i = 0; i < n; i++) q[i] = v[i] - N[i]; if (++k % 4 === 0) yield; }
       this.face[m] = P.length; P.push(new BufferAttribute(d, 3)); Q.push(new BufferAttribute(q, 3));
     }
     p.array.set(base); g.attributes.normal.array.set(N); g.morphAttributes.position = P; g.morphAttributes.normal = Q; g.morphTargetsRelative = true; this.headMesh.updateMorphTargets(); this.morph = null;
@@ -452,7 +429,7 @@ export class Character {
     } else r = this._act(emo, t);
     this._card(emo, t); if (quick) return r.m; // chỉ cần xương + mức biến dạng (tính nhịp quay)
     this._applyFace(r.m, r.tongue);
-    if (this.fxKind !== emo) { this._clearFx(); this.fxKind = emo; if (EMO_FX[emo]) EMO_FX[emo].make(fx); }
+    if (this.fxKind !== emo) { this._clearFx(); this.fxKind = emo; if (EMO_FX[emo]) { EMO_FX[emo].make(fx); unify(fx); } }
     fx.visible = show > 0.35; fx.scale.setScalar(0.62 * cl(show * 1.5 - 0.5, 0.01)); if (EMO_FX[emo]) EMO_FX[emo].at(fx.children, Math.max(0, t));
   }
 
@@ -473,7 +450,7 @@ export class Character {
     let show = 1; const k = L.k0 && from ? (now - L.k0) / (emo === 'happy' ? 360 : 400) : 1;
     if (k < 1) { const q = k * k * (3 - 2 * k); r = this._mix(from, this._grab(r), q); show = k; } else L.from = null;
     this.shown = r; this._card(emo, t); this._applyFace(r.m, r.tongue);
-    if (this.fxKind !== emo) { this._clearFx(); this.fxKind = emo; if (EMO_FX[emo]) EMO_FX[emo].make(fx); }
+    if (this.fxKind !== emo) { this._clearFx(); this.fxKind = emo; if (EMO_FX[emo]) { EMO_FX[emo].make(fx); unify(fx); } }
     if (EMO_FX[emo]) { fx.visible = show > 0.3; fx.scale.setScalar(0.62 * cl(show * 1.5 - 0.5, 0.01)); EMO_FX[emo].at(fx.children, t); }
   }
 
@@ -610,7 +587,7 @@ export class Character {
 
   dispose() {
     this.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
-    this.own.forEach((m) => { ['map', 'bumpMap'].forEach((k) => { if (m[k] && m[k] !== strandTex) m[k].dispose(); }); m.dispose(); });
+    this.own.forEach((m) => { ['map', 'bumpMap'].forEach((k) => { if (m[k] && m[k] !== strandTex && m[k] !== WHITE) m[k].dispose(); }); m.dispose(); });
     if (this.skel) this.skel.dispose();
   }
 }
