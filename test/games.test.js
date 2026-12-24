@@ -1355,6 +1355,12 @@ test('Nhân vật 3D: tự chọn mức vẽ theo sức máy', async () => {
   assert.ok(run(8, (t) => [[400, 220, 110, 20][t] || 20, 3]) >= TIERS.length, 'máy không có chip đồ hoạ: về cách quay sẵn');
 });
 
+test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
+  const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+  assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);
+  assert.match(rd('src/table3d/index.js'), /anim\.sync\(snap, hints \|\| \{\}\);\s*scene\.repaint\(\);/);
+});
+
 test('Nhân vật 3D: gộp chất liệu (Safari nghẽn khi biên dịch nhiều), khung hỏng không được hiện', async () => {
   const imp = (f) => import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', f)).href);
   const { pack, lift } = await imp('char-mat.js'); const { Live } = await imp('chars-live.js');

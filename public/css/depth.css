@@ -535,7 +535,7 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 .c3d[data-emo="happy"]::before { background: radial-gradient(circle, rgba(255, 214, 80, .95) 45%, rgba(255, 170, 40, .45) 60%, transparent 72%); }
 .c3d[data-emo="smug"]::before { background: radial-gradient(circle, rgba(255, 170, 60, .85) 45%, rgba(255, 90, 40, .35) 60%, transparent 72%); }
 .c3d[data-emo="sad"]::before { background: radial-gradient(circle, rgba(70, 110, 190, .8) 45%, rgba(40, 70, 140, .35) 60%, transparent 72%); }
-.c3d[data-emo="nervous"]::before { background: radial-gradient(circle, rgba(255, 80, 70, .8) 45%, rgba(220, 40, 40, .3) 60%, transparent 72%); animation-duration: .3s; }
+.c3d[data-emo="nervous"]::before { background: radial-gradient(circle, rgba(255, 80, 70, .8) 45%, rgba(220, 40, 40, .3) 60%, transparent 72%);  }
 .c3d[data-emo="thinking"]::before { content: none; }
 @keyframes c3Aura { from { transform: scale(.92); opacity: .65; } to { transform: scale(1.1); opacity: 1; } }
 
@@ -546,16 +546,17 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 /* ô ghế giữ chiều cao như cũ, người nhô lên phía trên nên bố cục bàn không xô lệch */
 .c3d-on .seat-av { --fw: var(--seat-w); display: flex; align-items: flex-end; justify-content: center; width: var(--seat-w); height: 56px; border-radius: 0; box-shadow: none !important; animation: none !important; }
 .c3d-on .seat.me .seat-av { --fw: calc(var(--seat-w) * .86); }
-.c3d-on .seat-av::before { content: ''; position: absolute; left: 50%; bottom: -6px; width: 118%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(0, 0, 0, .42), transparent 66%); }
-.c3d-on .seat.turn .seat-av::before { background: radial-gradient(circle, rgba(255, 224, 120, .85), rgba(255, 190, 60, .34) 42%, transparent 68%); animation: c3Turn 1s ease-in-out infinite alternate; }
-.c3d-on .seat.turn .seat-av::after { content: none; }
+.c3d-on .seat-av::before { content: ''; position: absolute; left: 50%; bottom: -6px; width: 118%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(0, 0, 0, .3), transparent 66%); }
+.c3d-on .seat.turn .seat-av .c3d { will-change: auto; }
+/* quầng vàng tới lượt là lớp riêng, hiện dần và tắt dần: không đổi đột ngột vàng ↔ đen sau lưng nhân vật mỗi lần đổi lượt */
+.c3d-on .seat .seat-av::after { content: ''; position: absolute; inset: auto; left: 50%; bottom: -6px; width: 118%; height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); border: 0; border-radius: 50%; box-shadow: none; z-index: -1; pointer-events: none; animation: none; background: radial-gradient(circle, rgba(255, 224, 120, .95), rgba(255, 190, 60, .45) 42%, transparent 68%); opacity: 0; transition: opacity .45s ease; }
+.c3d-on .seat.turn .seat-av::after { opacity: 1; }
 /* hình phẳng giữ chỗ trong lúc chờ bản 3D: ngồi đúng giữa ghế */
 .c3d-on :is(.seat-av, .pill-av, .cn-av, .oq-hud) .c3d > svg.avatar-svg { position: absolute; left: 50%; bottom: 4%; width: 74%; height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); }
 /* Xì Dách: người chơi ngồi nửa người sau xấp bài của mình */
 .xd-av { display: inline-flex; flex: none; } .xd-av.me { margin-right: 2px; }
 .c3d-on .xd-av { --fw: 66px; align-items: flex-end; height: 62px; } .c3d-on .xd-av.me { --fw: 76px; height: 70px; }
 .c3d-on .xd-seat { padding-top: 14px; } .c3d-on .xd-shead { gap: 8px; }
-@keyframes c3Turn { from { opacity: .55; } to { opacity: 1; } }
 .c3d-on .seat .count-badge { z-index: 3; left: 4px; right: auto; top: auto; bottom: 8px; }
 .c3d-on .ct-table { margin-top: 118px; margin-bottom: 30px; }
 @media (min-width: 701px) { .c3d-on .ct-table:not(.pk) { margin-bottom: 64px; } .c3d-on .ct-table:not(.pk) .seat.me { --seat-w: 100px; margin-top: 50px; } }
@@ -590,3 +591,10 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
   .c3d-on .oq-hud .pill-av { --fw: 66px; display: block; position: absolute; bottom: calc(100% - 4px); left: 10px; }
   .c3d-on .oq-hud .oq-pill.me .pill-av { left: auto; right: 10px; }
 }
+
+/* ----- Bảng thử trên máy thật (?thu, js/thu.js) ----- */
+.thu-box { position: fixed; left: 6px; bottom: 6px; z-index: 300; display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 10px; background: #111; color: #fff; font: 600 11px/1.25 sans-serif; }
+.thu-box button { width: 38px; height: 38px; border: 1px solid #888; border-radius: 8px; background: #333; color: #fff; font: 700 16px sans-serif; }
+.thu-box button.on { background: #ffd23f; color: #111; }
+.thu-2 .seat::before, .thu-2 .seat::after, .thu-2 .seat-av::before, .thu-2 .seat-av::after, .thu-2 .c3d::before { content: none !important; }
+.thu-2 .seat, .thu-2 .seat * { animation: none !important; filter: none !important; transition: none !important; will-change: auto !important; }

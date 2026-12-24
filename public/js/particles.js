@@ -30,6 +30,7 @@
     }
   }
   function add(p) {
+    if (window.Thu && Thu.noFx) return;
     if (parts.length >= MAX) parts.shift();
     parts.push(p);
     if (!raf) { ensure(); cv.style.display = ''; last = performance.now(); raf = requestAnimationFrame(tick); }

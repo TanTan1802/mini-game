@@ -6,7 +6,7 @@ const CACHE = 'vct-' + VERSION;
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
   'css/style.css', 'css/depth.css', 'css/iso.css', 'js/iso.js',
-  'js/ice.js', 'js/net.js', 'js/sound.js', 'js/particles.js', 'js/season.js', 'js/avatar.js', 'js/emotions.js', 'js/art.js', 'js/ui.js', 'js/fx.js', 'js/table3d.js', 'js/chars3d.js', 'models/human.bin', 'js/table3d-engine.js',
+  'js/ice.js', 'js/net.js', 'js/sound.js', 'js/thu.js', 'js/particles.js', 'js/season.js', 'js/avatar.js', 'js/emotions.js', 'js/art.js', 'js/ui.js', 'js/fx.js', 'js/table3d.js', 'js/chars3d.js', 'models/human.bin', 'js/table3d-engine.js',
   'js/games/tienlen.js', 'js/games/samloc.js', 'js/games/poker.js', 'js/games/cangua.js', 'js/games/typhu.js', 'js/games/baucua.js', 'js/games/xidach.js', 'js/games/phom.js', 'js/games/oanquan.js',
   'js/tour.js', 'js/stats.js', 'js/replay.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    if (url.pathname.includes('/socket.io/')) return; // kết nối thời gian thực: không đụng tới
+    if (url.pathname.includes('/socket.io/') || url.pathname.endsWith('/version.txt')) return; // kết nối thời gian thực: không đụng tới
     e.respondWith(networkFirst(req));
   } else if (FONT_HOSTS.includes(url.hostname)) {
     // Phông chữ: lưu lần đầu rồi dùng mãi

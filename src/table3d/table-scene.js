@@ -134,7 +134,16 @@ export class TableScene {
     sc.near = 1; sc.far = this.D * 3;
     sc.updateProjectionMatrix();
     this.burst.setScale(Math.min(W, H));
-    this.needs = true;
+    this.needs = this.resized = true;
+  }
+
+  /** Đổi cỡ canvas thì trình duyệt xoá sạch hình: vẽ lại ngay trong cùng khung, không để lộ một khung trống */
+  repaint() {
+    if (!this.resized || this.lost) return;
+    this.resized = false;
+    if (this.onFrame) this.onFrame(false);
+    this.cards.flush();
+    this.renderer.render(this.scene, this.camera);
   }
 
   // ---------- Ánh xạ toạ độ DOM → thế giới ----------

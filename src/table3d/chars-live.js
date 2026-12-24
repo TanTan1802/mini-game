@@ -67,7 +67,7 @@ export const Live = {
       const L = st.L; if (!st.w) st.w = st.el.offsetWidth; if (!st.w) continue;
       // rảnh lâu: gãi đầu, ngáp, đẩy kính...; có người tới lượt: liếc sang
       if (st.emo === 'idle' && st.kind !== 'pawn') { if (L.emo !== 'idle') { if (this.clips[L.emo].once && now - L.t0 > this.clips[L.emo].ms) { this._go(L, 'idle', now); L.k0 = 0; L.cut = false; } } else if (L.look && now > L.look.at) { this._go(L, L.look.emo, now); L.look = null; } else if (now > L.fid) { this._go(L, 'fidget', now); L.fid = now + 9000 + Math.random() * 16000; } }
-      const ch = this._char(st.inf); if (ch.ready && (!st.cv || now - (st.at || 0) >= T.iv - 2)) list.push(st);
+      const ch = this._char(st.inf); if (ch.ready && !(st.cv && window.Thu && window.Thu.still) && (!st.cv || now - (st.at || 0) >= T.iv - 2)) list.push(st);
     }
     if (list.length && !this.pend) { // khung trước chưa xong thì chưa vẽ thêm
       list.sort((a, b) => (a.at || 0) - (b.at || 0)); list = list.slice(0, T.part < 1 ? Math.min(4, Math.max(1, Math.ceil(items.length * T.part))) : 8);

@@ -35,7 +35,7 @@
 
   /** Máy có nên chạy 3D không (theo cài đặt + khả năng máy). */
   function wanted() {
-    if (broken || pref === 'off' || !webgl()) return false;
+    if (broken || pref === 'off' || (window.Thu && Thu.flat) || !webgl()) return false;
     if (pref === 'on') return true;
     if (tooSlow) return false;
     const weak = soft || (navigator.deviceMemory && navigator.deviceMemory < 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
@@ -113,7 +113,7 @@
    */
   function sync(root, hints) {
     const game = document.body.dataset.game;
-    if (!GAMES[game] || !wanted()) { off(); return false; }
+    if (!GAMES[game] || !wanted() || (window.Thu && Thu.noCards)) { off(); return false; }
     curRoot = root;
     if (!engine) {
       pendingHints = merge(pendingHints, hints || {});
@@ -127,7 +127,7 @@
           return;
         }
         const h = pendingHints; pendingHints = null;
-        if (curRoot && wanted() && GAMES[document.body.dataset.game]) apply(curRoot, h);
+        if (curRoot && wanted() && !(window.Thu && Thu.noCards) && GAMES[document.body.dataset.game]) apply(curRoot, h);
       }).catch((err) => { broken = true; console.warn('Bàn 3D:', err); });
       return false;
     }
@@ -176,7 +176,7 @@
    * Các lần gọi trong cùng một nhịp được gộp thành một lần lăn (2 viên Cờ Tỷ Phú).
    */
   function dice(list) {
-    if (!wanted() || !list || !list.length) return false;
+    if (!wanted() || (window.Thu && Thu.noCards) || !list || !list.length) return false;
     if (!window.Table3DEngine) { preload(); return false; }
     try {
       if (!dicer) dicer = window.Table3DEngine.createDice({ lite: tooSlow, onLost: () => { broken = true; } });

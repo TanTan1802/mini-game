@@ -35,6 +35,7 @@ function create(host, opts = {}) {
       const big = document.documentElement.classList.contains('big-mode');
       if (big !== scene.big) { scene.big = big; scene.redrawAtlas(); }
       anim.sync(snap, hints || {});
+      scene.repaint();
       return true;
     },
     hover(key) { anim.hover(key); },
