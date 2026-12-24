@@ -108,12 +108,13 @@ export const Live = {
     for (const j of p.jobs) if (this.on.get(j.st.el) === j.st && j.st.L) this._show(j, p.need.w);
   },
 
-  /** Đưa một hình lên ghế. Khung trống hoặc tối sầm đột ngột là khung hỏng: bỏ, giữ hình đang có. */
+  /** Đưa một hình lên ghế. Khung trống hoặc tối sầm đột ngột là khung hỏng: bỏ, giữ hình đang có.
+   *  Giơ tay ăn mừng rồi hạ xuống thì độ phủ còn 0,59 và độ sáng còn 0,74 là chuyện thường, nên ngưỡng phải thấp hơn hẳn. */
   _show(j, W) {
     const { st, fw, fh } = j;
     if (!st.img || st.img.width !== fw || st.img.height !== fh) { st.img = new ImageData(fw, fh); st.img.u32 = new Uint32Array(st.img.data.buffer); }
     const { n, lum } = lift(this.raw, W, j.x, j.y, fw, fh, st.img.u32); const cov = n / (fw * fh);
-    if (cov < 0.02 || lum < 8 || (st.cv && st.cov && (cov < st.cov * 0.6 || lum < st.lum * 0.72) && (st.odd = (st.odd || 0) + 1) < 4)) { this.bad++; return; }
+    if (cov < 0.02 || lum < 8 || (st.cv && st.cov && (cov < st.cov * 0.45 || lum < st.lum * 0.6) && (st.odd = (st.odd || 0) + 1) < 4)) { this.bad++; return; }
     if (st.odd || !st.cov) { st.cov = cov; st.lum = lum; st.odd = 0; } else { st.cov += (cov - st.cov) * 0.2; st.lum += (lum - st.lum) * 0.2; }
     const cv = st.cv || document.createElement('canvas'); if (!st.cv) st.g = cv.getContext('2d', { willReadFrequently: true });
     if (cv.width !== fw || cv.height !== fh) { cv.width = fw; cv.height = fh; } if (!st.cv) { st.cv = cv; this._place(cv, st.kind, 'happy'); }
