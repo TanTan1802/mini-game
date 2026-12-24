@@ -1293,6 +1293,20 @@ test('Nhân vật 3D: mọi tóc / áo / phụ kiện / đạo cụ / tư thế 
     }
     c.dispose();
   }
+  // dựng trực tiếp: khung nào cũng có chuyển động, đổi màn diễn bất chợt cũng không nhảy tư thế
+  const CLIPS = { idle: { ms: 4600 }, happy: { ms: 1700 }, sad: { ms: 3400 }, thinking: { ms: 3600 }, smug: { ms: 3400 }, nervous: { ms: 1000 }, play: { ms: 950 }, pass: { ms: 1500 }, lookL: { ms: 2300 }, talk: { ms: 2200 } };
+  for (const cfg of [{ ...base, skin: 0 }, { ...base, skin: 2, prop: 2 }]) {
+    const c = new Character(cfg, A, H, true); let steps = 1; while (c.step()) steps++; assert.ok(steps > 8, 'dựng chia nhiều bước nhỏ');
+    const L = { emo: 'idle', t0: 0, ph: 0.2, sp: 1, k0: 0 }; let prev = null; let now = 0; let still = 0;
+    for (const emo of ['idle', 'thinking', 'play', 'idle', 'happy', 'sad', 'lookL', 'smug', 'talk', 'pass', 'thinking', 'idle']) {
+      if (now) Object.assign(L, { emo, t0: now, k0: now, cut: true });
+      for (let i = 0; i < 75; i++) {
+        now += 16; c.live(L, now, CLIPS); c.root.updateMatrixWorld(true); const p = ['head', 'handL', 'handR'].map((b) => c.B[b].localToWorld(new Vector3(0, 0.4, 0.4)));
+        if (prev) { const d = p.map((v, k) => v.distanceTo(prev[k])); assert.ok(Math.max(...d) < 0.42, `${emo} khung ${i}: nhảy ${Math.max(...d).toFixed(2)}`); if (Math.max(...d) < 1e-5) still++; } prev = p;
+      }
+    }
+    assert.strictEqual(still, 0, 'không có khung nào đứng im'); finite(c.root); c.dispose();
+  }
   // bật 3D: ô trống mang mã nhân vật; hình nhỏ vẫn là SVG
   A.use3d = true;
   const tag = A.svg({ acc: 7 }, { size: 58, emotion: 'happy', lazy: true });
@@ -1323,6 +1337,17 @@ test('Cảm xúc nhân vật: đánh bài, bỏ lượt, chặt heo, ăn phỏm,
   check('đổ xúc xắc', { game: 'cangua', turn: 'a' }, { rollId: 1 }, { rollId: 2, turn: null }, ['roll', null]);
   Avatar.use3d = false; // nhân vật phẳng không có động tác tay
   check('bản phẳng', tl, {}, { turn: 'b', players: P({ a: { count: 10 } }) }, [null, 'thinking']);
+});
+
+test('Nhân vật 3D: tự chọn mức vẽ theo sức máy', async () => {
+  const { Governor, TIERS, pack } = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', 'chars-live.js')).href);
+  const run = (n, f, tier) => { const g = new Governor(tier); for (let i = 0; i < n; i++) g.window(...f(g.tier)); return g.tier; };
+  assert.strictEqual(run(60, () => [16.7, 2]), 0, 'máy khoẻ giữ mức cao nhất');
+  assert.strictEqual(run(60, () => [33.3, 2]), 0, 'màn hình khoá 30 hình/giây: không đổ lỗi cho nhân vật');
+  assert.strictEqual(run(60, (t) => [[40, 20, 17, 17][t], 3]), 1, 'giảm một mức là đủ thì dừng ở đó');
+  assert.ok(run(8, (t) => [[400, 220, 110, 20][t] || 20, 3]) >= TIERS.length, 'máy không có chip đồ hoạ: về cách quay sẵn');
+  const L = [[300, 200], [600, 300], [300, 250], [900, 100]].map(([fw, fh]) => ({ fw, fh })); const s = pack(L);
+  L.forEach((a, i) => { assert.ok(a.x + a.fw <= s.w && a.y + a.fh <= s.h); L.slice(i + 1).forEach((b) => assert.ok(a.x + a.fw <= b.x || b.x + b.fw <= a.x || a.y + a.fh <= b.y || b.y + b.fh <= a.y, 'ô không chồng nhau')); });
 });
 
 test('Nhân vật 3D: đối tượng dựng hình (renderer, cảnh, nhóm xoay...) không bị ghi đè tên', () => {

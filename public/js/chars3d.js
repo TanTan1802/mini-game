@@ -50,7 +50,7 @@
     Particles.sparkle(r, 8);
   }
 
-  window.Chars3D = { check, get on() { return !!stage; }, debug() { return stage ? stage.debug() : null; } };
+  window.Chars3D = { check, get stage() { return stage; }, get on() { return !!stage; }, debug() { return stage ? stage.debug() : null; } };
   // Chờ UI đo xong tốc độ máy (UI.detectQuality ~3 giây đầu) rồi mới nạp; đổi chế độ Nhẹ/Đẹp thì xét lại
   window.addEventListener('load', () => {
     setTimeout(check, /[?&]c3d\b/.test(location.search) ? 0 : 3000);

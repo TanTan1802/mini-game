@@ -98,9 +98,10 @@ export class Hair {
   }
 
   /** Rải n lọn đều trên da đầu; F(d) là hướng chảy, len(d) độ dài, lift(t, d) độ phồng. */
-  groom(o) {
+  * groom(o) {
     const n = Math.round((o.n || 260) * 1.7); const seg = o.seg || 9;
     for (let i = 0; i < n; i++) {
+      if (i % 140 === 139) yield;
       const y = 1 - (i + 0.5) / n * (1.62); const az = ((i * 2.39996 + rnd() * 0.12) % (PI * 2)) - PI;
       if (y < Hair.line(az, o) + (o.inset ?? 0.02)) continue;
       const r = Math.sqrt(1 - y * y); const d = new Vector3(Math.sin(az) * r, y, Math.cos(az) * r);
@@ -133,35 +134,36 @@ export class Hair {
 const v3 = (x, y, z) => new Vector3(x, y, z);
 
 /** Dựng kiểu tóc. style: 0 ngắn, 1 dựng, 2 dài, 3 búi, 4 xoăn, 5 bob, 6 rẽ ngôi, 7 trọc. hat: đang đội mũ → chỉ còn phần dưới vành. */
-export function buildHair(H, style, hat, female) {
+export function* buildHair(H, style, hat, female) {
   if (style === 7) return false;
   const hatSkip = (d) => hat && d.y > 0.62;
   const flatLift = (a) => (hat ? () => 1.045 : a);
   const soft = female ? { burn: -0.12, nape: -0.5 } : {};
   if (style === 0) { // ngắn, mái chải lệch tự nhiên
-    H.cap(soft);
-    H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.45 ? 0.17 : 0.115), len: (d) => (d.y > 0.5 ? 1.2 - 0.3 * Math.max(0, d.z) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.45 ? 0.02 + 0.15 * Math.sin(Math.min(1, 0.12 + t * 0.95) * PI) : 0.015 * (1 - t))),
+    yield; H.cap(soft);
+    yield; yield* H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.45 ? 0.17 : 0.115), len: (d) => (d.y > 0.5 ? 1.2 - 0.3 * Math.max(0, d.z) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.45 ? 0.02 + 0.15 * Math.sin(Math.min(1, 0.12 + t * 0.95) * PI) : 0.015 * (1 - t))),
       F: (d) => (d.y > 0.45 && d.z > -0.35 ? v3(0.75, -0.15, 0.85) : v3(0, -1, d.z > 0 ? -0.25 : 0)) });
   } else if (style === 1) { // dựng, vuốt ngược
-    H.cap(soft);
-    H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.4 ? 0.17 : 0.11), len: (d) => (d.y > 0.4 ? 0.95 : 0.32), mess: 0.5, lift: flatLift((t, d) => 1.05 + (d.y > 0.4 ? t * (0.3 + 0.32 * Math.max(0, d.z + 0.25)) : 0.02 * t)),
+    yield; H.cap(soft);
+    yield; yield* H.groom({ ...soft, n: 420, skip: hatSkip, w: (d) => (d.y > 0.4 ? 0.17 : 0.11), len: (d) => (d.y > 0.4 ? 0.95 : 0.32), mess: 0.5, lift: flatLift((t, d) => 1.05 + (d.y > 0.4 ? t * (0.3 + 0.32 * Math.max(0, d.z + 0.25)) : 0.02 * t)),
       F: (d) => (d.y > 0.4 ? v3(d.x * 0.25, 0.5, -0.75) : v3(0, -1, -0.35)) });
   } else if (style === 2) { // dài, rẽ giữa, buông qua vai
-    H.cap({ burn: -0.1, nape: -0.6 });
-    H.groom({ burn: -0.12, nape: -0.6, n: 400, skip: hatSkip, w: 0.19, seg: 16, hang: -0.12, mess: 0.08, curl: 0.012, len: (d) => 3.5 + (d.z > 0.2 ? -0.5 : 0.35), lift: flatLift((t) => 1.06 + 0.13 * Math.min(1, t * 5)),
+    yield; H.cap({ burn: -0.1, nape: -0.6 });
+    yield; yield* H.groom({ burn: -0.12, nape: -0.6, n: 400, skip: hatSkip, w: 0.19, seg: 16, hang: -0.12, mess: 0.08, curl: 0.012, len: (d) => 3.5 + (d.z > 0.2 ? -0.5 : 0.35), lift: flatLift((t) => 1.06 + 0.13 * Math.min(1, t * 5)),
       F: (d) => v3((d.x >= 0 ? 1 : -1) * 0.9, -0.9, -0.42 - 0.3 * Math.max(0, d.z)),
       fall: (p, t, d) => { const back = d.z < 0.35; if (back) { p.z -= 0.012; } else { p.z += 0.03; } p.x *= 1.006; } });
   } else if (style === 3) { // búi cao, vuốt hết lên
-    H.cap({ burn: -0.05, nape: -0.55 });
+    yield; H.cap({ burn: -0.05, nape: -0.55 });
     const top = v3(0, 0.86, -0.5).normalize();
-    H.groom({ burn: -0.05, nape: -0.55, n: 380, skip: hatSkip, w: 0.13, flat: 0.3, mess: 0.05, len: (d) => Math.acos(cl(d.dot(top), -1, 1)) * 1.12, lift: () => 1.05, F: (d) => top.clone().sub(d) });
+    yield; yield* H.groom({ burn: -0.05, nape: -0.55, n: 380, skip: hatSkip, w: 0.13, flat: 0.3, mess: 0.05, len: (d) => Math.acos(cl(d.dot(top), -1, 1)) * 1.12, lift: () => 1.05, F: (d) => top.clone().sub(d) });
     const c = H.at(top, 1.24); const bun = (n, r) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2; const pts = []; for (let k = 0; k <= 9; k++) { const t = k / 9; const b = a + t * 2.6; const h = Math.sin(t * PI); pts.push(v3(c.x + Math.cos(b) * r * (0.35 + 0.65 * h), c.y + (t - 0.45) * r * 1.35, c.z + Math.sin(b) * r * (0.35 + 0.65 * h))); } const C0 = H.C; H.C = c; H.tuft(pts, 0.17, { flat: 0.6 }); H.C = C0; } };
     if (!hat) bun(20, 0.42);
     [-1, 1].forEach((s) => H.grow(v3(s * 0.86, 0.34, 0.48).normalize(), 1.15, { w: 0.055, F: () => v3(s * 0.15, -1, 0.05), hang: 0.1, mess: 0.1, lift: () => 1.07 }));
   } else if (style === 4) { // xoăn bồng
-    H.cap(soft);
+    yield; H.cap(soft);
     const n = 400;
     for (let i = 0; i < n; i++) {
+      if (i % 100 === 99) yield;
       const y = 1 - (i + 0.5) / n * 1.55; const az = ((i * 2.39996) % (PI * 2)) - PI; if (y < Hair.line(az, { ...soft, burn: female ? -0.25 : 0 }) + 0.02 || (hat && y > 0.6)) continue;
       const r = Math.sqrt(1 - y * y); const d = v3(Math.sin(az) * r, y, Math.cos(az) * r); const up = hat ? 1.08 : 1.1 + 0.16 * sm(-0.3, 0.6, y) + (female ? 0.08 : 0) + rnd() * 0.07; const c = H.at(d, up);
       const e1 = new Vector3().crossVectors(d, v3(0.3, 1, 0.2)).normalize(); const e2 = new Vector3().crossVectors(d, e1); const ph = rnd() * 6; const R = 0.075 + rnd() * 0.05; const pts = [];
@@ -169,16 +171,16 @@ export function buildHair(H, style, hat, female) {
       H.tuft(pts, 0.082, { flat: 0.9, vary: 0.5 });
     }
   } else if (style === 5) { // bob mái ngang
-    H.cap({ burn: -0.1, nape: -0.55 });
-    H.groom({ burn: -0.12, nape: -0.55, front: 0.6, n: 420, skip: (d) => hatSkip(d) || (d.z > 0.5 && d.y < 0.66 && Math.abs(d.x) < 0.5), w: 0.18, seg: 13, hang: -0.15, mess: 0.05, blunt: true, len: (d) => 1.0 + Math.acos(cl(-d.y, -1, 1)) * 0.66, lift: flatLift((t) => 1.06 + 0.15 * Math.min(1, t * 3)),
+    yield; H.cap({ burn: -0.1, nape: -0.55 });
+    yield; yield* H.groom({ burn: -0.12, nape: -0.55, front: 0.6, n: 420, skip: (d) => hatSkip(d) || (d.z > 0.5 && d.y < 0.66 && Math.abs(d.x) < 0.5), w: 0.18, seg: 13, hang: -0.15, mess: 0.05, blunt: true, len: (d) => 1.0 + Math.acos(cl(-d.y, -1, 1)) * 0.66, lift: flatLift((t) => 1.06 + 0.15 * Math.min(1, t * 3)),
       F: (d) => (d.z > 0 ? v3((d.x >= 0 ? 1 : -1) * 1.5, -0.7, -0.75) : v3(d.x * 1.2, -1, d.z * 0.5)), fall: (p, t) => { if (t > 0.75) p.x *= 0.985; } });
     if (!hat) for (let i = -9; i <= 9; i++) { const x = i / 9 * 0.62; H.grow(v3(x * 0.72, 0.9, 0.42).normalize(), 1.0 - Math.abs(x) * 0.08, { w: 0.115, blunt: true, mess: 0.03, F: (d) => v3(x * 0.55, -0.75, 0.5), lift: (t) => 1.09 + 0.05 * Math.sin(t * PI) }); }
   } else if (style === 6) { // rẽ ngôi, chải bóng
-    H.cap(soft);
+    yield; H.cap(soft);
     const px = 0.38;
-    H.groom({ ...soft, n: 440, skip: hatSkip, w: (d) => (d.y > 0.35 ? 0.16 : 0.11), mess: 0.08, len: (d) => (d.y > 0.35 ? 1.3 - 0.75 * Math.max(0, Math.abs(d.x) - 0.25) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.35 && d.x < px ? 0.16 * Math.sin(Math.min(1, t * 0.9 + 0.1) * PI) : 0.03)),
+    yield; yield* H.groom({ ...soft, n: 440, skip: hatSkip, w: (d) => (d.y > 0.35 ? 0.16 : 0.11), mess: 0.08, len: (d) => (d.y > 0.35 ? 1.3 - 0.75 * Math.max(0, Math.abs(d.x) - 0.25) : 0.42), lift: flatLift((t, d) => 1.05 + (d.y > 0.35 && d.x < px ? 0.16 * Math.sin(Math.min(1, t * 0.9 + 0.1) * PI) : 0.03)),
       F: (d, d0) => (d0.y <= 0.35 ? v3(0, -1, -0.3) : d0.x > px ? v3(1, -0.8, -0.45) : v3(-1, 0.05 - Math.max(0, -d.x) * 0.9, -0.3)) });
   }
-  if (hat && (style === 0 || style === 1 || style === 6)) H.groom({ ...soft, n: 260, skip: (d) => d.y > 0.5, w: 0.11, len: () => 0.34, F: () => v3(0, -1, -0.2), lift: () => 1.04 });
+  if (hat && (style === 0 || style === 1 || style === 6)) yield* H.groom({ ...soft, n: 260, skip: (d) => d.y > 0.5, w: 0.11, len: () => 0.34, F: () => v3(0, -1, -0.2), lift: () => 1.04 });
   return true;
 }

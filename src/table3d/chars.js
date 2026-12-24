@@ -6,6 +6,7 @@ import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLi
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Character, ONCE } from './char-model.js';
 import { parseHuman } from './human.js';
+import { Live, Governor } from './chars-live.js';
 
 /** Màn diễn: số khung hình, thời lượng một vòng (ms) */
 export const CLIPS = {
@@ -62,7 +63,7 @@ export class CharStage {
   constructor(o) {
     this.o = o;
     this.A = o.Avatar;
-    const r = this.renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+    const r = this.renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
     r.setPixelRatio(1);
     r.setClearColor(0, 0);
     r.autoClear = false;
@@ -78,6 +79,10 @@ export class CharStage {
     this.live = document.getElementsByClassName('c3d');
     this.raf = 0; this.gap = 0; this.nextBake = 0; this.gone = new Set(); this.sumDt = 0; this.cntDt = 0; this.ema = 16; this.last = 0; this.calm = false;
     this._tick = this._tick.bind(this);
+    // dựng trực tiếp (chars-live.js); C3D_LIVE = 0/1 để ép khi thử
+    this.lv = window.C3D_LIVE !== 0; this.gov = new Governor(LOW ? 1 : 0); this.clips = CLIPS; this.viewOf = viewOf; this.masks = new Map();
+    this.make = []; this.gid = this.scanNo = this.quiet = this.js = this.wt = this.wn = 0;
+    this.io = new IntersectionObserver((es) => { for (const e of es) { const st = this.on.get(e.target); if (st) st.away = !e.isIntersecting; } this.wake(); }, { rootMargin: '60px' });
     fetch(o.model || 'models/human.bin').then((x) => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }).then((b) => { this.H = parseHuman(b); this.wake(); }).catch((e) => { if (!this.dead) { console.warn('Không tải được lưới nhân vật:', e); if (o.onLost) o.onLost(); } });
     this.mo = new MutationObserver(() => this.scan());
     this.mo.observe(document.body, { childList: true, subtree: true });
@@ -85,7 +90,7 @@ export class CharStage {
   }
 
   stop() {
-    this.mo.disconnect();
+    this.mo.disconnect(); this.io.disconnect();
     cancelAnimationFrame(this.raf); this.raf = 0; this.dead = true;
     for (const s of this.sheets.values()) s.canvas.width = 0;
     for (const c of this.chars.values()) c.dispose();
@@ -96,7 +101,7 @@ export class CharStage {
   // ---------- Theo dõi trang ----------
   scan() {
     if (this.dead) return;
-    let fresh = false;
+    let fresh = false; this.scanNo++;
     for (let i = 0; i < this.live.length; i++) { const el = this.live[i]; if (!this.on.has(el)) { this._mount(el); fresh = true; } }
     if (fresh) this.wake();
   }
@@ -114,10 +119,11 @@ export class CharStage {
     st.anim = !!el.closest(ANIM);
     st.liveView = !!el.closest('.ae-preview');
     st.kind = !inf.full ? (el.closest(HALF) ? 'half' : 'bust') : el.closest('.pawn') ? 'pawn' : st.liveView || el.closest('.bc-dealer, .xd-dfig') ? 'three' : 'full';
-    if (st.kind !== 'half' && ONCE.includes(st.emo)) st.emo = 'idle'; // động tác tay chỉ dành cho người ngồi quanh bàn
+    if (st.kind !== 'half' && !(this.lv && st.kind === 'three') && ONCE.includes(st.emo)) st.emo = 'idle'; // động tác tay chỉ dành cho người ngồi quanh bàn
     st.fid = st.t0 + 7000 + Math.random() * 16000;
     if (old && (old.kind !== st.kind || !st.anim)) old = null;
-    if (st.liveView || !this._ready(st, old)) {
+    if (this._isLive(st)) this._liveMount(st);
+    else if (st.liveView || !this._ready(st, old)) {
       if (st.liveView && this.lastLive) { el.appendChild(this.lastLive); st.ghost = this.lastLive; this.lastLive = null; } else if (!st.cv) el.appendChild(this.A.node(el.dataset.av3)); // hình phẳng giữ chỗ
     }
     if (st.kind === 'half' && st.emo === 'thinking' && !(old && old.emo === 'thinking')) this.upNow = { st, at: st.t0 + 350 }; // có người mới tới lượt
@@ -136,8 +142,9 @@ export class CharStage {
     const { st } = this.upNow; this.upNow = null; if (this.calm || !st.el.isConnected) return;
     const x = st.el.getBoundingClientRect().left;
     for (const o of this.on.values()) {
-      if (o === st || o.kind !== 'half' || !o.vis || !o.cur || o.emo !== 'idle' || o.cur.s.emo !== 'idle' || Math.random() < 0.3) continue;
+      if (o === st || o.kind !== 'half' || !o.vis || !(o.cur || o.L) || o.emo !== 'idle' || (o.L ? o.L.emo : o.cur.s.emo) !== 'idle' || Math.random() < 0.3) continue;
       const d = x - o.el.getBoundingClientRect().left; if (Math.abs(d) < 40) continue;
+      if (o.L) { o.L.look = { emo: d < 0 ? 'lookL' : 'lookR', at: now + Math.random() * 500 }; continue; }
       const s = this._sheet(o, d < 0 ? 'lookL' : 'lookR', true); if (s && s.done >= s.tot) o.look = { s, at: now + Math.random() * 500 };
     }
   }
@@ -263,25 +270,29 @@ export class CharStage {
     const dt = Math.min(200, now - (this.last || now)); this.last = now;
     if (dt) this.ema += (dt - this.ema) * 0.02;
     if (dt) { this.sumDt += dt; this.cntDt++; }
-    if (this.ema > 34 && !this.jobs.length) this.calm = true; else if (this.ema < 22) this.calm = false; // máy đuối: chỉ người tới lượt / đang có cảm xúc cử động
-    let again = false;
+    if (this.ema > 34 && !this.jobs.length) this.calm = true; else if (this.ema < 22) this.calm = false; // máy đuối: người đứng chơi cử động thưa nhịp hơn
+    let again = false; const items = [];
     // nửa giây một lần: ô nào đang ẩn (màn hình khác) thì thôi cử động, thôi quay phim
     const look = now - (this.lookAt || 0) > 500;
     if (look) { this.lookAt = now; for (const s of this.sheets.values()) s.seen = false; this.bases = new Set(); }
     for (const [el, st] of this.on) {
-      if (!el.isConnected) { this._unmount(st); this.on.delete(el); continue; }
+      if (!el.isConnected) { this._unmount(st); this.io.unobserve(el); this.on.delete(el); continue; }
       if (!st.inf) continue;
-      if (look || st.vis === undefined) st.vis = el.offsetWidth > 0;
+      if (look || st.vis === undefined) { const w = el.offsetWidth; st.vis = w > 0; if (st.L && w) st.w = w; }
       if (look && st.vis && st.sheet) this.bases.add(st.sheet.base);
       if (!st.vis) { st.wait = true; continue; }
       st.wait = false;
       if (st.liveView) { this._liveFrame(st, now); again = true; continue; }
+      if (this._isLive(st)) { if (!st.L) this._liveMount(st); if (!st.away) { items.push(st); again = true; } continue; }
       if (!st.cur || (st.sheet !== st.cur.s && st.old)) { again = true; if (!this._ready(st) && st.cur && st.cv) this._paint(st, now); continue; }
       if (!st.anim) { if (st.cur.s.done && !st.still) { st.still = true; this._paint(st, now); } continue; }
       again = true;
-      if (this.calm && st.cur.s.emo === 'idle' && !st.gh && !el.closest('.turn')) continue;
+      if (this.calm && st.cur.s.emo === 'idle' && !st.gh && now - (st.pt || 0) < 110) continue; // thưa nhịp, không đứng hình
+      st.pt = now;
       this._paint(st, now);
     }
+    if (this.make.length) { this._making(); again = true; }
+    if (items.length) this._liveTick(items, now, dt);
     if (this.upNow && performance.now() > this.upNow.at) this._glance(performance.now());
     if (look) { for (const s of this.sheets.values()) s.seen = this.bases.has(s.base); this._warm(); }
     this._bake();
@@ -292,7 +303,7 @@ export class CharStage {
 
   /** Lúc rảnh: quay sẵn từng màn diễn cho người đang ngồi trong ván */
   _warm() {
-    if (this.calm || this.gap > 400 || !this.H || this.jobs.some((j) => j.seen)) return;
+    if (this.lv || this.calm || this.gap > 400 || !this.H || this.jobs.some((j) => j.seen)) return;
     let sum = 0; for (const s of this.sheets.values()) sum += s.bytes;
     for (const emo of warmList()) for (const st of this.on.values()) {
       if (!st.vis || !st.anim || !st.cur || (st.kind !== 'half' && !(st.kind === 'full' && emo === 'fidget' && !LOW)) || this._sheet(st, emo, true)) continue;
@@ -346,27 +357,42 @@ export class CharStage {
   _char(inf) {
     let c = this.chars.get(inf.id);
     if (!c) {
-      c = new Character(inf.c, this.A, this.H);
-      const done = () => { c.ready = true; this.wake(); };
-      this.renderer.compileAsync(c.root, this.cam, this.scene).then(done, done);
-      if (this.chars.size > 7) { const [k, old] = this.chars.entries().next().value; old.dispose(); this.chars.delete(k); }
+      c = new Character(inf.c, this.A, this.H, true); this.make.push(c);
+      if (this.chars.size > 11) { const [k, old] = this.chars.entries().next().value; old.gone = true; old.dispose(); this.chars.delete(k); }
     } else this.chars.delete(inf.id);
     this.chars.set(inf.id, c); // mới dùng → xuống cuối hàng
     return c;
   }
 
+  /** Dựng dần các nhân vật mới: mỗi khung hình tối đa vài mili giây, xong thì biên dịch shader ngầm */
+  _making() {
+    const t0 = performance.now(); this.quiet = Math.max(this.quiet, t0 + 500);
+    while (this.make.length && performance.now() - t0 < 4) {
+      const c = this.make[0]; if (c.gone) { this.make.shift(); continue; }
+      if (c.step()) continue;
+      this.make.shift(); const done = () => { c.ready = true; this.wake(); };
+      this.renderer.compileAsync(c.root, this.cam, this.scene).then(done, done); return;
+    }
+  }
+
   _render(ch, kind, emo, t, fw, fh, yaw = 0) {
     const r = this.renderer;
     if (fw > this.gw || fh > this.gh) { this.gw = Math.max(this.gw, fw); this.gh = Math.max(this.gh, fh); r.setSize(this.gw, this.gh, false); }
-    const V = viewOf(kind, emo); const cam = this.cam;
+    const V = viewOf(kind, emo);
     ch.chibi = V.chibi || 1; ch.pose(emo, t);
-    this.turn.clear(); this.turn.add(ch.root); this.turn.rotation.y = yaw;
+    this._shoot(ch, V, fw, fh, 0, 0, yaw);
+  }
+
+  /** Chụp nhân vật (đã tạo dáng) vào vùng x, y (tính từ đáy) của canvas chung */
+  _shoot(ch, V, fw, fh, x, y, yaw = 0) {
+    const r = this.renderer; const cam = this.cam;
+    if (this.turn.children[0] !== ch.root) { this.turn.clear(); this.turn.add(ch.root); } this.turn.rotation.y = yaw;
     const H = V.unit * V.ar; const half = H * (1 + V.t + V.b) / 2; const cy = V.cy + H * (V.t - V.b) / 2; const cx = V.unit * (V.r - V.l) / 2;
     const d = half / TAN;
     cam.aspect = fw / fh; cam.position.set(cx, cy + d * 0.045, d); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
     // bóng đổ chỉ tính vừa vùng đang quay: nét hơn mà nhẹ hơn
     const key = this.scene.userData.key; const near = V.unit < 3; if (key && this.near !== near) { this.near = near; Object.assign(key.shadow.camera, near ? { left: -2.1, right: 2.1, top: 2.2, bottom: -3 } : { left: -4, right: 4, top: 4, bottom: -7 }); key.shadow.camera.updateProjectionMatrix(); }
-    r.setScissorTest(true); r.setViewport(0, 0, fw, fh); r.setScissor(0, 0, fw, fh);
+    r.setScissorTest(true); r.setViewport(x, y, fw, fh); r.setScissor(x, y, fw, fh);
     r.clear();
     r.render(this.scene, cam);
   }
@@ -389,12 +415,17 @@ export class CharStage {
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + fw, y); g.lineTo(x + fw, cy); g.lineTo(cx + R, cy); g.arc(cx, cy, R, 0, Math.PI); g.lineTo(x, cy); g.closePath(); g.clip();
     }
     g.drawImage(src, 0, sy, fw, fh, x, y, fw, fh);
-    this._fade(g, x, y, fw, fh, VIEW[s.kind].fade);
-    if (s.kind === 'half') for (const e of [0, 1]) { // tay vươn quá khung thì mờ dần, không bị cắt ngang
+    this._edges(g, x, y, fw, fh, s.kind, VIEW[s.kind].fade);
+    g.restore();
+  }
+
+  /** Mờ mép dưới, và hai bên nếu là nửa người */
+  _edges(g, x, y, fw, fh, kind, k) {
+    this._fade(g, x, y, fw, fh, k);
+    if (kind === 'half') for (const e of [0, 1]) { // tay vươn quá khung thì mờ dần, không bị cắt ngang
       const w = fw * 0.07; const gr = g.createLinearGradient(e ? x + fw : x, 0, e ? x + fw - w : x + w, 0); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(e ? x + fw - w : x, y, w, fh); g.globalCompositeOperation = 'source-over';
     }
-    g.restore();
   }
 
   /** Mờ dần ở mép dưới (nửa người không bị cắt ngang) */
@@ -433,5 +464,7 @@ export class CharStage {
 
   _unmount(st) { if (st.liveView && st.cv) this.lastLive = st.cv; }
 
-  debug() { return { todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.tot}`), gap: Math.round(this.gap), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm, now: [...this.on.values()].filter((x) => x.cur && x.anim && x.vis).map((x) => `${x.kind} ${x.emo}>${x.cur.s.emo}:${x.cur.seg}${x.gh ? '+' : ''}`) }; }
+  debug() { return { live: this.lv ? this.gov.tier : -1, moves: [...this.on.values()].filter((x) => x.L).map((x) => x.kind + ' ' + x.L.emo), todo: this.jobs.filter((j) => j.seen).map((j) => `${j.kind} ${j.emo} ${j.fw}x${j.fh} ${j.done}/${j.tot}`), gap: Math.round(this.gap), on: this.on.size, shown: [...this.on.values()].filter((s) => s.cv).length, jobs: this.jobs.length, sheets: this.sheets.size, mb: Math.round([...this.sheets.values()].reduce((a, s) => a + s.bytes, 0) / 1e5) / 10, calm: this.calm, now: [...this.on.values()].filter((x) => x.cur && x.anim && x.vis).map((x) => `${x.kind} ${x.emo}>${x.cur.s.emo}:${x.cur.seg}${x.gh ? '+' : ''}`) }; }
 }
+
+Object.assign(CharStage.prototype, Live);
