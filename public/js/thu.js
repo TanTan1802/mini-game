@@ -1,10 +1,10 @@
 // 1) Tự nhận bản mới: điện thoại hay giữ trang mở nhiều ngày, nên lúc quay lại sảnh mà máy chủ đã có bản khác thì tải lại.
 // 2) Bảng thử trên máy thật (mở trang với ?thu): mỗi kiểu tắt đúng một thành phần để biết cái nào gây chớp hình.
-//    Kiểu đã chọn được nhớ trong máy (localStorage 'vct-thu').
+//    Kiểu đã chọn được nhớ trong máy (localStorage 'vct-thu2').
 (function () {
   const BUILD = 'dev'; // scripts/build-pages.js thay bằng mã bản dựng
   const MODES = { 1: 'Đầy đủ', 2: 'Bỏ quầng sáng, hạt', 3: 'Bỏ bài 3D', 4: 'Nhân vật đứng yên', 5: 'Bỏ hết 3D' };
-  const KEY = 'vct-thu';
+  const KEY = 'vct-thu2';
   let mode = 1;
   try { mode = Number(localStorage.getItem(KEY)) || 1; } catch (e) { /* */ }
   if (!MODES[mode]) mode = 1;

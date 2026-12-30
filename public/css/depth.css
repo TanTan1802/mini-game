@@ -191,9 +191,9 @@ body.lite .ct-oval, body.lite .ct-center { transform: none; }
 body.lite .ct-felt::before { display: none; }
 
 /* ================= Phase 3: nhân vật sống động ================= */
-/* Chớp mắt: emotions.js gắn class .blink vài trăm ms */
+/* Chớp mắt: emotions.js gắn class .av-blink vài trăm ms */
 .avatar-svg .av-eyes { transform-box: fill-box; transform-origin: center; transition: transform .085s cubic-bezier(.45, 0, .6, 1); }
-.avatar-svg.blink .av-eyes { transform: scaleY(.12); }
+.avatar-svg.av-blink .av-eyes { transform: scaleY(.12); }
 /* ===== Nhân vật "2.5D" kiểu Live2D =====
    SVG tách lớp: tóc sau (.av-hb), thân (.av-body), đầu (.av-head) chứa mặt (.av-face) và mái (.av-bangs).
    Đầu nghiêng quanh cổ; nét mặt trượt cùng chiều nhiều hơn viền đầu (thị sai -> cảm giác quay đầu);
