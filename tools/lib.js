@@ -89,6 +89,7 @@ async function autoPlay(page, game, ms) {
         else if (await has('[data-act="next"]')) await page.click('[data-act="next"]');
       } else if (game === 'cangua') {
         if (await has('[data-act="roll"]')) await page.click('[data-act="roll"]');
+        else if (await has('.cn-moves [data-h]')) await page.locator('.cn-moves [data-h]').first().click();
         else if (await has('.horse.movable')) await page.locator('.horse.movable').first().click({ force: true });
       } else if (game === 'typhu') {
         for (const act of ['roll', 'buy', 'end_turn']) {

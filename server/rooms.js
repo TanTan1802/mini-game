@@ -105,10 +105,16 @@ function autoAction(game, playerId) {
 }
 
 class RoomManager {
-  /** opts.codeGen: hàm tạo mã phòng (chế độ P2P dùng mã đã đăng ký làm địa chỉ kết nối) */
+  /**
+   * opts.codeGen: hàm tạo mã phòng (chế độ P2P dùng mã đã đăng ký làm địa chỉ kết nối)
+   * opts.awayMs: mất kết nối bao lâu thì máy đi thay; opts.canAway: P2P — máy chủ phòng đang mất mạng thì khoan kết luận người khác vắng
+   */
   constructor(io, opts = {}) {
     this.io = io;
     if (opts.codeGen) this.newCode = opts.codeGen;
+    this.awayMs = opts.awayMs || 40000;
+    this.canAway = opts.canAway || (() => true);
+    this.awayTimers = new Map(); // playerId -> hẹn giờ
     this.rooms = new Map(); // code -> room
     this.playerRoom = new Map(); // playerId -> code
     io.on('connection', (socket) => this.onConnection(socket));
@@ -143,9 +149,11 @@ class RoomManager {
         const pl = room.players.find((p) => p.id === socket.data.playerId);
         pl.connected = true;
         pl.left = false;
+        this.clearAway(pl);
         pl.avatar = socket.data.avatar;
         socket.join(code);
         this.broadcast(room);
+        this.armAbsent(room);
         this.chatSystem(room, `${pl.name} đã kết nối lại.`);
       }
       reply(ack, { ok: true, room: room ? room.code : null });
@@ -311,6 +319,7 @@ class RoomManager {
       const pl = room.players.find((p) => p.id === pid);
       if (pl) pl.connected = false;
       this.broadcast(room);
+      if (pl && !pl.left) this.armAway(room, pl);
       // Xoá phòng nếu không còn ai kết nối sau 30 phút
       const cleanup = setTimeout(() => {
         if (this.rooms.get(code) === room && room.players.filter(isHuman).every((p) => !p.connected)) {
@@ -349,6 +358,7 @@ class RoomManager {
     let pl = room.players.find((p) => p.id === id);
     if (pl) {
       Object.assign(pl, { connected: true, left: false, avatar: socket.data.avatar || pl.avatar });
+      this.clearAway(pl);
     } else {
       let name = socket.data.name;
       let k = 2;
@@ -374,6 +384,7 @@ class RoomManager {
     const pl = room.players.find((p) => p.id === pid);
     if (!pl) return;
     this.playerRoom.delete(pid);
+    this.clearAway(pl);
     if (room.game && room.gamePlayers.includes(pid)) {
       // Đang trong ván: giữ chỗ, máy sẽ tự đánh thay để ván không bị kẹt
       pl.left = true;
@@ -392,17 +403,60 @@ class RoomManager {
       this.rooms.delete(room.code);
       return;
     }
-    if (room.hostId === pid) {
-      room.hostId = active[0].id;
-      this.chatSystem(room, `${active[0].name} trở thành chủ phòng.`);
-    }
+    if (room.hostId === pid) this.passHost(room, active);
     this.broadcast(room);
+  }
+
+  /** Trao quyền chủ phòng cho người thật đang có mặt (ưu tiên người còn kết nối). */
+  passHost(room, active = room.players.filter((p) => !p.left && isHuman(p))) {
+    const next = active.find((p) => p.connected && p.id !== room.hostId) || active.find((p) => p.id !== room.hostId);
+    if (!next) return;
+    room.hostId = next.id;
+    this.chatSystem(room, `👑 ${next.name} trở thành chủ phòng.`);
+  }
+
+  // ---------- Vắng mặt: mất kết nối lâu thì máy tạm đi thay, quay lại là chơi tiếp ----------
+  clearAway(pl) {
+    clearTimeout(this.awayTimers.get(pl.id));
+    this.awayTimers.delete(pl.id);
+    pl.away = false;
+  }
+
+  armAway(room, pl, ms = this.awayMs) {
+    clearTimeout(this.awayTimers.get(pl.id));
+    const t = setTimeout(() => {
+      this.awayTimers.delete(pl.id);
+      if (this.rooms.get(room.code) !== room || pl.connected || pl.left || !room.players.includes(pl)) return;
+      if (!room.players.some((p) => isHuman(p) && p.connected)) return; // cả phòng cùng rớt: giữ nguyên ván, có người vào lại thì hẹn tiếp
+      if (!this.canAway()) return this.armAway(room, pl, 5000);
+      pl.away = true;
+      if (room.game && room.gamePlayers.includes(pl.id)) this.chatSystem(room, `${pl.name} mất kết nối — máy tạm đi thay cho tới khi quay lại.`);
+      if (room.hostId === pl.id) this.passHost(room);
+      this.runAuto(room);
+      this.broadcast(room);
+    }, ms);
+    if (t.unref) t.unref();
+    this.awayTimers.set(pl.id, t);
+  }
+
+  /** Hẹn giờ cho những người đang mất kết nối mà chưa có hẹn (vd. vừa dựng lại phòng từ bản lưu). */
+  armAbsent(room) {
+    room.players.forEach((p) => { if (isHuman(p) && !p.connected && !p.left && !p.away && !this.awayTimers.has(p.id)) this.armAway(room, p); });
+  }
+
+  /** Thôi quản lý mọi phòng (P2P: máy này không còn là chủ phòng). */
+  stop() {
+    this.awayTimers.forEach((t) => clearTimeout(t));
+    this.awayTimers.clear();
+    this.rooms.forEach((room) => this.clearBots(room));
+    this.rooms.clear();
+    this.playerRoom.clear();
   }
 
   runAuto(room) {
     if (!room.game) return;
     for (let i = 0; i < 500; i++) {
-      const leftIds = room.players.filter((p) => p.left).map((p) => p.id);
+      const leftIds = room.players.filter((p) => p.left || p.away).map((p) => p.id);
       let acted = false;
       for (const id of leftIds) {
         if (!room.gamePlayers.includes(id)) continue;
@@ -533,7 +587,7 @@ class RoomManager {
     }
     if (codeOverride) room.code = codeOverride;
     room.botTimer = null;
-    room.players.forEach((p) => { if (!p.bot) p.connected = false; });
+    room.players.forEach((p) => { if (!p.bot) { p.connected = false; p.away = false; } });
     this.rooms.set(room.code, room);
     room.players.forEach((p) => this.playerRoom.set(p.id, room.code));
     return room;
@@ -548,7 +602,7 @@ class RoomManager {
       gameMeta: G.meta,
       playing: !!room.game,
       gamePlayers: room.gamePlayers,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, left: p.left, avatar: p.avatar, bot: p.bot || null })),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, left: p.left, away: !!p.away, avatar: p.avatar, bot: p.bot || null })),
     };
     for (const s of this.io.sockets.sockets.values()) {
       const pid = s.data.playerId;

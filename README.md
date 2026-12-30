@@ -24,7 +24,7 @@ Không cần cài gì, mở link trên điện thoại hoặc máy tính là ch�
 2. Gửi mã (hoặc chạm vào mã để chép **link mời**) cho bạn bè. Họ mở link, nhập tên rồi bấm **Vào**.
 3. Chủ phòng chọn game và bấm **Bắt đầu**.
 
-> **Chủ phòng giữ tab mở trong lúc chơi.** Bản online chạy kiểu ngang hàng (P2P): máy chủ phòng chạy luật chơi, các máy khác kết nối thẳng tới đó qua WebRTC. Chủ phòng lỡ tải lại trang hay mất mạng một lúc thì ván được khôi phục (khách chờ tối đa 3 phút); chủ phòng bấm Rời phòng thì phòng kết thúc. Khách lỡ tải lại trang thì tự vào lại đúng ván.
+> **Chủ phòng nên giữ trang mở trong lúc chơi.** Bản online chạy kiểu ngang hàng (P2P): máy chủ phòng chạy luật chơi, các máy khác kết nối thẳng tới đó qua WebRTC. Chủ phòng lỡ tải lại trang thì mở lại là chơi tiếp; bấm **Rời phòng**, hết pin, tắt màn hình lâu hay mất mạng thì **một máy khác tự lên làm chủ phòng**, bài và điểm giữ nguyên, mã phòng và link mời không đổi. Để làm được vậy, mỗi máy trong phòng giữ một bản lưu ván (có đủ bài của mọi người, không hiện ra nhưng người rành máy tính có thể mở xem) — hợp với chơi trong gia đình, bạn bè.
 
 ### 📲 Cài lên màn hình chính
 
@@ -102,7 +102,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 📊 **Thống kê cá nhân** (bấm vào tên trong bảng xếp hạng, hoặc tab "Của tôi"): tỉ lệ thắng từng game, chuỗi thắng hiện tại và dài nhất, game "tủ" (tỉ lệ thắng cao nhất, từ 3 ván), game chơi nhiều nhất, phong độ 12 ván gần nhất, ván thắng đậm nhất, "khắc tinh" và người mình hay thắng nhất.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
-- 🤖 Người **rời phòng** giữa ván thì máy tự đi thay, để ván không bị kẹt.
+- 🤖 Người **rời phòng** giữa ván thì máy tự đi thay. Người **mất kết nối quá 40 giây** cũng được máy tạm đi thay, quay lại là chơi tiếp. Chủ phòng vắng thì người khác lên thay.
 - 👀 Người vào phòng khi ván đang chơi sẽ được xem, và tham gia từ ván sau.
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
 - 🧑‍🎨 Tạo hình nhân vật riêng, đổi được cả khi đang ở trong phòng.
@@ -221,6 +221,16 @@ npm run shots -- truoc-thay-doi
 Chụp 4 game ở 3 cỡ (điện thoại, máy tính bảng, laptop) vào `shots/<nhãn>/` để so trước/sau.
 
 Ánh sáng, bóng đổ và lá bài 3D dùng chung các token trong `public/css/depth.css` (một nguồn sáng trên-trái, bóng đổ xuống-phải).
+
+### Thử nhiều máy chơi chung (P2P)
+
+```bash
+node scripts/build-pages.js
+node tools/multi.js all tienlen 4            # mọi kịch bản
+node tools/multi.js dong,ngu poker,phom 6    # chủ phòng đóng trang / tắt màn hình, 6 máy
+```
+
+Mỗi "máy" là một trình duyệt riêng nối với nhau qua WebRTC thật. Kịch bản: chơi thường, chủ phòng rời / đóng trang / tải lại / rớt mạng / tắt màn hình, khách chập chờn, đổi chủ liên tiếp. Trong trình duyệt, `Net.trace()` xem nhật ký kết nối.
 
 ### Vì sao giao diện nhẹ
 

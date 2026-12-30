@@ -18,7 +18,7 @@ for (const [g, seats] of GAMES) {
 }
 
 test('Máy Khó thắng máy Dễ rõ rệt ở cả 4 game', () => {
-  const plan = [['tienlen', 4, 80], ['poker', 4, 16], ['cangua', 2, 200], ['typhu', 2, 80]];
+  const plan = [['tienlen', 4, 80], ['poker', 4, 48], ['cangua', 2, 200], ['typhu', 2, 80]];
   for (const [g, seats, n] of plan) {
     const r = duel(g, 'hard', 'easy', n, seats);
     assert.equal(r.invalid, 0, `${g}: có nước sai luật`);

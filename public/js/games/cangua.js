@@ -185,7 +185,7 @@
               : `<div data-key="roll-ph" class="roll-ph">${s.phase === 'ended' ? 'Ván đã kết thúc' : myTurn ? 'Chọn ngựa để đi' : `${UI.esc(turnP.name)} đang chơi…`}</div>`}
           </div>
           ${s.phase === 'ended' && s.result ? resultHTML(s, ctx) : ''}
-          ${myTurn && s.phase === 'move' && !autoMove ? `<div class="action-bar" data-key="moves">${s.movable.map((m) => `<button class="btn btn-secondary btn-small" data-h="${m.h}">Ngựa ${m.h + 1}: ${UI.esc(m.label)}</button>`).join('')}</div>` : ''}
+          ${myTurn && s.phase === 'move' && !autoMove ? `<div class="action-bar cn-moves" data-key="moves">${s.movable.map((m) => `<button class="btn btn-secondary btn-small" data-h="${m.h}">Ngựa ${m.h + 1}: ${UI.esc(m.label)}</button>`).join('')}</div>` : ''}
           <div class="cn-players">
             ${s.players.map((p) => `
               <div class="cn-player ${p.id === s.turn ? 'turn' : ''}" data-key="pl-${p.id}">

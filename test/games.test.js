@@ -1383,6 +1383,59 @@ test('Đổi lượt không làm bàn co giãn: bảng bài giữ chiều cao, l
   for (const g of ['tienlen', 'phom']) assert.doesNotMatch(rd(`js/games/${g}.js`), /\$\{(tap|o) \? `<p class="tl-guide">/);
 });
 
+// Phòng giả: vài người chơi nối vào RoomManager qua "io" giả
+function fakeRoom(opts) {
+  const { RoomManager } = require('../server/rooms');
+  const socks = new Map(); let onConn; let n = 0;
+  const io = { sockets: { sockets: socks }, on: (e, f) => { onConn = f; }, to: (r) => ({ emit: (ev, d) => socks.forEach((s) => { if (s.rooms.has(r)) s.emit(ev, d); }) }) };
+  const m = new RoomManager(io, opts);
+  const connect = (pid) => {
+    const s = { id: 's' + ++n, data: {}, rooms: new Set(), h: {}, got: {}, on(e, f) { this.h[e] = f; }, emit(e, d) { this.got[e] = d; }, join(r) { this.rooms.add(r); }, leave(r) { this.rooms.delete(r); } };
+    socks.set(s.id, s); onConn(s);
+    s.call = (ev, d) => { let res; s.h[ev](d, (r) => { res = r; }); return res; };
+    s.drop = () => { socks.delete(s.id); s.h.disconnect(); };
+    s.call('hello', { playerId: pid, name: pid, avatar: {} });
+    return s;
+  };
+  return { m, connect };
+}
+
+test('Người mất kết nối lâu: máy tạm đi thay, chuyển chủ phòng, quay lại thì chơi tiếp', async () => {
+  const { m, connect } = fakeRoom({ awayMs: 30 });
+  const a = connect('an'); const b = connect('binh'); const c = connect('chi');
+  const { code } = a.call('room:create', { name: 'an', game: 'tienlen' });
+  b.call('room:join', { code, name: 'binh' }); c.call('room:join', { code, name: 'chi' });
+  assert.ok(a.call('room:start').ok);
+  const room = m.rooms.get(code);
+  a.drop();
+  assert.strictEqual(room.hostId, 'an'); // mới rớt: còn chờ
+  await new Promise((r) => setTimeout(r, 70));
+  assert.strictEqual(room.hostId, 'binh');
+  assert.notStrictEqual(room.game.getState('binh').turn, 'an'); // không kẹt ở lượt người vắng
+  assert.ok(b.got['room:state'].players.find((p) => p.id === 'an').away);
+  const cards = room.game.getState('an').myHand.length;
+  const a2 = connect('an');
+  const me = a2.got['room:state'].players.find((p) => p.id === 'an');
+  assert.ok(me.connected && !me.away);
+  assert.strictEqual(a2.got['game:state'].myHand.length, cards);
+  // cả phòng cùng rớt: ván giữ nguyên, không ai bị đi thay
+  a2.drop(); b.drop(); c.drop();
+  await new Promise((r) => setTimeout(r, 70));
+  assert.ok(room.players.every((p) => !p.away));
+  m.stop();
+});
+
+test('Chủ phòng P2P đang mất mạng thì không coi người khác là vắng mặt', async () => {
+  let ok = false;
+  const { m, connect } = fakeRoom({ awayMs: 20, canAway: () => ok });
+  const a = connect('an'); const b = connect('binh');
+  const { code } = a.call('room:create', { name: 'an', game: 'tienlen' });
+  b.call('room:join', { code, name: 'binh' }); a.call('room:start'); b.drop();
+  await new Promise((r) => setTimeout(r, 60));
+  assert.ok(!m.rooms.get(code).players.find((p) => p.id === 'binh').away);
+  m.stop();
+});
+
 test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
   const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
   assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);

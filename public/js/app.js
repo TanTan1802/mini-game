@@ -84,12 +84,17 @@
   }
   socket.on('disconnect', () => { greeted = new Promise((r) => { helloDone = r; }); if (!P2P || room) connStatus('Mất kết nối — đang thử kết nối lại…', false); });
   // Khách: chủ phòng tạm vắng (tải lại trang, tắt màn hình, rớt mạng) — ván vẫn được giữ, chờ quay lại
+  // hoặc một máy khác trong phòng tự lên làm chủ phòng
   socket.on('host-wait', ({ left }) => {
     if (!room) return;
     const sec = Math.ceil(left / 1000);
-    connStatus(`⏳ Chủ phòng tạm mất kết nối — ván vẫn được giữ, đang chờ quay lại (còn ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')})`, true);
+    connStatus(`⏳ Mất kết nối với chủ phòng — ván vẫn được giữ, đang nối lại hoặc chuyển chủ phòng… (${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')})`, true);
   });
+  socket.on('host-mine', () => UI.toast('👑 Bạn là chủ phòng mới — ván chơi tiếp trên máy bạn. Giữ trang này mở nhé!', 'success', 6000));
+  socket.on('host-passed', () => UI.toast('Phòng đã có chủ phòng mới trong lúc bạn vắng — đang vào lại ván…', 'info', 5000));
+  let cancelRejoin = false;
   $('conn-leave').onclick = async () => {
+    cancelRejoin = true;
     await Net.leave();
     room = null; gameState = null;
     $('conn-status').classList.add('hidden');
@@ -350,7 +355,7 @@
 
   if (P2P) {
     window.__lanUrl = pageBase();
-    $('lan-info').innerHTML = '🌐 <b>Chơi online</b> — mở bàn rồi gửi link / mã phòng cho bạn bè. Giữ tab này mở trong lúc chơi nếu bạn là chủ phòng.';
+    $('lan-info').innerHTML = '🌐 <b>Chơi online</b> — mở bàn rồi gửi link / mã phòng cho bạn bè. Chủ phòng giữ trang này mở trong lúc chơi; lỡ thoát thì máy khác tự lên thay.';
     // Tải lại trang khi đang là khách: tự vào lại phòng cũ
     const hs = Net.savedHost();
     const saved = Net.savedRoom();
@@ -360,13 +365,24 @@
       Net.host({ restore: hs }).then(() => {
         $('conn-status').classList.add('hidden');
         const info = Net.hostInfo();
-        if (info && info.codeChanged) UI.toast(`Mã cũ chưa dùng lại được — phòng mới: ${info.code}. Gửi mã mới cho mọi người nhé (vào lại vẫn giữ chỗ).`, 'error');
+        if (!info) UI.toast('Phòng đã có chủ phòng mới — bạn vào lại ván đang chơi ✓');
+        else if (info && info.codeChanged) UI.toast(`Mã cũ chưa dùng lại được — phòng mới: ${info.code}. Gửi mã mới cho mọi người nhé (vào lại vẫn giữ chỗ).`, 'error');
         else UI.toast('Đã mở lại ván đang chơi ✓');
       }).catch((e) => {
         $('conn-status').classList.add('hidden');
         UI.toast('Không mở lại được phòng cũ: ' + (e.message || 'lỗi mạng'), 'error');
       });
-    } else if (saved) Net.join(saved).catch(() => {});
+    } else if (saved) {
+      connStatus(`Đang vào lại phòng ${saved}…`, true);
+      // chủ phòng có thể đang được chuyển đúng lúc này: thử vài lần
+      (async () => {
+        for (let k = 0; k < 4 && !room; k++) {
+          try { await Net.join(saved); return; } catch (e) { await new Promise((r) => setTimeout(r, 1500)); }
+          if (cancelRejoin) return;
+        }
+        $('conn-status').classList.add('hidden');
+      })();
+    }
   } else fetch('api/info').then((r) => r.json()).then((info) => {
     // Chỉ khi mở bằng localhost mới cần chỉ địa chỉ Wi-Fi nội bộ; còn lại (mở qua IP LAN
     // hoặc chạy online) thì chính địa chỉ đang mở là link để mời bạn bè.
@@ -388,7 +404,7 @@
         <span class="pl-name">${UI.esc(p.name)}${p.id === playerId ? ' <i class="muted">(bạn)</i>' : ''}</span>
         ${p.id === room.hostId ? '<span class="tag">👑 Chủ phòng</span>' : ''}
         ${p.bot ? `<span class="tag lv-${p.bot}">Máy ${LEVEL_NAME[p.bot] || ''}</span>` : ''}
-        ${p.left ? '<span class="tag gray">Đã rời</span>' : !p.connected ? '<span class="tag gray">Mất kết nối</span>' : ''}
+        ${p.left ? '<span class="tag gray">Đã rời</span>' : !p.connected ? `<span class="tag gray">${p.away ? 'Vắng — máy đi thay' : 'Mất kết nối'}</span>` : ''}
         ${withKick && isHost() && p.id !== playerId ? `<button class="btn btn-ghost btn-small" data-kick="${p.id}">Mời ra</button>` : ''}
       </li>`).join('');
   }
@@ -431,7 +447,7 @@
   const leave = async () => {
     const others = room && room.players.some((p) => p.id !== playerId && !p.left && !p.bot);
     if (P2P && Net.isHosting() && others) {
-      if (!confirm('Bạn là chủ phòng — rời đi sẽ đóng phòng của mọi người. Tiếp tục?')) return;
+      if (!confirm(Net.canPass() ? 'Rời phòng? Người khác sẽ tự lên làm chủ phòng, mọi người chơi tiếp bình thường.' : 'Bạn là chủ phòng — rời đi sẽ đóng phòng của mọi người. Tiếp tục?')) return;
     } else if (room && room.playing && !confirm('Rời phòng khi đang chơi? Máy sẽ tự đi thay bạn.')) return;
     await emit('room:leave');
     await Net.leave();

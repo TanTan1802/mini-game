@@ -1431,3 +1431,6 @@ body.big .rp-btns button { height: 54px; min-width: 58px; font-size: 22px; }
   .replay-fab { left: auto; right: 10px; transform: none; padding: 8px 12px; font-size: 13px; animation: none; }
   #game-root .result-box { padding-bottom: 64px; }
 }
+/* Cá Ngựa: nút chọn ngựa xếp 2 cột trên điện thoại, chữ dài xuống dòng chứ không bị cắt */
+.cn-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); width: 100%; }
+.cn-moves .btn { min-width: 0; max-width: none; width: 100%; white-space: normal; line-height: 1.2; }
