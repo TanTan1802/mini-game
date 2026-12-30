@@ -10,6 +10,8 @@
   const UNIT = { tienlen: 'điểm', samloc: 'điểm', poker: 'chip', cangua: 'điểm', baucua: 'điểm', xidach: 'điểm', phom: 'điểm', oanquan: 'điểm' };
   // Loại sự kiện không phải ván chơi: lì xì Tết (mỗi người mỗi ngày một lần — mã theo tên + ngày nên nhiều máy không cộng trùng)
   const LIXI = 'lixi';
+  // Cúp giải đấu gia đình: mỗi giải một sự kiện (mã giải giống nhau trên mọi máy), [tên, điểm giải, vô địch 0/1, 1]
+  const CUP = 'cup';
   const MAX_KEEP = 1500; // số ván giữ lại trên máy
   const MAX_SHARE = 600; // số ván gửi cho máy khác mỗi lần
 
@@ -131,8 +133,9 @@
     }
     const entries = Object.entries(inc.events).slice(0, MAX_SHARE);
     for (const [sig, e] of entries) {
-      if (typeof sig !== 'string' || sig.length > 300 || d.events[sig] || !e || !(GAMES[e.g] || e.g === LIXI) || !Array.isArray(e.r)) continue;
+      if (typeof sig !== 'string' || sig.length > 300 || d.events[sig] || !e || !(GAMES[e.g] || e.g === LIXI || e.g === CUP) || !Array.isArray(e.r)) continue;
       if (e.g === LIXI && (!/^lixi\|\d{4}-\d{2}-\d{2}\|/.test(sig) || e.r.length !== 1 || !Array.isArray(e.r[0]) || !(Number(e.r[0][1]) > 0 && Number(e.r[0][1]) <= 200))) continue;
+      if (e.g === CUP && !/^cup\|[a-z0-9]{6,24}$/.test(sig)) continue;
       const t = num(e.t, 1, Date.now() + 60000, 0);
       if (!t || t <= d.cleared) continue;
       const rows = e.r.slice(0, 10).map((r) => Array.isArray(r) && [cleanName(r[0]), Math.round(num(r[1], -1e7, 1e7, 0)), Math.round(num(r[2], 0, 1e4, 0)), Math.round(num(r[3], 1, 1e4, 1))])
@@ -171,6 +174,18 @@
     return e && e.r.length ? e.r[0][1] : 0;
   }
 
+  /** Ghi kết quả một giải đấu đã trao cúp (cup: phần gửi từ phòng). Máy chơi không được xếp. */
+  function recordCup(cup) {
+    if (!cup || cup.phase !== 'done' || !cup.champions.length) return false;
+    const d = data();
+    const sig = `cup|${cup.id}`;
+    if (d.events[sig]) return false;
+    const rows = cup.table.filter((p) => !p.bot && norm(p.name)).map((p) => [cleanName(p.name), p.total, cup.champions.includes(p.id) ? 1 : 0, 1]);
+    d.events[sig] = { t: Math.max(Date.now(), d.cleared + 1), g: CUP, r: rows };
+    persist();
+    return true;
+  }
+
   // ---------- Bảng ----------
   /**
    * Danh sách xếp hạng cho một game (hoặc 'all'): nhiều lần thắng nhất trước, rồi tới điểm.
@@ -184,12 +199,13 @@
       if (range && (e.t < range[0] || e.t >= range[1])) continue;
       if (e.g === LIXI) {
         if (!range) continue; // lì xì chỉ tính trong bảng Tết
-      } else if (game !== 'all' && e.g !== game) continue;
+      } else if (e.g === CUP) { /* đếm cúp ở mọi bảng */ } else if (game !== 'all' && e.g !== game) continue;
       for (const [name, pts, wins, played] of e.r) {
         const k = norm(name);
-        const p = people[k] || (people[k] = { name, played: 0, wins: 0, pts: 0, t: 0, lixi: 0, byGame: {} });
+        const p = people[k] || (people[k] = { name, played: 0, wins: 0, pts: 0, t: 0, lixi: 0, cups: 0, byGame: {} });
         if (e.t >= p.t) { p.name = name; p.t = e.t; }
         if (e.g === LIXI) { p.lixi += pts; continue; }
+        if (e.g === CUP) { p.cups += wins; continue; }
         p.played += played;
         p.wins += wins;
         p.pts += pts;
@@ -199,7 +215,7 @@
     }
     const rows = Object.entries(people).map(([k, p]) => ({
       name: p.name, avatar: d.avatars[k] && d.avatars[k].a, played: p.played, wins: p.wins,
-      pts: game === 'all' ? null : p.pts, rate: p.played ? p.wins / p.played : 0, lixi: p.lixi, byGame: p.byGame,
+      pts: game === 'all' ? null : p.pts, rate: p.played ? p.wins / p.played : 0, lixi: p.lixi, cups: p.cups, byGame: p.byGame,
     })).filter((r) => r.played > 0 || r.lixi > 0);
     rows.sort((a, b) => (b.wins - a.wins) || (b.rate - a.rate) || ((b.pts || 0) - (a.pts || 0)) || (b.played - a.played));
     return rows;
@@ -249,12 +265,13 @@
         <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}" data-person="${UI.esc(r.name)}" title="Xem thống kê của ${UI.esc(r.name)}">
           <span class="lb-rank">${medal[i] || i + 1}</span>
           <span class="lb-av">${r.avatar ? Avatar.svg(r.avatar, { size: 40 }) : ''}</span>
-          <span class="lb-name"><b>${UI.esc(r.name)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
+          <span class="lb-name"><b>${UI.esc(r.name)}${cups(r)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
           <span class="lb-wins"><b>${r.wins}</b><small>lần thắng</small></span>
           <span class="lb-pts up">${r.lixi ? `🧧+${r.lixi}` : '—'}<small>lì xì</small></span>
         </li>`).join('')}</ol>`;
   }
 
+  const cups = (r) => (r.cups ? ` <i class="lb-cup" title="${r.cups} lần vô địch giải đấu">🏆${r.cups > 1 ? '×' + r.cups : ''}</i>` : '');
   function html(game, me) {
     const mine = me && profile(me) ? `<button class="lb-tab me" data-person="${UI.esc(me)}">📊 Của tôi</button>` : '';
     const info = window.Season && window.Season.tetInfo && window.Season.tetInfo();
@@ -278,7 +295,7 @@
         <li class="lb-row ${i < 3 ? 'top' + (i + 1) : ''}" data-person="${UI.esc(r.name)}" title="Xem thống kê của ${UI.esc(r.name)}">
           <span class="lb-rank">${medal[i] || i + 1}</span>
           <span class="lb-av">${r.avatar ? Avatar.svg(r.avatar, { size: i === 0 ? 52 : 40 }) : ''}</span>
-          <span class="lb-name"><b>${UI.esc(r.name)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
+          <span class="lb-name"><b>${UI.esc(r.name)}${cups(r)}</b><small>${r.played} ván · thắng ${Math.round(r.rate * 100)}%</small></span>
           <span class="lb-wins"><b>${r.wins}</b><small>lần thắng</small></span>
           ${unit ? `<span class="lb-pts ${r.pts > 0 ? 'up' : r.pts < 0 ? 'down' : ''}">${sign(r.pts)}<small>${unit}</small></span>` : ''}
         </li>`).join('')}</ol>
@@ -296,7 +313,7 @@
     const d = data();
     const k = norm(name);
     if (!k) return null;
-    const evs = Object.values(d.events).filter((e) => e.t > d.cleared && e.g !== LIXI && e.r.some((r) => norm(r[0]) === k)).sort((a, b) => a.t - b.t);
+    const evs = Object.values(d.events).filter((e) => e.t > d.cleared && e.g !== LIXI && e.g !== CUP && e.r.some((r) => norm(r[0]) === k)).sort((a, b) => a.t - b.t);
     if (!evs.length) return null;
     const p = { name, avatar: d.avatars[k] && d.avatars[k].a, played: 0, wins: 0, byGame: {}, streak: 0, best: 0, bestAt: 0, recent: [], top: null, nemesis: null, prey: null, first: evs[0].t, last: 0, days: 0 };
     const days = new Set();
@@ -399,5 +416,5 @@
   // Dùng cho test: đọc lại từ bộ nhớ
   function reload() { db = null; }
 
-  window.Stats = { record, table, html, profile, profileHTML, clear, outcome, exportData, merge, reload, GAMES, addLixi, lixiOf, titles };
+  window.Stats = { record, recordCup, table, html, profile, profileHTML, clear, outcome, exportData, merge, reload, GAMES, addLixi, lixiOf, titles };
 })();

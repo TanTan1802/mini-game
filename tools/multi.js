@@ -2,7 +2,8 @@
 // Thử nhiều máy thật sự nối với nhau (WebRTC) trên bản web tĩnh: mỗi "máy" là một trình duyệt riêng, có máy chủ trung gian PeerJS cục bộ.
 //   node scripts/build-pages.js && node tools/multi.js <kịch-bản|all> [game,...] [số máy] [cổng]
 // Kịch bản: choi (chơi bình thường), roi (chủ phòng bấm Rời phòng), dong (chủ phòng đóng trang đột ngột), tai (chủ phòng tải lại trang),
-//   mang (chủ phòng rớt mạng rồi có lại), ngu (chủ phòng tắt màn hình lâu rồi mở lại), khach (khách tải lại + tắt màn hình), noi (đổi chủ hai lần liên tiếp, khách mới vào bằng mã cũ)
+//   mang (chủ phòng rớt mạng rồi có lại), ngu (chủ phòng tắt màn hình lâu rồi mở lại), khach (khách tải lại + tắt màn hình), noi (đổi chủ hai lần liên tiếp, khách mới vào bằng mã cũ),
+//   giai (giải đấu 2 chặng gồm game được chọn + Bầu Cua, chủ phòng đóng trang giữa giải)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -64,9 +65,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const enter = async (m) => { await m.page.fill('#inp-code', code); await m.page.click('#btn-join'); await m.page.waitForSelector('#screen-home.hidden', { state: 'attached', timeout: 25000 }); };
       for (const m of ms.slice(1)) await enter(m);
       await until(async () => (await host.info()).room.players.length === n, 8000, 'đủ người');
+      if (kind === 'giai') {
+        await host.page.click('[data-mode="cup"]'); await host.page.waitForSelector('.go-no');
+        await host.page.evaluate((g) => new Promise((ok) => Net.socket.emit('cup:plan', { plan: { games: [g, g === 'baucua' ? 'xidach' : 'baucua'], rounds: 1 } }, ok)), game);
+        await until(() => host.page.evaluate(() => !document.getElementById('btn-start').disabled), 5000, 'nút khai mạc');
+      }
       await host.page.click('#btn-start');
       await Promise.all(ms.map((m) => m.page.waitForSelector('#screen-game:not(.hidden)', { timeout: 10000 })));
-      const play = (m) => { m.playing = true; (async () => { while (!stopped && m.playing) { await autoPlay(m.page, game, 1500).catch(() => {}); if (m.page.isClosed()) return; } })(); };
+      const play = (m) => { m.playing = true; (async () => { while (!stopped && m.playing) { await autoPlay(m.page, await m.page.evaluate(() => (window.__last.game || {}).game).catch(() => 0) || game, 1500).catch(() => {}); if (m.page.isClosed()) return; } })(); };
       ms.forEach(play);
       await sleep(6000);
       // mọi máy trong danh sách cùng một phòng, cùng chủ, ván vẫn chạy
@@ -91,6 +97,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         log.push(await agree(ms.slice(1), 35000, host.name)); await host.page.evaluate(() => { delete __p.reconnect; }); log.push(await agree(ms, 35000, host.name));
       }
       if (kind === 'khach') { const g = ms[n - 1]; g.playing = false; await g.page.reload(); await g.page.evaluate(() => { window.__last = {}; Net.socket.on('room:state', (r) => { __last.room = r; }); Net.socket.on('game:state', (s) => { __last.game = s; __last.n = (__last.n || 0) + 1; }); }); play(g); log.push(await agree(ms, 40000)); g.playing = false; await g.freeze(true); await sleep(20000); await g.freeze(false); play(g); log.push(await agree(ms, 40000)); }
+      if (kind === 'giai') {
+        const cup = (m) => m.page.evaluate(() => __last.room.cup);
+        const press = (m, k) => m.page.evaluate((k) => { const b = document.querySelector(`#cup-modal:not(.hidden) [data-cup="${k}"]:not([disabled])`); if (b) b.click(); return !!b; }, k);
+        await host.page.close({ runBeforeUnload: false }); const rest = ms.slice(1);
+        log.push(await agree(rest, 45000, host.name)); const boss = rest.find((m) => m.name === log[0].host);
+        await until(async () => (await cup(boss)).phase === 'break', 70000, 'xong chặng 1');
+        await until(async () => (await Promise.all(rest.map((m) => m.page.isVisible('#cup-modal .cup-list')))).every(Boolean), 9000, 'mọi máy thấy bảng điểm');
+        const table = JSON.stringify((await cup(boss)).table.map((r) => r.total)); if (!rest.length || table === '[0]') throw new Error('không có điểm');
+        await until(() => press(boss, 'next'), 5000, 'nút chặng tiếp');
+        await until(async () => (await cup(boss)).phase === 'done', 60000, 'trao cúp');
+        await until(async () => (await Promise.all(rest.map((m) => m.page.isVisible('#cup-modal .cup-podium')))).every(Boolean), 9000, 'mọi máy thấy bục trao cúp');
+        const all = await Promise.all(rest.map((m) => m.page.evaluate(() => JSON.stringify(__last.room.cup.table) + Object.keys(Stats.exportData().events).filter((k) => k.startsWith('cup|')).join())));
+        if (new Set(all).size !== 1 || !all[0].includes('cup|')) throw new Error('các máy ghi cúp khác nhau');
+        await until(() => press(boss, 'close'), 5000, 'về phòng chờ'); await until(async () => (await Promise.all(rest.map((m) => m.page.isVisible('#screen-room')))).every(Boolean), 6000, 'về phòng chờ');
+      }
       if (kind === 'noi') {
         await host.page.close(); log.push(await agree(ms.slice(1), 45000, host.name));
         const h2 = ms.find((m) => m.name === log[0].host); await h2.page.close();
@@ -109,7 +130,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     stopped = true;
     await Promise.all(ms.map((m) => m.ctx.close().catch(() => {})));
   }
-  const kinds = scen === 'all' ? ['choi', 'roi', 'dong', 'tai', 'mang', 'ngu', 'khach', 'noi'] : scen.split(',');
+  const kinds = scen === 'all' ? ['choi', 'roi', 'dong', 'tai', 'mang', 'ngu', 'khach', 'noi', 'giai'] : scen.split(',');
   for (const g of games.split(',')) for (const k of kinds) await run(k, g);
   await browser.close(); web.close();
   process.exit(bad ? 1 : 0);

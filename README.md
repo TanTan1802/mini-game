@@ -102,6 +102,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 📊 **Thống kê cá nhân** (bấm vào tên trong bảng xếp hạng, hoặc tab "Của tôi"): tỉ lệ thắng từng game, chuỗi thắng hiện tại và dài nhất, game "tủ" (tỉ lệ thắng cao nhất, từ 3 ván), game chơi nhiều nhất, phong độ 12 ván gần nhất, ván thắng đậm nhất, "khắc tinh" và người mình hay thắng nhất.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
+- 🏆 **Giải đấu gia đình:** ở phòng chờ chọn **Giải đấu**, chọn 2–9 game làm các chặng và số ván mỗi chặng. Hết chặng xếp hạng rồi cộng điểm giải (nhất 10, nhì 7, ba 5, tư 4, rồi 3, 2, 1; chặng cuối có thể nhân đôi), hết giải lên bục trao cúp; cúp ghi vào bảng xếp hạng gia đình. Đổi chủ phòng giữa giải vẫn giữ điểm. Luật giải ở `server/cup.js`.
 - 🤖 Người **rời phòng** giữa ván thì máy tự đi thay. Người **mất kết nối quá 40 giây** cũng được máy tạm đi thay, quay lại là chơi tiếp. Chủ phòng vắng thì người khác lên thay.
 - 👀 Người vào phòng khi ván đang chơi sẽ được xem, và tham gia từ ván sau.
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
@@ -230,7 +231,7 @@ node tools/multi.js all tienlen 4            # mọi kịch bản
 node tools/multi.js dong,ngu poker,phom 6    # chủ phòng đóng trang / tắt màn hình, 6 máy
 ```
 
-Mỗi "máy" là một trình duyệt riêng nối với nhau qua WebRTC thật. Kịch bản: chơi thường, chủ phòng rời / đóng trang / tải lại / rớt mạng / tắt màn hình, khách chập chờn, đổi chủ liên tiếp. Trong trình duyệt, `Net.trace()` xem nhật ký kết nối.
+Mỗi "máy" là một trình duyệt riêng nối với nhau qua WebRTC thật. Kịch bản: chơi thường, chủ phòng rời / đóng trang / tải lại / rớt mạng / tắt màn hình, khách chập chờn, đổi chủ liên tiếp, giải đấu có chủ phòng bỏ dở giữa chừng. Trong trình duyệt, `Net.trace()` xem nhật ký kết nối.
 
 ### Vì sao giao diện nhẹ
 

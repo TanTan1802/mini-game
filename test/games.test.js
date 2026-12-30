@@ -1436,6 +1436,81 @@ test('Chủ phòng P2P đang mất mạng thì không coi người khác là v�
   m.stop();
 });
 
+test('Giải đấu: cộng điểm qua từng chặng, đủ ván thì khép chặng, đồng hạng, trao cúp', () => {
+  const Cup = require('../server/cup');
+  const { GAMES } = require('../server/rooms');
+  const plan = Cup.cleanPlan({ games: ['tienlen', 'cangua', 'tienlen', 'x', '__proto__'], rounds: 2 }, GAMES);
+  assert.deepStrictEqual(plan, { games: ['tienlen', 'cangua'], rounds: 2, double: true });
+  const cup = Cup.create(plan);
+  const ps = ['a', 'b', 'c'].map((id) => ({ id, name: id }));
+  Cup.beginStage(cup, ps);
+  const tl = (gameNo, d) => ({ phase: 'ended', gameNo, result: { ranking: d.map(([id, delta], i) => ({ id, delta, place: i + 1 })) } });
+  assert.strictEqual(Cup.tick(cup, { phase: 'playing' }), false);
+  assert.strictEqual(Cup.tick(cup, tl(1, [['a', 3], ['b', 0], ['c', -3]])), false);
+  assert.strictEqual(Cup.tick(cup, tl(1, [['a', 3], ['b', 0], ['c', -3]])), false); // cùng một ván: không cộng hai lần
+  assert.strictEqual(cup.done, 1);
+  assert.strictEqual(Cup.tick(cup, tl(2, [['c', 3], ['b', 0], ['a', -3]])), true);
+  assert.strictEqual(cup.phase, 'break');
+  // a và c cùng 0 điểm, cùng thắng 1 ván: đồng nhất; b không thắng ván nào: hạng 3
+  assert.deepStrictEqual(cup.results[0].rows.map((r) => [r.id, r.place, r.gain]).sort(), [['a', 1, 10], ['b', 3, 5], ['c', 1, 10]]);
+  cup.stage++; Cup.beginStage(cup, ps.slice(1)); // a vắng chặng cuối
+  assert.strictEqual(Cup.tick(cup, { phase: 'ended', roundNo: 1, result: { ranking: [{ id: 'b', delta: 1 }, { id: 'c', delta: 9 }] } }), true);
+  assert.strictEqual(cup.phase, 'done');
+  assert.deepStrictEqual(Cup.view(cup, ps).table.map((r) => [r.id, r.total]), [['b', 25], ['c', 24], ['a', 10]]); // chặng cuối nhân đôi
+  assert.deepStrictEqual(cup.champions, ['b']);
+});
+
+test('Giải đấu trong phòng: đủ 9 game chạy hết giải, đổi chủ phòng / khôi phục giữa giải vẫn giữ điểm', () => {
+  const { autoAction, GAMES } = require('../server/rooms');
+  const { m, connect } = fakeRoom();
+  const a = connect('an'); const b = connect('binh');
+  const { code } = a.call('room:create', { name: 'an', game: 'tienlen' });
+  b.call('room:join', { code, name: 'binh' });
+  let room = m.rooms.get(code);
+  assert.ok(b.call('cup:plan', { plan: { games: ['tienlen', 'phom'] } }).error); // chỉ chủ phòng
+  a.call('cup:plan', { plan: { games: ['tienlen'] } });
+  assert.match(a.call('cup:start').error, /ít nhất 2/);
+  const games = Object.keys(GAMES);
+  a.call('cup:plan', { plan: { games, rounds: 2 } });
+  assert.deepStrictEqual(b.got['room:state'].cupPlan.games, games);
+  assert.ok(a.call('cup:start').ok);
+  const who = { an: a, binh: b };
+  for (let st = 0; st < games.length; st++) {
+    assert.strictEqual(room.gameId, games[st]);
+    if (games[st] === 'typhu') { assert.ok(a.call('game:action', { type: 'end_game' }).error || room.cup.phase !== 'play'); if (room.cup.phase === 'play') { room.game.finishByWorth(); m.broadcast(room); } }
+    for (let k = 0; room.cup.phase === 'play'; k++) {
+      assert.ok(k < 20000, games[st] + ' không kết thúc');
+      let moved = false;
+      for (const id of ['an', 'binh']) { const x = autoAction(room.game, id); if (x) { room.game.action(id, x); m.broadcast(room); moved = true; } if (room.cup.phase !== 'play') break; }
+      if (!moved && room.cup.phase === 'play') assert.ok(a.call('game:action', { type: 'next' }).ok, games[st]);
+    }
+    assert.strictEqual(room.cup.results.length, st + 1);
+    assert.strictEqual(room.cup.results[st].rows.length, 2);
+    assert.match(a.call('game:action', { type: 'next' }).error, /Chặng này đã xong/);
+    if (st < games.length - 1) {
+      assert.ok(b.call('cup:next', { from: st }).error);
+      a.call('cup:next', { from: st }); a.call('cup:next', { from: st }); // bấm hai lần: chỉ qua một chặng
+      assert.strictEqual(room.cup.stage, st + 1);
+    }
+    if (st === 3) { // máy khác dựng lại phòng từ bản lưu
+      const before = JSON.stringify(room.cup); const snap = m.snapshot(code);
+      room = m.restore(snap); assert.strictEqual(JSON.stringify(room.cup), before);
+      room.players.forEach((p) => { p.connected = true; });
+    }
+  }
+  const v = who.binh.got['room:state'].cup;
+  assert.strictEqual(v.phase, 'done'); assert.ok(v.champions.length); assert.strictEqual(v.results.at(-1).mul, 2);
+  assert.ok(a.call('room:stop').ok); assert.strictEqual(room.cup, null); assert.ok(room.cupPlan);
+  // chốt sớm khi chưa xong ván nào: chặng không tính điểm; người đi rồi vẫn còn trong bảng
+  a.call('cup:start'); a.call('cup:cut', { from: 0 });
+  assert.strictEqual(room.cup.phase, 'break'); assert.deepStrictEqual(room.cup.results[0].rows, []);
+  b.call('room:leave');
+  assert.match(a.call('cup:next', { from: 0 }).error, /cần ít nhất/); assert.strictEqual(room.cup.stage, 0);
+  assert.ok(a.call('room:addBot', { level: 'easy' }).ok); assert.ok(a.call('cup:next', { from: 0 }).ok);
+  assert.ok(a.got['room:state'].cup.table.find((r) => r.id === 'binh'));
+  m.stop();
+});
+
 test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
   const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
   assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);

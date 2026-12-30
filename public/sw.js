@@ -8,7 +8,7 @@ const CORE = [
   'css/style.css', 'css/depth.css', 'css/iso.css', 'js/iso.js', 'img/tham-doc.webp', 'img/tham-ngang.webp',
   'js/ice.js', 'js/net.js', 'js/sound.js', 'js/thu.js', 'js/particles.js', 'js/season.js', 'js/avatar.js', 'js/emotions.js', 'js/art.js', 'js/ui.js', 'js/fx.js', 'js/table3d.js', 'js/chars3d.js', 'models/human.bin', 'js/table3d-engine.js',
   'js/games/tienlen.js', 'js/games/samloc.js', 'js/games/poker.js', 'js/games/cangua.js', 'js/games/typhu.js', 'js/games/baucua.js', 'js/games/xidach.js', 'js/games/phom.js', 'js/games/oanquan.js',
-  'js/tour.js', 'js/stats.js', 'js/replay.js', 'js/app.js',
+  'js/tour.js', 'js/stats.js', 'js/replay.js', 'js/cup.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   /* EXTRA */
 ];

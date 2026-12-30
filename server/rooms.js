@@ -10,6 +10,7 @@ const { XiDach } = require('./games/xidach');
 const { Phom } = require('./games/phom');
 const { OAnQuan } = require('./games/oanquan');
 const Bots = require('./bots');
+const Cup = require('./cup');
 const Season = require('../public/js/season');
 
 const BOT_NAMES = ['Bé Na', 'Chú Tư', 'Cô Ba', 'Anh Hai', 'Bác Sáu', 'Út Mập', 'Cậu Bảy', 'Dì Năm', 'Ông Tám', 'Chị Mười'];
@@ -199,16 +200,9 @@ class RoomManager {
 
     socket.on('room:start', guard((_, ack) => {
       const room = this.hostRoom(socket);
-      const G = GAMES[room.gameId];
-      const players = room.players.filter((p) => !p.left);
-      if (players.length < G.meta.minPlayers) throw new Error(`${G.meta.name} cần ít nhất ${G.meta.minPlayers} người.`);
-      if (players.length > G.meta.maxPlayers) throw new Error(`${G.meta.name} tối đa ${G.meta.maxPlayers} người.`);
-      if (!players.some(isHuman)) throw new Error('Cần ít nhất 1 người chơi thật.');
-      this.clearBots(room);
-      room.game = new G(players.map((p) => ({ id: p.id, name: p.name })));
-      room.gamePlayers = players.map((p) => p.id);
-      room.botFresh = true;
-      this.chatSystem(room, `Bắt đầu ${G.meta.name}! Chúc mọi người vui vẻ 🎉`);
+      if (room.cup) throw new Error('Đang có giải đấu.');
+      this.startGame(room, room.players.filter((p) => !p.left));
+      this.chatSystem(room, `Bắt đầu ${GAMES[room.gameId].meta.name}! Chúc mọi người vui vẻ 🎉`);
       this.broadcast(room);
       reply(ack, { ok: true });
     }));
@@ -218,7 +212,55 @@ class RoomManager {
       this.clearBots(room);
       room.game = null;
       room.gamePlayers = [];
-      this.chatSystem(room, 'Chủ phòng đã kết thúc ván, quay về phòng chờ.');
+      const cup = room.cup;
+      room.cup = null;
+      if (!cup) this.chatSystem(room, 'Chủ phòng đã kết thúc ván, quay về phòng chờ.');
+      else if (cup.phase !== 'done') this.chatSystem(room, 'Chủ phòng đã dừng giải đấu, quay về phòng chờ.');
+      this.broadcast(room);
+      reply(ack, { ok: true });
+    }));
+
+    // ---------- Giải đấu gia đình ----------
+    // Chủ phòng bố trí giải ở phòng chờ (cả phòng cùng thấy); plan = null: quay lại chơi từng game
+    socket.on('cup:plan', guard(({ plan }, ack) => {
+      const room = this.hostRoom(socket);
+      if (room.game) throw new Error('Đang có ván chơi, hãy kết thúc trước.');
+      room.cupPlan = plan ? Cup.cleanPlan(plan, GAMES) : null;
+      this.broadcast(room);
+      reply(ack, { ok: true });
+    }));
+
+    socket.on('cup:start', guard((_, ack) => {
+      const room = this.hostRoom(socket);
+      if (room.game) throw new Error('Đang có ván chơi, hãy kết thúc trước.');
+      const plan = room.cupPlan;
+      if (!plan || plan.games.length < 2) throw new Error('Chọn ít nhất 2 game cho giải đấu.');
+      const n = room.players.filter((p) => !p.left).length;
+      const full = plan.games.find((g) => n > GAMES[g].meta.maxPlayers);
+      if (full) throw new Error(`${GAMES[full].meta.name} tối đa ${GAMES[full].meta.maxPlayers} người — bỏ game này hoặc bớt người.`);
+      const cup = Cup.create(plan);
+      this.startStage(room, cup);
+      reply(ack, { ok: true });
+    }));
+
+    // Sang chặng sau (from: chặng đang đứng, để bấm hai lần không nhảy hai chặng)
+    socket.on('cup:next', guard(({ from }, ack) => {
+      const room = this.hostRoom(socket);
+      const cup = room.cup;
+      if (!cup || cup.phase !== 'break' || from !== cup.stage) return reply(ack, { ok: true });
+      cup.stage++;
+      try { this.startStage(room, cup); } catch (e) { cup.stage--; throw e; }
+      reply(ack, { ok: true });
+    }));
+
+    // Chốt chặng sớm: tính điểm theo các ván đã xong (chưa xong ván nào thì chặng này không tính)
+    socket.on('cup:cut', guard(({ from }, ack) => {
+      const room = this.hostRoom(socket);
+      const cup = room.cup;
+      if (!cup || cup.phase !== 'play' || from !== cup.stage) return reply(ack, { ok: true });
+      this.clearBots(room);
+      Cup.closeStage(cup);
+      this.cupNews(room);
       this.broadcast(room);
       reply(ack, { ok: true });
     }));
@@ -226,9 +268,11 @@ class RoomManager {
     // Thêm máy chơi (Dễ / Vừa / Khó)
     socket.on('room:addBot', guard(({ level }, ack) => {
       const room = this.hostRoom(socket);
-      if (room.game) throw new Error('Đang có ván chơi, hãy kết thúc trước khi thêm máy.');
+      const cupBreak = room.cup && room.cup.phase === 'break'; // giữa hai chặng: thêm máy cho đủ người chơi tiếp
+      if (room.game && !cupBreak) throw new Error('Đang có ván chơi, hãy kết thúc trước khi thêm máy.');
       if (!Bots.LEVELS[level]) throw new Error('Chế độ máy không hợp lệ.');
-      const G = GAMES[room.gameId];
+      const games = cupBreak ? [room.cup.games[room.cup.stage + 1]] : room.cupPlan && room.cupPlan.games.length ? room.cupPlan.games : [room.gameId];
+      const G = games.map((g) => GAMES[g]).reduce((a, b) => (b.meta.maxPlayers < a.meta.maxPlayers ? b : a));
       if (room.players.filter((p) => !p.left).length >= G.meta.maxPlayers) throw new Error(`${G.meta.name} tối đa ${G.meta.maxPlayers} người.`);
       const used = new Set(room.players.map((p) => p.name));
       const base = BOT_NAMES.find((n) => !used.has('🤖 ' + n)) || 'Máy ' + (room.players.length + 1);
@@ -295,6 +339,7 @@ class RoomManager {
       const room = this.myRoom(socket);
       if (!room.game) throw new Error('Chưa bắt đầu ván.');
       if (!room.gamePlayers.includes(socket.data.playerId)) throw new Error('Bạn đang xem, chờ ván sau nhé.');
+      if (this.cupIdle(room)) throw new Error('Chặng này đã xong — chờ chủ phòng mở chặng tiếp theo.');
       const a = { ...action, _host: socket.data.playerId === room.hostId };
       room.game.action(socket.data.playerId, a);
       room.lastBotAct = null;
@@ -330,6 +375,48 @@ class RoomManager {
       }, 30 * 60 * 1000);
       if (cleanup.unref) cleanup.unref(); // Node: không giữ tiến trình sống vì hẹn giờ này
     });
+  }
+
+  /** Mở ván mới cho game đang chọn với những người trong danh sách. */
+  startGame(room, players) {
+    const G = GAMES[room.gameId];
+    if (players.length < G.meta.minPlayers) throw new Error(`${G.meta.name} cần ít nhất ${G.meta.minPlayers} người.`);
+    if (players.length > G.meta.maxPlayers) throw new Error(`${G.meta.name} tối đa ${G.meta.maxPlayers} người.`);
+    if (!players.some(isHuman)) throw new Error('Cần ít nhất 1 người chơi thật.');
+    this.clearBots(room);
+    room.game = new G(players.map((p) => ({ id: p.id, name: p.name })));
+    room.gamePlayers = players.map((p) => p.id);
+    room.botFresh = true;
+    room.lastBotAct = null;
+  }
+
+  /** Vào chặng cup.stage của giải. Đông hơn số ghế (có người vào giữa giải): máy nhường chỗ trước, rồi tới người vào sau. */
+  startStage(room, cup) {
+    const id = cup.games[cup.stage];
+    const max = GAMES[id].meta.maxPlayers;
+    const here = room.players.filter((p) => !p.left);
+    const seated = new Set([...here.filter(isHuman), ...here.filter((p) => p.bot)].slice(0, max));
+    const before = room.gameId;
+    room.gameId = id;
+    try { this.startGame(room, here.filter((p) => seated.has(p))); } catch (e) { room.gameId = before; throw e; }
+    room.cup = cup;
+    Cup.beginStage(cup, here.filter((p) => seated.has(p)));
+    this.chatSystem(room, `🏆 Chặng ${cup.stage + 1}/${cup.games.length}: ${GAMES[id].meta.name}`);
+    const out = here.filter((p) => !seated.has(p));
+    if (out.length) this.chatSystem(room, `Chặng này chỉ đủ ${max} chỗ — ${out.map((p) => p.name).join(', ')} ngồi xem nhé.`);
+    this.runAuto(room);
+    this.broadcast(room);
+  }
+
+  /** Giải đang nghỉ giữa hai chặng hoặc đã trao cúp: bàn đứng yên. */
+  cupIdle(room) { return !!room.cup && room.cup.phase !== 'play'; }
+
+  cupNews(room) {
+    const cup = room.cup;
+    const names = (ids) => ids.map((id) => cup.people[id].name).join(', ');
+    const r = cup.results[cup.results.length - 1];
+    if (r.rows.length) this.chatSystem(room, `🏁 Xong chặng ${cup.stage + 1}: ${names(r.rows.filter((x) => x.place === 1).map((x) => x.id))} về nhất!`);
+    if (cup.phase === 'done' && cup.champions.length) this.chatSystem(room, `🏆 Vô địch giải đấu: ${names(cup.champions)}!`);
   }
 
   requireHello(socket, name, avatar) {
@@ -454,7 +541,7 @@ class RoomManager {
   }
 
   runAuto(room) {
-    if (!room.game) return;
+    if (!room.game || this.cupIdle(room)) return;
     for (let i = 0; i < 500; i++) {
       const leftIds = room.players.filter((p) => p.left || p.away).map((p) => p.id);
       let acted = false;
@@ -531,12 +618,12 @@ class RoomManager {
   }
 
   scheduleBots(room) {
-    if (!room.game || room.botTimer) return;
+    if (!room.game || room.botTimer || this.cupIdle(room)) return;
     const move = this.nextBotMove(room);
     if (!move) return;
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
-      if (!room.game || !this.rooms.has(room.code)) return;
+      if (!room.game || !this.rooms.has(room.code) || this.cupIdle(room)) return;
       const m = this.nextBotMove(room);
       if (!m) return;
       try {
@@ -594,6 +681,7 @@ class RoomManager {
   }
 
   broadcast(room) {
+    if (Cup.tick(room.cup, room.game)) this.cupNews(room);
     const G = GAMES[room.gameId];
     const base = {
       code: room.code,
@@ -602,6 +690,8 @@ class RoomManager {
       gameMeta: G.meta,
       playing: !!room.game,
       gamePlayers: room.gamePlayers,
+      cupPlan: room.cupPlan || null,
+      cup: Cup.view(room.cup, room.players),
       players: room.players.map((p) => ({ id: p.id, name: p.name, connected: p.connected, left: p.left, away: !!p.away, avatar: p.avatar, bot: p.bot || null })),
     };
     for (const s of this.io.sockets.sockets.values()) {

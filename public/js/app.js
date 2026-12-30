@@ -187,6 +187,7 @@
     if (wasPlaying && !r.playing) closeModals();
     renderChat();
     showScreen();
+    Cup.update(r);
   });
   socket.on('game:state', (s) => {
     if (!gameState || gameState.game !== s.game) Emo.clear();
@@ -419,13 +420,15 @@
     $('add-bot-row').classList.toggle('hidden', !isHost() || room.playing);
     $('room-game-picker').innerHTML = pickerHTML(room.gameId, !isHost());
     const active = room.players.filter((p) => !p.left).length;
+    Cup.lobby(room, active);
     const meta = room.gameMeta;
-    $('player-count').textContent = `(${active} — ${meta.name} cần ${meta.minPlayers}–${meta.maxPlayers})`;
+    $('player-count').textContent = room.cupPlan ? `(${active} người)` : `(${active} — ${meta.name} cần ${meta.minPlayers}–${meta.maxPlayers})`;
     const lineup = room.players.filter((p) => !p.left);
     $('room-lineup').innerHTML = lineup.map((p, i) => `<div class="lu-fig${p.connected ? '' : ' offline'}" style="--i:${i}">${Avatar.svg(p.avatar, { size: lineup.length <= 2 ? 108 : lineup.length === 3 ? 90 : lineup.length === 4 ? 70 : 54, full: true })}<b>${UI.esc(p.name)}</b></div>`).join('');
     $('room-players').innerHTML = playerListHTML(true);
     $('btn-start').classList.toggle('hidden', !isHost());
     $('wait-host').classList.toggle('hidden', isHost());
+    if (room.cupPlan) return Cup.startButton($('btn-start'), room, active);
     const ok = active >= meta.minPlayers && active <= meta.maxPlayers;
     $('btn-start').disabled = !ok;
     $('btn-start').textContent = ok ? `Bắt đầu ${meta.name}` : active < meta.minPlayers ? `Cần thêm ${meta.minPlayers - active} người nữa` : `Quá số người (tối đa ${meta.maxPlayers})`;
@@ -433,13 +436,16 @@
 
   $('room-game-picker').addEventListener('click', (e) => {
     const b = e.target.closest('[data-game]');
-    if (b && isHost()) emit('room:setGame', { game: b.dataset.game });
+    if (!b || !isHost()) return;
+    if (room.cupPlan) Cup.toggle(room, b.dataset.game); else emit('room:setGame', { game: b.dataset.game });
   });
   $('room-players').addEventListener('click', (e) => {
     const b = e.target.closest('[data-kick]');
     if (b && confirm('Mời người này ra khỏi phòng?')) emit('room:kick', { playerId: b.dataset.kick });
   });
-  $('btn-start').onclick = () => emit('room:start');
+  $('btn-start').onclick = () => emit(room.cupPlan ? 'cup:start' : 'room:start');
+  Cup.init({ emit, me: playerId, isHost, room: () => room, names: GAME_NAMES, icons: GAME_INFO, max: MAX_PLAYERS, store, openModal, closeModals });
+  $('game-room-code').onclick = () => { if (room && room.cup) Cup.open(); };
   $('add-bot-row').addEventListener('click', (e) => {
     const b = e.target.closest('[data-addbot]');
     if (b) emit('room:addBot', { level: b.dataset.addbot });
@@ -464,7 +470,8 @@
   // ---------- Trong game ----------
   const ctx = {
     me: playerId,
-    act: (action) => emit('game:action', action),
+    // Giải đấu: chặng đã xong thì nút "ván mới" mở bảng điểm thay vì chia tiếp
+    act: async (action) => (action.type === 'next' && Cup.idle(room) ? Cup.open() : emit('game:action', action)),
     hint: () => emit('game:hint'),
     isHost,
     toast: UI.toast,
@@ -491,7 +498,8 @@
   function renderGame() {
     const SHORT = { tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' };
     $('game-title').textContent = window.innerWidth < 600 ? SHORT[gameState.game] : GAME_NAMES[gameState.game];
-    $('game-room-code').textContent = room.code;
+    $('game-room-code').textContent = room.cup ? `🏆 ${room.cup.stage + 1}/${room.cup.stages.length}` : room.code;
+    $('game-room-code').classList.toggle('cup', !!room.cup);
     const spectator = !room.gamePlayers.includes(playerId);
     $('spectator-bar').classList.toggle('hidden', !spectator);
     document.body.dataset.game = gameState.game;
@@ -503,6 +511,7 @@
     if (Replay.active) { $('spectator-bar').classList.add('hidden'); return; }
     if (!view.uses3d && window.Table3D) Table3D.off();
     view.render($('game-root'), gameState, ctx);
+    if (Cup.idle(room)) $('game-root').querySelectorAll('[data-act="next"]').forEach((b) => { b.disabled = false; b.textContent = room.cup.phase === 'done' ? '🏆 Xem trao cúp' : '🏆 Xem điểm giải đấu'; });
   }
 
   // ---------- Xem lại ván ----------
@@ -633,6 +642,9 @@
 
   $('btn-game-menu').onclick = () => {
     $('menu-stop').classList.toggle('hidden', !isHost());
+    $('menu-stop').textContent = room.cup ? '⏹ Dừng giải đấu, về phòng chờ' : '⏹ Kết thúc ván, về phòng chờ';
+    $('menu-cup').classList.toggle('hidden', !room.cup);
+    $('menu-cut').classList.toggle('hidden', !room.cup || !isHost() || Cup.idle(room));
     $('menu-player-list').classList.add('hidden');
     openModal('menu-modal');
   };
@@ -825,11 +837,13 @@
     $('menu-player-list').classList.toggle('hidden');
   };
   $('menu-stop').onclick = async () => {
-    if (!confirm('Kết thúc ván này và quay về phòng chờ?')) return;
+    if (!confirm(room.cup && room.cup.phase !== 'done' ? 'Dừng giải đấu? Điểm giải sẽ bị bỏ và không ai nhận cúp.' : 'Kết thúc ván này và quay về phòng chờ?')) return;
     await emit('room:stop');
     closeModals();
   };
   $('menu-leave').onclick = leave;
+  $('menu-cup').onclick = () => { closeModals(); Cup.open(); };
+  $('menu-cut').onclick = () => { closeModals(); Cup.cut(); };
 
   // ---------- Chat ----------
   /** Bong bóng chat/emoji bay lên từ nhân vật đang ngồi trên bàn */
