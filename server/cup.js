@@ -62,9 +62,16 @@ function rank(list, cmp) {
   return list;
 }
 
-/** Bảng điểm chung: nhiều điểm trước, bằng điểm thì ai nhất nhiều chặng hơn. */
+/**
+ * Bảng điểm chung: nhiều điểm trước, bằng điểm thì ai nhất nhiều chặng hơn.
+ * Thứ hạng chỉ xếp giữa người thật (máy có điểm nhưng place = 0); một người chơi với toàn máy thì xếp chung, phải hơn máy mới nhất.
+ */
 function standings(cup) {
-  return rank(Object.entries(cup.people).map(([id, p]) => ({ id, total: p.total, golds: p.golds })), (a, b) => b.total - a.total || b.golds - a.golds);
+  const cmp = (a, b) => b.total - a.total || b.golds - a.golds || a.bot - b.bot;
+  const all = Object.entries(cup.people).map(([id, p]) => ({ id, total: p.total, golds: p.golds, bot: p.bot ? 1 : 0, place: 0 })).sort(cmp);
+  const humans = all.filter((r) => !r.bot);
+  rank(humans.length > 1 ? humans : all, cmp);
+  return all.map(({ bot, ...r }) => r);
 }
 
 /** Khép chặng: đổi thứ hạng ra điểm giải. Chưa xong ván nào thì chặng không tính điểm. */
@@ -81,7 +88,7 @@ function closeStage(cup) {
   }
   cup.results.push({ game: cup.games[cup.stage], rounds: cup.done, mul, rows });
   cup.phase = last ? 'done' : 'break';
-  if (last) cup.champions = cup.results.some((x) => x.rows.length) ? standings(cup).filter((r) => r.place === 1).map((r) => r.id) : [];
+  if (last) cup.champions = cup.results.some((x) => x.rows.length) ? standings(cup).filter((r) => r.place === 1 && !cup.people[r.id].bot).map((r) => r.id) : [];
 }
 
 /** Gọi sau mỗi nước đi: ván vừa xong thì cộng điểm, đủ số ván thì khép chặng. Trả về true nếu vừa khép chặng. */

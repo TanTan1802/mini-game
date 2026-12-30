@@ -63,7 +63,7 @@
       ${host ? `<div class="cup-line"><span>Chọn nhanh</span><div class="cup-chips">${PRESETS.map((p) => `<button class="cup-chip" data-preset="${p.id}">${p.name}</button>`).join('')}</div></div>` : ''}
       <div class="cup-line"><span>Số ván mỗi chặng</span><div class="cup-chips">${opts}</div></div>
       <button class="cup-double ${plan.double ? 'on' : ''}" data-double role="switch" aria-checked="${plan.double}" ${host ? '' : 'disabled'}><span>🔥 Chặng cuối nhân đôi điểm${plan.double && plan.games.length > 1 ? ` <b>(${short(last)})</b>` : ''}</span><i></i></button>
-      <p class="cup-note">${plan.games.length ? `<b>${plan.games.length} chặng · ${total} ván.</b> ` : ''}Mỗi chặng: nhất 10 điểm, nhì 7, ba 5, tư 4… Ai nhiều điểm nhất được cúp 🏆${plan.games.some((g) => LONG[g]) ? '<br>Cá Ngựa và Tỷ Phú là ván dài nên mỗi chặng chỉ một ván; chủ phòng bấm ☰ để chốt sớm được.' : ''}</p>`;
+      <p class="cup-note">${plan.games.length ? `<b>${plan.games.length} chặng · ${total} ván.</b> ` : ''}Mỗi chặng: nhất 10 điểm, nhì 7, ba 5, tư 4… Ai nhiều điểm nhất được cúp 🏆 (máy có điểm nhưng không nhận cúp)${plan.games.some((g) => LONG[g]) ? '<br>Cá Ngựa và Tỷ Phú là ván dài nên mỗi chặng chỉ một ván; chủ phòng bấm ☰ để chốt sớm được.' : ''}</p>`;
   }
 
   function startButton(btn, room, n) {
@@ -90,8 +90,8 @@
     return `<ol class="lb-list cup-list">${cup.table.map((r) => {
       const g = got.get(r.id);
       const sub = res && res.rows.length ? (g ? `${['nhất', 'nhì', 'ba'][g.place - 1] || 'hạng ' + g.place} chặng này` : 'không chơi chặng này') : r.golds ? `nhất ${r.golds} chặng` : '';
-      return `<li class="lb-row ${r.place <= 3 && r.total ? 'top' + r.place : ''} ${r.id === c.me ? 'me' : ''}" data-id="${r.id}">
-        <span class="lb-rank">${r.total ? MEDAL[r.place - 1] || r.place : '–'}</span>
+      return `<li class="lb-row ${r.place && r.place <= 3 && r.total ? 'top' + r.place : ''} ${r.id === c.me ? 'me' : ''}" data-id="${r.id}">
+        <span class="lb-rank">${r.total && r.place ? MEDAL[r.place - 1] || r.place : '–'}</span>
         <span class="lb-av">${avatarOf(r, { size: 40 })}</span>
         <span class="lb-name"><b>${esc(r.name)}</b><small>${sub}</small></span>
         ${g ? `<span class="cup-gain">+${g.gain}</span>` : ''}
@@ -99,7 +99,7 @@
     }).join('')}</ol>`;
   }
   function podiumHTML(cup) {
-    const top = cup.table.slice(0, 3);
+    const top = cup.table.filter((r) => r.place && !r.bot).slice(0, 3);
     const spots = [top[1], top[0], top[2]].filter(Boolean);
     return `<div class="cup-podium">${spots.map((r) => `<div class="cp-spot p${Math.min(3, r.place)}">
       ${r.place === 1 ? '<span class="cp-crown">👑</span>' : ''}
@@ -118,7 +118,7 @@
     const wait = (t) => `<p class="cup-wait">⏳ Đang chờ chủ phòng${boss ? ` (${esc(boss.name)})` : ''} ${t}…</p>`;
     if (cup.phase === 'done') {
       const names = cup.champions.map((id) => cup.table.find((r) => r.id === id).name);
-      return `${names.length ? `<p class="cup-champ">${names.length > 1 ? 'Đồng vô địch' : 'Nhà vô địch'}<b>${names.map(esc).join(' & ')}</b></p>${podiumHTML(cup)}` : '<p class="cup-champ">Giải kết thúc mà chưa xong ván nào<b>Chưa ai có cúp 😅</b></p>'}
+      return `${names.length ? `<p class="cup-champ">${names.length > 1 ? 'Đồng vô địch' : 'Nhà vô địch'}<b>${names.map(esc).join(' & ')}</b></p>${podiumHTML(cup)}` : `<p class="cup-champ">${cup.results.some((x) => x.rows.length) ? 'Lần này máy nhiều điểm hơn' : 'Giải kết thúc mà chưa xong ván nào'}<b>Chưa ai có cúp 😅</b></p>`}
         ${matrixHTML(cup)}
         ${host ? '<button class="btn btn-primary btn-big" data-cup="close">Về phòng chờ</button>' : wait('đưa cả nhà về phòng chờ')}`;
     }

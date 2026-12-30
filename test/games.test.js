@@ -1460,6 +1460,21 @@ test('Giải đấu: cộng điểm qua từng chặng, đủ ván thì khép ch
   assert.deepStrictEqual(cup.champions, ['b']);
 });
 
+test('Giải đấu: chỉ người thật nhận cúp; chơi một mình thì phải hơn máy', () => {
+  const Cup = require('../server/cup');
+  const run = (order, bots) => {
+    const cup = Cup.create({ games: ['cangua'], rounds: 1, double: false });
+    const ps = order.map((id) => ({ id, name: id, bot: bots.includes(id) ? 'easy' : null }));
+    Cup.beginStage(cup, ps);
+    Cup.tick(cup, { phase: 'ended', roundNo: 1, result: { ranking: order.map((id) => ({ id })) } });
+    return { champ: cup.champions, table: Cup.view(cup, ps).table.map((r) => [r.id, r.total, r.place]) };
+  };
+  const r = run(['m', 'a', 'b'], ['m']); // máy nhất, hai người theo sau: người cao điểm nhất nhận cúp
+  assert.deepStrictEqual(r, { champ: ['a'], table: [['m', 10, 0], ['a', 7, 1], ['b', 5, 2]] });
+  assert.deepStrictEqual(run(['m', 'a'], ['m']).champ, []);
+  assert.deepStrictEqual(run(['a', 'm'], ['m']).champ, ['a']);
+});
+
 test('Giải đấu trong phòng: đủ 9 game chạy hết giải, đổi chủ phòng / khôi phục giữa giải vẫn giữ điểm', () => {
   const { autoAction, GAMES } = require('../server/rooms');
   const { m, connect } = fakeRoom();
