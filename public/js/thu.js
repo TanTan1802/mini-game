@@ -1,9 +1,11 @@
 // 1) Tự nhận bản mới: điện thoại hay giữ trang mở nhiều ngày, nên lúc quay lại sảnh mà máy chủ đã có bản khác thì tải lại.
-// 2) Bảng thử trên máy thật (mở trang với ?thu): mỗi kiểu tắt đúng một thành phần để biết cái nào gây chớp hình.
+// 2) Bảng thử trên máy thật (mở trang với ?thu): kiểu 2–5 tắt đúng một thành phần, kiểu 6 tắt mọi thứ cùng lúc, để biết cái nào gây chớp hình.
 //    Kiểu đã chọn được nhớ trong máy (localStorage 'vct-thu2').
 (function () {
   const BUILD = 'dev'; // scripts/build-pages.js thay bằng mã bản dựng
-  const MODES = { 1: 'Đầy đủ', 2: 'Bỏ quầng sáng, hạt', 3: 'Bỏ bài 3D', 4: 'Nhân vật đứng yên', 5: 'Bỏ hết 3D' };
+  const MODES = { 1: 'Đầy đủ', 2: 'Bỏ quầng sáng, hạt', 3: 'Bỏ bài 3D', 4: 'Nhân vật đứng yên', 5: 'Bỏ hết 3D', 6: 'Trơn: tắt mọi hiệu ứng' };
+  // Safari (iPhone, iPad, Mac): xếp lớp phẳng cạnh lớp nghiêng 3D hay nhầm trước/sau → bàn dùng bản không nghiêng 3D (depth.css, .apple)
+  if (/Apple/.test(navigator.vendor || '') || /[?&]phang\b/.test(location.search)) document.documentElement.classList.add('apple');
   const KEY = 'vct-thu2';
   let mode = 1;
   try { mode = Number(localStorage.getItem(KEY)) || 1; } catch (e) { /* */ }
@@ -14,12 +16,12 @@
   window.Thu = {
     build: BUILD,
     get mode() { return mode; },
-    get noFx() { return mode === 2; }, get noCards() { return mode === 3; }, get still() { return mode === 4; }, get flat() { return mode === 5; },
+    get noFx() { return mode === 2 || mode === 6; }, get plain() { return mode === 6; }, get noCards() { return mode === 3; }, get still() { return mode === 4; }, get flat() { return mode === 5 || mode === 6; },
     set(m) {
       mode = MODES[m] ? +m : 1;
       try { localStorage.setItem(KEY, String(mode)); } catch (e) { /* */ }
       paint();
-      if (window.Table3D && (mode === 3 || mode === 5)) Table3D.off();
+      if (window.Table3D && (mode === 3 || mode >= 5)) Table3D.off();
       if (window.Chars3D) { Chars3D.check(); if (Chars3D.stage) Chars3D.stage.wake(); }
     },
   };
@@ -31,6 +33,12 @@
     };
     box.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { window.Thu.set(b.dataset.k); draw(); } });
     draw(); document.body.appendChild(box);
+  });
+
+  // mã bản ở cuối trang chủ: nhìn là biết máy đang chạy bản nào
+  if (BUILD !== 'dev') document.addEventListener('DOMContentLoaded', () => {
+    const w = document.querySelector('#screen-home .home-wrap'); if (!w) return;
+    const p = document.createElement('p'); p.className = 'ban-so'; p.textContent = 'Bản ' + BUILD; w.appendChild(p);
   });
 
   async function check() {

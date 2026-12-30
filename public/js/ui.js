@@ -104,7 +104,8 @@ const UI = {
   /** Rung nhẹ trên điện thoại khi tới lượt */
   buzz(kind = 'turn') { Sound.haptic(kind); },
 
-  reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  // kiểu 6 của bảng ?thu cũng tắt mọi chuyển động chạy bằng JS
+  get reducedMotion() { return !!(window.Thu && Thu.plain) || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
 
   // ================= Chế độ hiệu ứng: 'auto' | 'high' (Đẹp) | 'lite' (Nhẹ) =================
   qualityPref: (() => { try { return localStorage.getItem('vct-quality') || 'auto'; } catch (e) { return 'auto'; } })(),

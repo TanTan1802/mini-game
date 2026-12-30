@@ -171,7 +171,7 @@ body.lite .bg-deco { display: none; }
 body.lite .ct-felt::after { background: none; }
 /* vân nỉ: nhiễu mịn (SVG ~400 byte, vẽ một lần rồi lát gạch) */
 .ct-felt::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .3; mix-blend-mode: multiply;
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .3; /* vân màu đen nên không cần mix-blend */
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   background-size: 140px 140px;
 }
@@ -267,7 +267,7 @@ body.lite .ct-felt::before { display: none; }
   content: ''; position: absolute; left: 50%; top: -60px; width: 150px; height: 160px; margin-left: -75px; z-index: -2; pointer-events: none;
   background: radial-gradient(ellipse at 50% 0%, rgba(255, 236, 170, .34), rgba(255, 220, 140, .12) 45%, transparent 72%);
   clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
-  opacity: 0; transition: opacity .45s ease;
+  opacity: 0; transition: opacity .9s ease;
 }
 .seat.turn::after { opacity: 1; }
 @media (max-width: 760px) {
@@ -549,7 +549,7 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
 .c3d-on .seat-av::before { content: ''; position: absolute; left: 50%; bottom: -6px; width: 118%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(0, 0, 0, .3), transparent 66%); }
 .c3d-on .seat.turn .seat-av .c3d { will-change: auto; }
 /* quầng vàng tới lượt là lớp riêng, hiện dần và tắt dần: không đổi đột ngột vàng ↔ đen sau lưng nhân vật mỗi lần đổi lượt */
-.c3d-on .seat .seat-av::after { content: ''; position: absolute; inset: auto; left: 50%; bottom: -6px; width: 118%; height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); border: 0; border-radius: 50%; box-shadow: none; z-index: -1; pointer-events: none; animation: none; background: radial-gradient(circle, rgba(255, 224, 120, .95), rgba(255, 190, 60, .45) 42%, transparent 68%); opacity: 0; transition: opacity .45s ease; }
+.c3d-on .seat .seat-av::after { content: ''; position: absolute; inset: auto; left: 50%; bottom: -6px; width: 118%; height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); border: 0; border-radius: 50%; box-shadow: none; z-index: -1; pointer-events: none; animation: none; background: radial-gradient(circle, rgba(255, 224, 120, .6), rgba(255, 190, 60, .28) 42%, transparent 68%); opacity: 0; transition: opacity .9s ease; }
 .c3d-on .seat.turn .seat-av::after { opacity: 1; }
 /* hình phẳng giữ chỗ trong lúc chờ bản 3D: ngồi đúng giữa ghế */
 .c3d-on :is(.seat-av, .pill-av, .cn-av, .oq-hud) .c3d > svg.avatar-svg { position: absolute; left: 50%; bottom: 4%; width: 74%; height: auto; aspect-ratio: 1; margin: 0; transform: translateX(-50%); }
@@ -592,9 +592,27 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
   .c3d-on .oq-hud .oq-pill.me .pill-av { left: auto; right: 10px; }
 }
 
+/* ----- Safari: mặt bàn nghiêng 3D (rotateX trong perspective) đặt cạnh ghế phẳng có thể bị xếp nhầm lên trước, che tối nhân vật.
+   Ép dẹt 2D trông gần như cũ mà không còn lớp 3D; bỏ luôn các kiểu ghép lớp tốn kém. ----- */
+/* Tấm thảm gạch bông vốn là một lớp nghiêng 3D rất lớn nằm sau cả trang (nửa dưới nhô ra trước mặt phẳng trang) → thay bằng ảnh vẽ sẵn */
+.apple #screen-game::before { content: none !important; }
+.apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-doc.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); }
+@media (orientation: landscape) { .apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-ngang.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); } }
+.apple .hand-fan { perspective: none; }
+.apple .ct-table { perspective: none; }
+.apple body:not(.lite) .ct-oval, .apple body:not(.lite) .ct-center { transform: scaleY(.972); }
+.apple .ct-table .seat { will-change: auto; isolation: isolate; }
+.apple body { background-attachment: scroll; }
+.apple .game-topbar { background: linear-gradient(180deg, #06080c, #0a0d12); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 /* ----- Bảng thử trên máy thật (?thu, js/thu.js) ----- */
 .thu-box { position: fixed; left: 6px; bottom: 6px; z-index: 300; display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 10px; background: #111; color: #fff; font: 600 11px/1.25 sans-serif; }
 .thu-box button { width: 38px; height: 38px; border: 1px solid #888; border-radius: 8px; background: #333; color: #fff; font: 700 16px sans-serif; }
 .thu-box button.on { background: #ffd23f; color: #111; }
 .thu-2 .seat::before, .thu-2 .seat::after, .thu-2 .seat-av::before, .thu-2 .seat-av::after, .thu-2 .c3d::before { content: none !important; }
 .thu-2 .seat, .thu-2 .seat * { animation: none !important; filter: none !important; transition: none !important; will-change: auto !important; }
+.thu-6 body, .thu-6 #screen-game { background: #1b1712 !important; }
+.thu-6 #screen-game, .thu-6 #screen-game *, .thu-6 #screen-game *::before, .thu-6 #screen-game *::after { animation: none !important; transition: none !important; filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; text-shadow: none !important; mix-blend-mode: normal !important; will-change: auto !important; perspective: none !important; }
+.thu-6 .ct-oval, .thu-6 .ct-center { transform: none !important; }
+.thu-6 #screen-game::before, .thu-6 .ct-felt::before, .thu-6 .ct-table::before, .thu-6 .seat::before, .thu-6 .seat::after, .thu-6 .seat-av::before, .thu-6 .seat-av::after, .thu-6 .c3d::before { content: none !important; }
+.ban-so { margin: 10px 0 0; text-align: center; font-size: 11px; opacity: .5; }

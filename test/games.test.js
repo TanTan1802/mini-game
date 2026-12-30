@@ -1365,6 +1365,15 @@ test('Nhân vật chớp mắt không được làm mờ cả người: class g�
   }
 });
 
+test('Safari: thảm nền và mặt bàn không dùng lớp nghiêng 3D (dễ bị xếp đè lên nhân vật)', () => {
+  const fs = require('fs'); const P = require('path').join(__dirname, '..', 'public');
+  const css = fs.readFileSync(P + '/css/depth.css', 'utf8');
+  assert.match(css, /\.apple #screen-game::before \{ content: none !important; \}/);
+  assert.match(css, /\.apple \.ct-table \{ perspective: none; \}/);
+  assert.match(css, /\.apple body:not\(\.lite\) \.ct-oval, \.apple body:not\(\.lite\) \.ct-center \{ transform: scaleY/);
+  for (const [, f] of css.matchAll(/url\('\.\.\/(img\/[^']+)'\)/g)) assert.ok(fs.existsSync(`${P}/${f}`), f);
+});
+
 test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
   const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
   assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);
