@@ -88,7 +88,7 @@ export function readSnapshot(root) {
     anchors: {},
     items: [],
     myTurn: !!root.querySelector('.my-panel.active'),
-    hasPlay: !!root.querySelector('.pile-cur'),
+    hasPlay: (!!root.querySelector('.pile-cur')) && !root.querySelector('.hand-fan.no-play'),
   };
   const handEl = root.querySelector('.my-panel .hand-fan, .my-panel .hole, .xd-me .xd-hand');
   if (handEl) {

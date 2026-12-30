@@ -162,6 +162,7 @@ const UI = {
     mark('parse');
     UI.morphChildren(root, tpl.content);
     if (window.Avatar) Avatar.hydrate(root);
+    UI.holdPanel(root);
     mark('morph');
     if (!flip) return;
     // Bước 1: ĐO tất cả trước (chỉ đọc) — tránh "layout thrashing" khi đo/animate xen kẽ
@@ -256,6 +257,21 @@ const UI = {
     if (!t || t === 'none') return r;
     const m = new DOMMatrixReadOnly(t);
     return { left: r.left - m.m41, top: r.top - m.m42, width: r.width / (m.a || 1), height: r.height / (m.d || 1) };
+  },
+
+  /**
+   * Bảng bài của mình giữ chiều cao lớn nhất từng có: nút, lời nhắc hiện rồi mất theo lượt không kéo bàn co giãn, trang không nhảy.
+   * Bảng kết quả / hỏi báo Sâm cao hơn hẳn thì không tính.
+   */
+  holdPanel(root) {
+    const p = root.querySelector('.ct-wrap > .my-panel');
+    if (!p) return;
+    const key = document.body.dataset.game + '/' + window.innerWidth + '/' + UI.big;
+    const H = UI._panel && UI._panel.key === key ? UI._panel : (UI._panel = { key, h: 0 });
+    if (p.querySelector('.result-box, .sam-ask, table')) { root.style.setProperty('--panel-h', '0px'); return; }
+    const h = Math.ceil(p.getBoundingClientRect().height);
+    if (h > H.h && h < window.innerHeight * 0.62) H.h = h;
+    root.style.setProperty('--panel-h', H.h + 'px');
   },
 
   nodeKey(n) { return n.nodeType === 1 ? n.getAttribute('data-key') : null; },

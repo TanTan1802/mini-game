@@ -157,7 +157,7 @@
           : `<button class="btn btn-ghost btn-icon" data-act="hint" title="Gợi ý lá nên đánh" ${o && o.canDiscard ? '' : 'disabled'}>💡</button>
             <button class="btn btn-primary" data-act="discard" ${o && o.canDiscard && (selected || o.hint) ? '' : 'disabled'}>Đánh ${selected ? UI.cardText(selected) : o && o.hint ? UI.cardText(o.hint) : ''}</button>`}
         </div>`}
-        ${o ? `<p class="tl-guide">${guide(s, o)}</p>` : ''}`;
+        ${me.done ? '' : `<p class="tl-guide">${o ? guide(s, o) : ''}</p>`}`;
     }
 
     UI.render(root, `

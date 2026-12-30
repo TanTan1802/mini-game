@@ -430,7 +430,7 @@ export class CardAnimationController {
       glow: it.selected ? 1 : it.highlight ? 0.9 : playable ? 0.4 : 0,
       pulse: it.highlight || playable ? 1 : 0,
       bob: it.highlight ? 1 : playable ? 0.5 : 0,
-      dim: it.unplayable ? 1 : 0,
+      dim: it.unplayable ? 0.5 : 0,
     };
   }
 

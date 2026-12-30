@@ -827,6 +827,14 @@ body[data-game="typhu"] #screen-game { background: radial-gradient(ellipse at 50
   flex: 1 1 0; aspect-ratio: auto; min-height: 250px; max-height: none; width: 100%;
   max-width: min(1240px, calc((100dvh - 290px) * 2.3)); margin: 28px auto 20px;
 }
+/* Chiều cao theo svh (không đổi khi Safari ẩn/hiện thanh địa chỉ) và bảng bài giữ chiều cao lớn nhất (UI.holdPanel):
+   bàn không co giãn mỗi lần đổi lượt, nhân vật không phải vẽ lại cỡ mới */
+@supports (height: 100svh) {
+  body, #screen-game { min-height: 100svh; }
+  .ct-wrap { min-height: calc(100svh - 64px); }
+  .ct-table { max-width: min(1240px, calc((100svh - 290px) * 2.3)); }
+}
+.ct-wrap > .my-panel { min-height: var(--panel-h, 0px); box-sizing: border-box; }
 .my-panel, .ct-wrap > details, .ct-wrap > .status-banner { flex-shrink: 0; }
 .btn-icon { width: 48px; min-width: 48px !important; flex: 0 0 48px !important; padding: 0 !important; font-size: 20px; }
 .tl-actions { flex-wrap: nowrap; }

@@ -121,7 +121,8 @@
         ${ctx.spectator ? '' : '<button class="btn btn-primary btn-big" data-act="next">🔄 Chia ván mới</button>'}</div>`;
     } else if (me) {
       const tap = myTurn ? s.tap : null;
-      const playable = tap ? new Set(tap.playable) : null;
+      // không lá nào đè được thì để cả tay bài sáng như thường (cả tay sầm tối rồi sáng lại trông như chớp đen)
+      const playable = tap && tap.playable.length ? new Set(tap.playable) : null;
       const nCards = s.myHand.length;
       const W = Math.min(root.clientWidth || 360, 1240) - 30;
       const cw = W < 560 ? (UI.big ? 66 : 58) : (UI.big ? 88 : 78);
@@ -145,7 +146,7 @@
           ${me.place ? `<span class="mini-tag gold">Hạng ${me.place}</span>` : ''}
           ${me.passed ? '<span class="mini-tag red">Đã bỏ lượt vòng này</span>' : ''}
         </div>
-        <div class="hand-fan" id="tl-hand" data-key="hand-${s.gameNo}">${fan}</div>
+        <div class="hand-fan${tap && !tap.playable.length ? ' no-play' : ''}" id="tl-hand" data-key="hand-${s.gameNo}">${fan}</div>
         ${samPhase && s.samAsk ? `
         <div class="action-bar tl-actions sam-ask">
           <button class="btn btn-ghost" data-act="sam-no">Không báo</button>
@@ -159,7 +160,7 @@
           <button class="btn btn-danger ${tap && s.lastPlay && !tap.playable.length ? 'pulse' : ''}" data-act="pass" ${myTurn && s.lastPlay ? '' : 'disabled'}>Bỏ lượt</button>
           <button class="btn btn-primary" data-act="play" ${myTurn && selected.size ? '' : 'disabled'}>Đánh${selected.size ? ` (${selected.size})` : ''}</button>
         </div>` : ''}
-        ${tap ? `<p class="tl-guide">${guide(s, tap)}</p>` : ''}
+        ${s.phase === 'playing' ? `<p class="tl-guide">${tap ? guide(s, tap) : ''}</p>` : ''}
         ${s.mustTop ? `<p class="hint-line">⚠️ ${UI.esc(s.mustTop)} báo 1 lá: đánh rác thì phải đánh <b>lá lớn nhất</b> của bạn.</p>` : ''}
         ${s.requiredCard && myTurn ? `<p class="hint-line">Lượt đầu: phải đánh kèm lá <b>${UI.cardText(s.requiredCard)}</b> (viền vàng)</p>` : ''}`;
     }

@@ -1374,6 +1374,15 @@ test('Safari: thảm nền và mặt bàn không dùng lớp nghiêng 3D (dễ b
   for (const [, f] of css.matchAll(/url\('\.\.\/(img\/[^']+)'\)/g)) assert.ok(fs.existsSync(`${P}/${f}`), f);
 });
 
+test('Đổi lượt không làm bàn co giãn: bảng bài giữ chiều cao, lời nhắc luôn chừa chỗ, bàn không theo thanh địa chỉ', () => {
+  const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', f), 'utf8');
+  assert.match(rd('css/style.css'), /\.ct-wrap > \.my-panel \{ min-height: var\(--panel-h/);
+  assert.match(rd('css/style.css'), /\.ct-wrap \{ min-height: calc\(100svh/);
+  assert.match(rd('css/depth.css'), /\.tl-guide \{ min-height: 2\.7em/);
+  assert.match(rd('js/ui.js'), /UI\.holdPanel\(root\)/);
+  for (const g of ['tienlen', 'phom']) assert.doesNotMatch(rd(`js/games/${g}.js`), /\$\{(tap|o) \? `<p class="tl-guide">/);
+});
+
 test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
   const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
   assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);
