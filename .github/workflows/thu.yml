@@ -3,7 +3,7 @@ on: { push: { branches: [thu-iphone] } }
 permissions: { contents: write }
 jobs:
   thu:
-    strategy: { fail-fast: false, matrix: { may: [macos-26, macos-15] } }
+    strategy: { fail-fast: false, matrix: { may: [macos-15], noi: [mac, iphone] } }
     runs-on: ${{ matrix.may }}
     timeout-minutes: 20
     steps:
@@ -12,9 +12,9 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci --ignore-scripts
       - run: node scripts/build-pages.js dist-pages
-      - run: git fetch -q --depth 1 origin cca1d15201cd9362efc157306fe4fb097bb90ba3 && git worktree add -q --detach cu FETCH_HEAD && ln -s ../node_modules cu/node_modules && (cd cu && node scripts/build-pages.js dist-pages)
-      - run: bash thu/mac.sh
+      - run: git fetch -q --depth 1 origin f30da777fc9a6cd4cf12ceb17b2c96b2f56c6a49 && git worktree add -q --detach cu FETCH_HEAD && ln -s ../node_modules cu/node_modules && (cd cu && node scripts/build-pages.js dist-pages)
+      - run: bash thu/${{ matrix.noi }}.sh
       - if: always()
         run: |
           git config user.name thu; git config user.email thu@users.noreply.github.com
-          git checkout -q --orphan kq; git rm -rqf --cached . ; git add -f thu/kq; git commit -qm "kết quả thử"; git push -f origin HEAD:thu-iphone-kq-${{ matrix.may }}
+          git checkout -q --orphan kq; git rm -rqf --cached . ; git add -f thu/kq; git commit -qm "kết quả thử"; git push -f origin HEAD:thu-iphone-kq${{ matrix.noi == 'mac' && '-mac' || '' }}

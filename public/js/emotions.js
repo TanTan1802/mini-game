@@ -164,13 +164,15 @@
   setInterval(() => {
     if (document.hidden || document.body.classList.contains('lite')) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const list = document.querySelectorAll(BLINK_SEL);
+    // nhân vật 3D tự chớp mắt trong hình, chỉ hình phẳng mới cần class.
+    // Tên phải riêng (av-blink): class .blink chung làm mờ cả phần tử → cả người chớp tối mỗi lần chớp mắt
+    const list = [...document.querySelectorAll(BLINK_SEL)].filter((e) => !e.classList.contains('c3d') && !e.closest('.c3d'));
     if (!list.length) return;
     // Mỗi nhịp chỉ 1 nhân vật chớp → trông tự nhiên, không đồng loạt
     if (Math.random() < 0.45) return;
     const el = list[(Math.random() * list.length) | 0];
-    el.classList.add('blink');
-    setTimeout(() => el.classList.remove('blink'), 150);
+    el.classList.add('av-blink');
+    setTimeout(() => el.classList.remove('av-blink'), 150);
   }, 420);
 
   window.Emo = {

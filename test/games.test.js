@@ -1355,6 +1355,22 @@ test('Nhân vật 3D: tự chọn mức vẽ theo sức máy', async () => {
   assert.ok(run(8, (t) => [[400, 220, 110, 20][t] || 20, 3]) >= TIERS.length, 'máy không có chip đồ hoạ: về cách quay sẵn');
 });
 
+test('Nhân vật chớp mắt không được làm mờ cả người: class gắn lên nhân vật không trùng class hiệu ứng chung', () => {
+  const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', f), 'utf8');
+  const css = ['style', 'depth', 'iso'].map((f) => rd(`css/${f}.css`)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = new Set([...(rd('js/emotions.js') + rd('js/chars3d.js')).matchAll(/classList\.(?:add|toggle)\('([\w-]+)'/g)].map((m) => m[1]));
+  assert.ok(names.has('av-blink')); assert.ok(css.includes('.avatar-svg.av-blink .av-eyes'));
+  for (const n of names) for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (sel.split(',').some((x) => x.trim() === '.' + n)) assert.ok(!/animation|opacity|filter|visibility/.test(body), `.${n} là hiệu ứng chung, gắn lên nhân vật sẽ làm chớp cả người`);
+  }
+});
+
+test('Điện thoại: phần tử tràn mép không nới bề ngang trang; đổi cỡ bàn 3D phải vẽ lại ngay trong khung', () => {
+  const rd = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+  assert.match(rd('public/css/style.css'), /html \{ overflow-x: hidden; \} html body \{ overflow-x: clip; \}/);
+  assert.match(rd('src/table3d/index.js'), /anim\.sync\(snap, hints \|\| \{\}\);\s*scene\.repaint\(\);/);
+});
+
 test('Nhân vật 3D: gộp chất liệu (Safari nghẽn khi biên dịch nhiều), khung hỏng không được hiện', async () => {
   const imp = (f) => import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'table3d', f)).href);
   const { pack, lift } = await imp('char-mat.js'); const { Live } = await imp('chars-live.js');

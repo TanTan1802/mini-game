@@ -94,7 +94,14 @@ const hash = require('crypto').createHash('sha1');
     else if (f !== 'sw.js') hash.update(f).update(fs.readFileSync(p));
   }
 })(OUT);
-sw = sw.replace("const VERSION = 'dev';", `const VERSION = '${hash.digest('hex').slice(0, 10)}';`);
+const ver = hash.digest('hex').slice(0, 10);
+sw = sw.replace("const VERSION = 'dev';", `const VERSION = '${ver}';`);
+// mã bản dựng: trang tự so với máy chủ để tải lại khi có bản mới
+const thuPath = path.join(OUT, 'js', 'thu.js');
+const thu = fs.readFileSync(thuPath, 'utf8');
+if (!thu.includes("const BUILD = 'dev';")) throw new Error('thu.js thiếu chỗ đánh dấu BUILD');
+fs.writeFileSync(thuPath, thu.replace("const BUILD = 'dev';", `const BUILD = '${ver}';`));
+fs.writeFileSync(path.join(OUT, 'version.txt'), ver + '\n');
 fs.writeFileSync(swPath, sw);
 
 // 7. GitHub Pages: không xử lý Jekyll

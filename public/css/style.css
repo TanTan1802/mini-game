@@ -30,6 +30,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* Phần tử tràn mép phải (lá bay, quầng sáng quanh ghế) không được nới bề ngang trang: điện thoại sẽ dàn lại cả trang, mọi canvas bị vẽ lại → chớp.
+   overflow-x: hidden trên body không đủ vì trình duyệt chuyển nó cho khung nhìn; clip cắt thật ngay tại body mà vẫn giữ thanh trên cùng dính. */
+@supports (overflow: clip) { html { overflow-x: hidden; } html body { overflow-x: clip; } }
 body {
   font-family: var(--font);
   color: var(--ivory);
