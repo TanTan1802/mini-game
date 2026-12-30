@@ -1,0 +1,29 @@
+cu Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 dpr1 500x848
+cu GL Apple GPU
+cu {"live":0,"bo":0,"tre":0,"ct":0,"shots":0,"moves":["full lookL","full idle","full idle","full lookL","half lookL","half thinking","half idle","half lookL"],"fps":"4 FPS · thấp 34 · bài 3D · cao · NV 0/s mức 0 trễ 0 bỏ 0 ct 0"}
+cu {"live":0,"bo":0,"tre":101,"ct":9,"shots":1,"moves":["full idle","full idle","full idle","full lookL","half pass","half thinking","half idle","half pass"],"fps":"15 FPS · thấp 3 · bài 3D · cao · NV 2/s mức 0 trễ 101 bỏ 0 ct 9"}
+cu đủ 4 nhân vật sau 11205 ms
+cu {"live":0,"bo":0,"tre":43,"ct":9,"shots":383,"moves":["full idle","full idle","full idle","full lookL","half thinking","half idle","half idle","half play"],"fps":"58 FPS · thấp 20 · bài 3D · cao · NV 72/s mức 0 trễ 48 bỏ 0 ct 9"}
+cu {"live":0,"bo":0,"tre":50,"ct":9,"shots":751,"moves":["full idle","full idle","full idle","full lookL","half lookR","half fidget","half idle","half thinking"],"fps":"59 FPS · thấp 26 · bài 3D · cao · NV 80/s mức 0 trễ 54 bỏ 0 ct 9"}
+cu {"live":0,"bo":0,"tre":35,"ct":9,"shots":1219,"moves":["full idle","full idle","full idle","full lookL","half idle","half thinking","half fidget","half play"],"fps":"59 FPS · thấp 29 · bài 3D · cao · NV 112/s mức 0 trễ 36 bỏ 0 ct 9"}
+cu nhịp vẽ (giữa / 95% / dài nhất ms): 34/64/167 x393  34/63/167 x393  34/62/167 x393  34/62/167 x393
+cu {"live":0,"bo":0,"tre":41,"ct":9,"shots":1675,"moves":["full idle","full idle","full idle","full lookL","half thinking","half lookR","half lookR","half lookL"],"fps":"61 FPS · thấp 29 · bài 3D · cao · NV 104/s mức 0 trễ 40 bỏ 0 ct 9"}
+cu {"live":0,"bo":0,"tre":56,"ct":9,"shots":2111,"moves":["full idle","full idle","full idle","full lookL","half play","half thinking","half idle","half idle"],"fps":"35 FPS · thấp 29 · bài 3D · cao · NV 80/s mức 0 trễ 55 bỏ 0 ct 9"}
+cu {"live":0,"bo":0,"tre":30,"ct":9,"shots":2463,"moves":["full idle","full idle","full idle","full lookL","half thinking","half lookR","half idle","half lookL"],"fps":"59 FPS · thấp 26 · bài 3D · cao · NV 152/s mức 0 trễ 29 bỏ 0 ct 9"}
+cu {"live":0,"bo":0,"tre":34,"ct":9,"shots":3015,"moves":["full idle","full idle","full idle","full lookL","half play","half thinking","half fidget","half fidget"],"fps":"60 FPS · thấp 39 · bài 3D · cao · NV 144/s mức 0 trễ 31 bỏ 0 ct 9"}
+cu nhịp vẽ (giữa / 95% / dài nhất ms): 34/64/250 x815  33/63/249 x815  33/64/249 x815  33/63/249 x815
+cu {"live":0,"bo":0,"tre":25,"ct":9,"shots":3555,"moves":["full idle","full idle","full idle","full lookL","half thinking","half idle","half idle","half lookL"],"fps":"60 FPS · thấp 35 · bài 3D · cao · NV 160/s mức 0 trễ 23 bỏ 0 ct 9"}
+moi Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15 dpr1 500x848
+moi GL Apple GPU
+moi {"live":0,"bo":0,"tre":140,"ct":9,"shots":4,"moves":["full idle","full idle","full idle","full lookL","half pass","half thinking","half idle","half pass"],"fps":"17 FPS · thấp 3 · bài 3D · cao · NV 6/s mức 0 trễ 140 bỏ 0 ct 9"}
+moi đủ 4 nhân vật sau 10478 ms
+moi {"live":0,"bo":0,"tre":36,"ct":9,"shots":323,"moves":["full idle","full idle","full idle","full lookL","half thinking","half lookR","half idle","half pass"],"fps":"58 FPS · thấp 15 · bài 3D · cao · NV 112/s mức 0 trễ 38 bỏ 0 ct 9"}
+moi {"live":0,"bo":0,"tre":31,"ct":9,"shots":735,"moves":["full idle","full idle","full idle","full lookL","half fidget","half play","half thinking","half idle"],"fps":"59 FPS · thấp 26 · bài 3D · cao · NV 128/s mức 0 trễ 31 bỏ 0 ct 9"}
+moi {"live":0,"bo":0,"tre":23,"ct":9,"shots":1259,"moves":["full idle","full idle","full idle","full lookL","half thinking","half fidget","half fidget","half idle"],"fps":"60 FPS · thấp 34 · bài 3D · cao · NV 168/s mức 0 trễ 25 bỏ 0 ct 9"}
+moi {"live":0,"bo":0,"tre":35,"ct":9,"shots":1783,"moves":["full idle","full idle","full idle","full lookL","half lookR","half play","half lookL","half thinking"],"fps":"50 FPS · thấp 35 · bài 3D · cao · NV 88/s mức 0 trễ 42 bỏ 0 ct 9"}
+moi nhịp vẽ (giữa / 95% / dài nhất ms): 33/62/188 x440  33/61/189 x440  33/58/187 x440  33/60/187 x440
+moi {"live":0,"bo":0,"tre":32,"ct":9,"shots":2263,"moves":["full idle","full idle","full idle","full lookL","half idle","half thinking","half lookR","half idle"],"fps":"56 FPS · thấp 29 · bài 3D · cao · NV 136/s mức 0 trễ 30 bỏ 0 ct 9"}
+moi {"live":0,"bo":0,"tre":26,"ct":9,"shots":2787,"moves":["full idle","full idle","full idle","full lookL","half thinking","half idle","half idle","half idle"],"fps":"60 FPS · thấp 35 · bài 3D · cao · NV 168/s mức 0 trễ 24 bỏ 0 ct 9"}
+moi {"live":0,"bo":0,"tre":36,"ct":9,"shots":3311,"moves":["full idle","full idle","full idle","full lookL","half thinking","half lookR","half pass","half idle"],"fps":"53 FPS · thấp 35 · bài 3D · cao · NV 144/s mức 0 trễ 26 bỏ 0 ct 9"}
+moi nhịp vẽ (giữa / 95% / dài nhất ms): 33/51/188 x942  33/51/189 x942  32/51/187 x942  32/51/187 x942
+moi {"live":0,"bo":0,"tre":27,"ct":9,"shots":3959,"moves":["full idle","full idle","full idle","full lookL","half play","half thinking","half idle","half idle"],"fps":"60 FPS · thấp 39 · bài 3D · cao · NV 208/s mức 0 trễ 19 bỏ 0 ct 9"}
