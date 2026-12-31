@@ -10,11 +10,11 @@ const myToken = store.get('token') || rand(20);
 store.set('token', myToken);
 const newPeer = id => new Peer(id, { ...(window.TET_PEER || {}) });
 
-// cb: state(view), event(e), me(pid), status(text|null), fail(text)
+// cb: state(view), tick(dữ liệu trận đấu), me(pid), status(text|null), fail(text)
 class HostNet {
   constructor(me, cb, { solo = false, saved = null } = {}) {
     this.cb = cb; this.solo = solo; this.conns = new Map(); this.closed = false; this.tries = 0;
-    this.game = new Game(saved?.code || rand(5), () => this.push(), e => this.broadcast({ t: 'e', e }), saved);
+    this.game = new Game(saved?.code || rand(5), () => this.push(), k => this.broadcast({ t: 'k', k }), saved);
     this.pid = this.game.join(myToken, me.name, me.av);
     cb.me(this.pid);
     if (!solo) { cb.status('Đang mở phòng…'); this.open(); this.beat = setInterval(() => this.check(), 5000); }
@@ -50,7 +50,7 @@ class HostNet {
         const pid = this.game.join(m.token, m.name, m.av);
         if (!pid) { c.send({ t: 'full' }); return; }
         for (const [o, i] of this.conns) if (o !== c && i.pid === pid) { i.pid = null; o.close(); }
-        info.pid = pid; c.send({ t: 'me', pid }); this.push();
+        info.pid = pid; c.send({ t: 'me', pid }); this.push(); if (this.game.sim) c.send({ t: 'k', k: this.game.full() });
       } else if (m.t === 'ping') { c.send({ t: 'pong' }); if (info.pid) this.game.setOnline(info.pid, true); }
       else if (info.pid) this.game.act(info.pid, m);
     });
@@ -62,14 +62,13 @@ class HostNet {
   }
   broadcast(m) {
     for (const [c, i] of this.conns) if (i.pid && c.open) c.send(m);
-    if (m.t === 'e') this.cb.event(m.e);
+    if (m.t === 'k') this.cb.tick(m.k);
   }
   push() {
     if (this.closed || !this.game) return;
-    const s = this.game.view();
-    for (const [c, i] of this.conns) if (i.pid && c.open) c.send({ t: 's', s });
+    for (const [c, i] of this.conns) if (i.pid && c.open) c.send({ t: 's', s: this.game.view(i.pid) }); // mỗi người chỉ thấy bài của mình
     if (!this.solo) store.set('host', this.game);
-    this.cb.state(structuredClone(s));
+    this.cb.state(structuredClone(this.game.view(this.pid)));
   }
   send(m) { this.game.act(this.pid, m); }
   wake() { if (this.peer && !this.peer.destroyed && this.peer.disconnected) this.peer.reconnect(); }
@@ -104,7 +103,7 @@ class GuestNet {
         this.seen = Date.now();
         if (m.t === 'me') { this.joined = true; this.tries = 0; this.cb.me(m.pid); this.cb.status(null); }
         else if (m.t === 's') this.cb.state(m.s);
-        else if (m.t === 'e') this.cb.event(m.e);
+        else if (m.t === 'k') this.cb.tick(m.k);
         else if (m.t === 'full') this.stop(`Phòng đã đủ ${MAX_PLAYERS} người rồi.`);
         else if (m.t === 'end') this.stop('Chủ phòng đã đóng phòng. Hẹn ván sau nhé!');
       });

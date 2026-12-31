@@ -1,189 +1,116 @@
-// Luật chơi. Chỉ máy của chủ phòng chạy class này; máy khách gửi thao tác lên và nhận trạng thái về.
-const BET_MS = 25000, ROLL_MS = 3200, ASK_MS = 15000, REVEAL_MS = 5000, QUIZ_LEN = 8, START_SEEDS = 100;
-
-const shuffle = a => {
-  a = a.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-};
+// Phòng chơi: ai trong phòng, đang chờ / đang chơi / kết quả. Chỉ chạy trên máy chủ phòng.
 const cleanText = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 class Game {
-  constructor(code, onChange, onEvent, saved) {
-    this.onChange = onChange; this.onEvent = onEvent; this.timer = null; this.deadline = 0;
-    Object.assign(this, saved || {
-      code, tokens: {}, nextId: 1, players: {}, host: null, game: 'bau', feed: [],
-      bau: { phase: 'idle', round: 0, bets: {}, dice: null, delta: {} },
-      quiz: { phase: 'idle' }, loc: this.newLoc(1),
-    });
-    if (saved) { // chủ phòng tải lại trang: ván dở được huỷ, hạt dưa hoàn lại
-      this.stopRunning();
-      for (const p of Object.values(this.players)) p.on = false;
-    }
+  constructor(code, onChange, onTick, saved) {
+    this.onChange = onChange; this.onTick = onTick; this.timer = null; this.sim = null; this.by = {};
+    Object.assign(this, saved || { code, tokens: {}, nextId: 1, players: {}, host: null, bots: 4, phase: 'lobby', res: null, mode: 'xi', score: {} });
+    this.names = {}; this.xi = null;
+    if (saved) { this.phase = this.res ? 'end' : 'lobby'; for (const p of Object.values(this.players)) p.on = false; }
   }
-  toJSON() {
-    const { code, tokens, nextId, players, host, game, feed, bau, quiz, loc } = this;
-    return { code, tokens, nextId, players, host, game, feed, bau, quiz, loc };
-  }
-  newLoc(season) {
-    const gifts = shuffle(LOC.map((_, i) => i)).map(i => ({ i, seeds: 10 * (1 + Math.floor(Math.random() * 6)) }));
-    return { season, gifts, taken: Array(LOC.length).fill(null) };
-  }
-  wait(ms, fn) {
-    clearTimeout(this.timer); this.deadline = Date.now() + ms;
-    this.timer = setTimeout(() => { this.deadline = 0; fn(); this.onChange(); }, ms);
-  }
-  halt() { clearTimeout(this.timer); this.deadline = 0; }
-  online() { return Object.keys(this.players).filter(id => this.players[id].on); }
-  say(pid, text, kind = 'info') {
-    this.feed.push({ pid, text, kind, n: (this.feed.at(-1)?.n || 0) + 1 });
-    if (this.feed.length > 30) this.feed.shift();
-  }
-
+  toJSON() { const { code, tokens, nextId, players, host, bots, phase, res, mode, score } = this; return { code, tokens, nextId, players, host, bots, phase, res, mode, score }; }
   // token là mã bí mật của từng máy, không gửi cho người khác
   join(token, name, av) {
-    token = String(token ?? ''); name = cleanText(name, 16) || 'Khách';
+    token = String(token ?? ''); name = cleanText(name, 14) || 'Khách';
     if (token.length < 8) return null;
     if (!AVATARS.includes(av)) av = AVATARS[0];
     let pid = Object.hasOwn(this.tokens, token) ? this.tokens[token] : null;
-    const used = Object.keys(this.players).filter(id => id !== pid).map(id => this.players[id].av);
-    if (used.includes(av)) av = AVATARS.find(a => !used.includes(a)); // mỗi người một con giáp để dễ nhận ra nhau
+    const ids = Object.keys(this.players), used = ids.filter(id => id !== pid).map(id => this.players[id].av);
     if (!pid) {
-      if (Object.keys(this.players).length >= MAX_PLAYERS) {
-        const gone = Object.keys(this.players).find(id => !this.players[id].on && id !== this.host);
+      if (ids.length >= MAX_PLAYERS) {
+        const gone = ids.find(id => !this.players[id].on && id !== this.host);
         if (!gone) return null;
-        this.remove(gone);
+        delete this.players[gone]; delete this.by[gone];
+        for (const t in this.tokens) if (this.tokens[t] === gone) delete this.tokens[t];
       }
-      pid = 'p' + this.nextId++;
-      this.tokens[token] = pid;
-      this.players[pid] = { name, av, seeds: START_SEEDS, on: true };
-      this.host ??= pid;
-      this.say(pid, 'vừa vào phòng');
-    } else Object.assign(this.players[pid], { name, av, on: true });
-    this.onChange();
-    return pid;
-  }
-  remove(pid) {
-    delete this.players[pid]; delete this.bau.bets[pid];
-    for (const t in this.tokens) if (this.tokens[t] === pid) delete this.tokens[t];
-    this.feed = this.feed.filter(f => f.pid !== pid);
+      pid = 'p' + this.nextId++; this.tokens[token] = pid; this.players[pid] = { wins: 0 }; this.host ??= pid;
+    }
+    if (used.includes(av)) av = AVATARS.find(a => !used.includes(a)); // mỗi người một con giáp để dễ nhận ra nhau
+    Object.assign(this.players[pid], { name, av, on: true });
+    if (this.phase === 'play') { // vào giữa trận: nhập cuộc ngay, thế chỗ một máy nếu có
+      if (this.by[pid]) this.by[pid].bot = false;
+      else {
+        const b = this.sim.ps.find(p => p.bot && p.pid[0] === 'b');
+        if (b) { b.pid = pid; b.bot = false; b.ix = b.iy = 0; this.by[pid] = b; } else this.by[pid] = this.sim.add(pid, false);
+      }
+      this.onTick(this.full());
+    }
+    this.onChange(); return pid;
   }
   setOnline(pid, on) {
-    const p = this.players[pid];
-    if (!p || p.on === on) return;
-    p.on = on;
-    if (!on) this.checkQuizDone();
+    const p = this.players[pid]; if (!p || p.on === on) return;
+    p.on = on; const b = this.by[pid];
+    if (this.xi && !on) this.xi.gone(pid);
+    if (b && this.phase === 'play') { b.bot = !on; b.ix = b.iy = 0; } // rớt mạng thì máy chơi hộ
     this.onChange();
   }
-  stopRunning() {
-    this.halt?.();
-    if (this.bau.phase === 'bet') {
-      for (const pid in this.bau.bets) if (this.players[pid]) this.players[pid].seeds += this.stake(pid);
-      Object.assign(this.bau, { phase: 'idle', bets: {}, dice: null, delta: {} });
-    } else if (this.bau.phase === 'roll') this.settle();
-    if (this.quiz.phase !== 'end') this.quiz = { phase: 'idle' };
+  halt() { clearInterval(this.timer); this.timer = null; this.xi?.stop(); }
+  fun(k) { this.onTick({ xi: 1, ...k }); }
+  // người đang có mặt, cộng thêm máy cho đủ bàn
+  table() {
+    const on = Object.keys(this.players).filter(id => this.players[id].on); if (!on.length) on.push(this.host);
+    const n = Math.min(MAX_PLAYERS - on.length, Math.max(this.bots, on.length < 2 ? 3 : 0)); this.makeBots(n);
+    return on.concat(Object.keys(this.names).slice(0, n));
   }
-  stake(pid) { return Object.values(this.bau.bets[pid] || {}).reduce((a, b) => a + b, 0); }
-
+  makeBots(n) {
+    const used = Object.values({ ...this.names, ...this.players }), names = shuffle(BOT_NAMES.filter(x => !used.some(p => p.name === x))), av = shuffle(AVATARS.filter(a => !used.some(p => p.av === a)));
+    for (let i = Object.keys(this.names).length; i < n; i++) this.names['b' + i] = { name: names.pop() || 'Máy ' + (i + 1), av: av.pop() || AVATARS[i] };
+  }
   act(pid, m) {
-    const p = this.players[pid], isHost = pid === this.host;
-    if (!p || !m || typeof m !== 'object') return;
-    const b = this.bau;
-    if (m.t === 'game' && isHost && ['bau', 'quiz', 'loc'].includes(m.g) && m.g !== this.game) {
-      this.stopRunning(); this.game = m.g;
-    } else if (m.t === 'bet' && this.game === 'bau' && b.phase === 'bet') {
-      const n = [5, 10, 20].includes(m.n) ? m.n : 5;
-      if (!SYMBOLS.some(s => s[0] === m.s) || p.seeds < n) return;
-      p.seeds -= n; (b.bets[pid] ??= {})[m.s] = (b.bets[pid][m.s] || 0) + n;
-    } else if (m.t === 'unbet' && b.phase === 'bet') {
-      p.seeds += this.stake(pid); delete b.bets[pid];
-    } else if (m.t === 'bau' && isHost && this.game === 'bau' && ['idle', 'done'].includes(b.phase)) {
-      for (const [id, q] of Object.entries(this.players)) if (q.seeds < 5) { q.seeds += 30; this.say(id, 'hết hạt dưa, được mừng tuổi 30 hạt'); }
-      Object.assign(b, { phase: 'bet', round: b.round + 1, bets: {}, dice: null, delta: {} });
-      this.wait(BET_MS, () => this.roll());
-    } else if (m.t === 'roll' && isHost && b.phase === 'bet') this.roll();
-    else if (m.t === 'quiz' && isHost && this.game === 'quiz' && ['idle', 'end'].includes(this.quiz.phase)) {
-      this.quiz = { phase: 'ask', n: -1, list: shuffle(QUIZ.map((_, i) => i)).slice(0, QUIZ_LEN), score: {} };
-      this.ask();
-    } else if (m.t === 'ans' && this.quiz.phase === 'ask') {
-      const q = this.quiz;
-      if (![0, 1, 2, 3].includes(m.i) || q.answers[pid] || m.n !== q.n) return;
-      q.answers[pid] = { i: m.i, left: Math.max(0, this.deadline - Date.now()) };
-      this.checkQuizDone();
-    } else if (m.t === 'pick' && this.game === 'loc') {
-      const l = this.loc;
-      if (!Number.isInteger(m.i) || m.i < 0 || m.i >= l.gifts.length || l.taken[m.i] || l.taken.includes(pid)) return;
-      l.taken[m.i] = pid; p.seeds += l.gifts[m.i].seeds;
-      this.say(pid, `hái được lộc ${l.gifts[m.i].seeds} hạt dưa`, 'win');
-    } else if (m.t === 'loc' && isHost && this.game === 'loc') this.loc = this.newLoc(this.loc.season + 1);
-    else if (m.t === 'wish') {
-      const text = cleanText(m.x, 100), now = Date.now();
-      if (!text || now - (this.last?.[pid] || 0) < 700) return;
-      (this.last ??= {})[pid] = now; this.say(pid, text, 'wish');
-    } else if (m.t === 'fire') {
-      const now = Date.now();
-      if (now - (this.lastFire?.[pid] || 0) < 500) return;
-      (this.lastFire ??= {})[pid] = now;
-      this.onEvent({ e: 'fire', x: .15 + Math.random() * .7, y: .12 + Math.random() * .35 });
-      return;
-    } else return;
+    const host = pid === this.host, me = this.by[pid];
+    if (!this.players[pid] || !m || typeof m !== 'object') return;
+    if (this.phase === 'play' && me) {
+      if (m.t === 'i') return this.sim.input(me, +m.x, +m.y);
+      if (m.t === 'd') { if (Number.isFinite(m.a)) me.a = m.a; return this.sim.dash(me); }
+      if (m.t === 'u') { if (Number.isFinite(m.a)) me.a = m.a; return this.sim.use(me); }
+      if (m.t === 'y' && TAUNTS[m.i]) return this.sim.say(me, m.i);
+    }
+    if (this.phase === 'xi' && m.t !== 'chot' && m.t !== 'bots') { if (this.xi.act(pid, m)) this.onChange(); return; }
+    if (m.t === 'go' && host && ['lobby', 'end'].includes(this.phase)) this.start();
+    else if (m.t === 'mode' && host && ['lobby', 'end'].includes(this.phase) && ['xi', 'lixi'].includes(m.m)) { this.mode = m.m; this.phase = 'lobby'; }
+    else if (m.t === 'chot' && host && this.phase === 'xi') return this.finishXi();
+    else if (m.t === 'bots' && host && this.phase !== 'play') this.bots = Math.min(9, Math.max(0, this.bots + (m.d > 0 ? 1 : -1)));
+    else if (m.t === 'pick' && this.phase === 'end' && this.res?.cards && this.res.done == null && pid === this.res.win && this.res.cards[m.i] != null) this.res.done = m.i;
+    else return;
     this.onChange();
   }
-
-  roll() {
-    this.bau.phase = 'roll';
-    this.bau.dice = [0, 0, 0].map(() => SYMBOLS[Math.floor(Math.random() * 6)][0]);
-    this.wait(ROLL_MS, () => this.settle());
+  botCount() { return Math.max(0, Math.min(this.bots, MAX_PLAYERS - Object.values(this.players).filter(p => p.on).length)); }
+  start() {
+    this.halt(); if (this.phase === 'end') this.score = {}; this.names = {}; this.res = null;
+    if (this.mode === 'xi') { this.phase = 'xi'; this.xi = new Xi(this); return; }
+    this.sim = new Sim(); this.by = {}; this.phase = 'play';
+    for (const pid in this.players) if (this.players[pid].on) this.by[pid] = this.sim.add(pid, false);
+    let n = Math.max(this.botCount(), Object.keys(this.by).length < 2 ? 3 : 0); // một mình thì ít nhất ba máy
+    this.makeBots(n); for (let i = 0; i < n; i++) this.sim.add('b' + i, true);
+    this.onTick(this.full());
+    let last = performance.now(), debt = 0, k = 0;
+    this.timer = setInterval(() => {
+      const now = performance.now(); debt = Math.min(.25, debt + (now - last) / 1000); last = now;
+      while (debt >= STEP) { debt -= STEP; this.sim.step(); k++; if (this.sim.t >= MATCH) return this.finish(); if (k % 2 === 0) this.onTick(this.sim.snap()); }
+    }, 1000 / 60);
   }
-  settle() {
-    const b = this.bau; b.phase = 'done';
-    for (const pid in b.bets) {
-      let back = 0;
-      for (const [s, n] of Object.entries(b.bets[pid])) {
-        const hits = b.dice.filter(d => d === s).length;
-        if (hits) back += n * (hits + 1); // trả lại tiền cược + mỗi mặt trúng một lần cược
-      }
-      if (this.players[pid]) this.players[pid].seeds += back;
-      b.delta[pid] = back - this.stake(pid);
-    }
+  who(pid) { return this.players[pid] || this.names[pid] || { name: 'Khách', av: '🐐' }; }
+  full() { const f = this.sim.full(); f.r = f.r.map(([n, pid, bot]) => { const w = this.who(pid); return [n, pid, w.name, w.av, bot]; }); return f; }
+  finish() {
+    this.halt(); this.onTick(this.sim.snap());
+    const row = this.sim.ps.map(p => ({ pid: p.pid, name: this.who(p.pid).name, av: this.who(p.pid).av, human: !!this.players[p.pid], score: p.score, st: p.st })).sort((a, b) => b.score - a.score);
+    this.sim = null; this.by = {};
+    this.close(row, [['hit', 'Trùm húc', 3, 'cú'], ['got', 'Bao cát của năm', 3, 'lần dính đòn'], ['co', 'Cháu cưng cô Bảy', 2, 'lần bị tóm'], ['drop', 'Tay thủng lỗ', 8, 'bao rớt']]);
   }
-  ask() {
-    const q = this.quiz; q.n++;
-    if (q.n >= q.list.length) {
-      q.phase = 'end'; this.halt();
-      for (const pid in q.score) if (this.players[pid]) this.players[pid].seeds += q.score[pid];
-      return;
-    }
-    const [text, opts] = QUIZ[q.list[q.n]];
-    q.opts = shuffle(opts); q.right = q.opts.indexOf(opts[0]); q.text = text;
-    q.answers = {}; q.phase = 'ask'; q.gain = {};
-    this.wait(ASK_MS, () => this.reveal());
+  finishXi() {
+    this.halt(); const x = this.xi; this.xi = null;
+    const ids = [...new Set([...x.seats, ...Object.keys(this.score)])].filter(id => this.players[id] || x.seats.includes(id));
+    this.close(ids.map(id => ({ pid: id, name: this.who(id).name, av: this.who(id).av, human: !!this.players[id], score: x.score(id), st: x.st[id] || { xi: 0, quac: 0, win: 0, cai: 0 } })).sort((a, b) => b.score - a.score),
+      [['xi', 'Tay thơm', 1, 'lần bài đặc biệt'], ['quac', 'Vua quắc', 1, 'lần quắc'], ['win', 'Khắc tinh nhà cái', 2, 'ván thắng'], ['cai', 'Nhà cái mát tay', 10, 'điểm ăn được khi làm cái']]);
   }
-  checkQuizDone() {
-    const q = this.quiz, on = this.online();
-    if (q.phase === 'ask' && on.length && on.every(id => q.answers[id])) this.reveal();
+  close(row, tags) {
+    const top = (k, text, min, unit) => { const r = row.slice().sort((a, b) => b.st[k] - a.st[k])[0]; return r && r.st[k] >= min ? [text, r.name, r.av, r.st[k], unit] : null; };
+    const hum = row.filter(r => r.human), res = this.res = { row: row.map(({ st, human, ...r }) => r), win: hum[0]?.pid, cards: null, done: null,
+      tags: tags.map(t => top(...t)).filter(Boolean) };
+    if (row[0].human) this.players[row[0].pid].wins++;
+    if (hum.length > 1) { res.lose = hum.at(-1).pid; res.loseName = hum.at(-1).name; res.winName = hum[0].name; res.cards = shuffle(FORFEITS.map((_, i) => i)).slice(0, 3); }
+    this.phase = 'end'; this.onChange();
   }
-  reveal() {
-    const q = this.quiz; q.phase = 'reveal';
-    for (const [pid, a] of Object.entries(q.answers)) if (a.i === q.right) {
-      q.gain[pid] = 10 + Math.round(10 * a.left / ASK_MS);
-      q.score[pid] = (q.score[pid] || 0) + q.gain[pid];
-    }
-    this.wait(REVEAL_MS, () => this.ask());
-  }
-
-  // Trạng thái gửi cho người chơi: không để lộ đáp án, mặt xí ngầu sẽ ra hay lộc chưa hái
-  view() {
-    const { code, players, host, game, feed, bau, quiz: q, loc } = this;
-    const quiz = { phase: q.phase };
-    if (q.phase === 'ask' || q.phase === 'reveal') {
-      Object.assign(quiz, { n: q.n, total: q.list.length, text: q.text, opts: q.opts, answered: Object.keys(q.answers), score: q.score });
-      if (q.phase === 'reveal') Object.assign(quiz, { right: q.right, gain: q.gain, picks: Object.fromEntries(Object.entries(q.answers).map(([k, a]) => [k, a.i])) });
-    } else if (q.phase === 'end') quiz.score = q.score;
-    return {
-      code, players, host, game, feed, bau, quiz,
-      loc: { season: loc.season, slots: loc.taken.map((pid, i) => pid && { pid, ...loc.gifts[i] }) },
-      left: this.deadline ? Math.max(0, this.deadline - Date.now()) : 0,
-    };
-  }
+  view(me) { const { code, players, host, phase, res, mode } = this; return { code, players, host, phase, res, mode, bots: this.botCount(), xi: this.xi && phase === 'xi' ? this.xi.view(me) : null }; }
 }
