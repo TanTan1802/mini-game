@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     await ctx.addInitScript((name) => {
       localStorage.setItem('vct-name', name); localStorage.setItem('vct-quality', 'lite'); localStorage.setItem('vct-3d', 'off');
-      ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
+      ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan', 'loto'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
     }, name);
     const m = { name, ctx, errors: [] };
     m.open = async () => {
@@ -50,7 +50,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (fn, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return Date.now() - t0; } catch (e) { /* */ } await sleep(250); } throw new Error('Quá giờ: ' + what); };
 
   async function run(kind, game) {
-    const max = { tienlen: 4, samloc: 5, phom: 4, cangua: 4, oanquan: 2 }[game] || 6;
+    const max = { tienlen: 4, samloc: 5, phom: 4, cangua: 4, oanquan: 2, loto: 10 }[game] || 6;
     const n = Math.min(N, max);
     const tag = `${kind.padEnd(5)} ${game.padEnd(8)}`;
     const ms = [];

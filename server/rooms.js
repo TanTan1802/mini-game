@@ -9,6 +9,7 @@ const { BauCua } = require('./games/baucua');
 const { XiDach } = require('./games/xidach');
 const { Phom } = require('./games/phom');
 const { OAnQuan } = require('./games/oanquan');
+const { LoTo } = require('./games/loto');
 const Bots = require('./bots');
 const Cup = require('./cup');
 const Season = require('../public/js/season');
@@ -36,7 +37,7 @@ const randomBotAvatar = (name) => {
 };
 const isHuman = (p) => !p.bot;
 
-const GAMES = { poker: Poker, tienlen: TienLen, samloc: SamLoc, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom, oanquan: OAnQuan };
+const GAMES = { poker: Poker, tienlen: TienLen, samloc: SamLoc, cangua: CaNgua, typhu: TyPhu, baucua: BauCua, xidach: XiDach, phom: Phom, oanquan: OAnQuan, loto: LoTo };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -69,6 +70,12 @@ function autoAction(game, playerId) {
     if (s.phase === 'play') return { type: s.options.canStand ? 'stand' : 'draw' };
     if (s.phase === 'dealer') return { type: s.options.canCheck ? 'checkAll' : 'draw' };
     return null;
+  }
+  if (s.game === 'loto') {
+    // Người vắng: chơi luôn tờ đang có, đủ hàng thì tự hô kinh
+    const me = game.find(playerId);
+    if (s.phase === 'pick') return me.ready ? null : { type: 'ready' };
+    return s.phase === 'call' && game.fullRows(me).length ? { type: 'kinh' } : null;
   }
   if (s.game === 'samloc' && s.phase === 'sam') return s.samAsk ? { type: 'sam', yes: false } : null;
   if (s.turn !== playerId) return null;
@@ -568,6 +575,31 @@ class RoomManager {
   clearBots(room) {
     clearTimeout(room.botTimer);
     room.botTimer = null;
+    clearTimeout(room.clockTimer);
+    room.clockTimer = null;
+    room.clockKey = null;
+  }
+
+  // ---------- Đồng hồ của ván (Lô Tô: tới nhịp thì bốc số) ----------
+  /** game.clock() cho biết lúc này cần chờ bao lâu (key đổi = nhịp mới); hết giờ thì gọi game.tick(). */
+  scheduleClock(room) {
+    const c = room.game && room.game.clock && !this.cupIdle(room) ? room.game.clock() : null;
+    const key = c && `${c.key}/${c.ms}`;
+    if (key && key === room.clockKey && room.clockTimer) return; // đang đếm nhịp này rồi: đừng đếm lại từ đầu
+    clearTimeout(room.clockTimer);
+    room.clockTimer = null;
+    room.clockKey = key;
+    if (!c) return;
+    const t = setTimeout(() => {
+      room.clockTimer = null;
+      if (this.rooms.get(room.code) !== room || !room.game || this.cupIdle(room)) return;
+      if (!room.players.some((p) => isHuman(p) && p.connected)) return this.scheduleClock(room); // cả nhà cùng rớt mạng: khoan bốc tiếp
+      room.game.tick();
+      this.runAuto(room);
+      this.broadcast(room);
+    }, c.ms);
+    if (t.unref) t.unref();
+    room.clockTimer = t;
   }
 
   /** Nước đi kế tiếp của một máy trong phòng (nếu có). */
@@ -605,6 +637,7 @@ class RoomManager {
         d = 900 + jitter + Math.min(4800, n * Math.max(80, Math.min(220, 4400 / Math.max(1, n))));
         break;
       }
+      case 'loto': d = t === 'kinh' ? { easy: 4200, medium: 2900, hard: 1700 }[(room.players.find((p) => p.id === move.id) || {}).bot] + jitter * 2 : 500 + jitter; break; // nhường người thật hô trước
       case 'phom': d = t === 'eat' ? 1000 + jitter : t === 'draw' ? 600 + jitter / 2 : 850 + jitter / 2; break;
       case 'xidach': d = t === 'bet' ? 600 + jitter * 2 : t === 'draw' ? 1000 + jitter : 1200 + jitter; break;
       default: d = 900;
@@ -646,7 +679,7 @@ class RoomManager {
   snapshot(code) {
     const room = this.rooms.get(code);
     if (!room) return null;
-    const { botTimer, ...plain } = room; // hẹn giờ của máy không lưu được, sẽ hẹn lại
+    const { botTimer, clockTimer, clockKey, ...plain } = room; // hẹn giờ của máy không lưu được, sẽ hẹn lại
     return JSON.stringify({ v: 1, room: plain }, (k, v) => {
       if (v instanceof Set) return { __set: [...v] };
       if (v instanceof Map) return { __map: [...v] };
@@ -674,6 +707,7 @@ class RoomManager {
     }
     if (codeOverride) room.code = codeOverride;
     room.botTimer = null;
+    room.clockTimer = null;
     room.players.forEach((p) => { if (!p.bot) { p.connected = false; p.away = false; } });
     this.rooms.set(room.code, room);
     room.players.forEach((p) => this.playerRoom.set(p.id, room.code));
@@ -703,6 +737,7 @@ class RoomManager {
       }
     }
     this.scheduleBots(room);
+    this.scheduleClock(room);
   }
 }
 

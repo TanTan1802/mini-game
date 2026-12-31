@@ -6,7 +6,7 @@
 const POINTS = [10, 7, 5, 4, 3, 2, 1]; // hạng 1, 2, 3… của một chặng; hạng sau nữa: 0
 const ONE_ROUND = new Set(['cangua', 'typhu']); // ván dài: mỗi chặng chỉ một ván
 const ROUNDS = [1, 2, 3, 5];
-const MAX_STAGES = 9;
+const MAX_STAGES = 10;
 
 const roundsOf = (cup, i) => (ONE_ROUND.has(cup.games[i]) ? 1 : cup.rounds);
 

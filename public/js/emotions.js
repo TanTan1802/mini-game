@@ -69,6 +69,7 @@
     switch (s.game) {
       case 'tienlen': case 'samloc': if (s.phase === 'playing' && p.count === 1 && !p.finished) return 'nervous'; break;
       case 'poker': if (p.allIn && !p.folded && s.phase === 'betting') return 'nervous'; break;
+      case 'loto': if (p.wait) return 'nervous'; break;
       case 'typhu':
         if (p.bankrupt) return 'sad';
         if (p.inJail) return 'sad';

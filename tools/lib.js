@@ -47,7 +47,7 @@ async function openPage(browser, url, size = 'mobile', { throttle = 1, name = 'T
       // Bàn 3D: mặc định tắt khi đo để số liệu so được với bản DOM; G3D=on để đo bản 3D
       localStorage.setItem('vct-3d', g3d);
       // Bỏ qua hướng dẫn lần đầu (trừ khi muốn chụp nó)
-      if (!tour) ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
+      if (!tour) ['tienlen', 'samloc', 'poker', 'cangua', 'typhu', 'baucua', 'xidach', 'phom', 'oanquan', 'loto'].forEach((g) => localStorage.setItem('vct-tour-' + g, '1'));
     } catch (e) { /* */ }
   }, { tour: !!tour, g3d: process.env.G3D || 'off' });
   await page.reload();
@@ -103,6 +103,11 @@ async function autoPlay(page, game, ms) {
           await page.waitForTimeout(150);
           await page.click('[data-act="ready"]');
         } else if (await has('[data-act="open"]')) await page.click('[data-act="open"]', { force: true });
+        else if (await has('[data-act="next"]')) { await page.waitForTimeout(1200); await page.click('[data-act="next"]'); }
+      } else if (game === 'loto') {
+        if (await has('[data-act="kinh"]:not([disabled])')) await page.click('[data-act="kinh"]');
+        else if (await has('[data-act="ready"]')) await page.click('[data-act="ready"]');
+        else if (await has('[data-act="auto"][aria-checked="false"]')) await page.click('[data-act="auto"]');
         else if (await has('[data-act="next"]')) { await page.waitForTimeout(1200); await page.click('[data-act="next"]'); }
       } else if (game === 'oanquan') {
         if (await has('.oq-cell.can')) {

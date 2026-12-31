@@ -783,7 +783,14 @@ function oanquanBot(game, id, level) {
 }
 
 // =========================================================================
-const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot, oanquan: oanquanBot, samloc: samlocBot };
+/** Lô tô toàn may rủi: máy nào cũng dò đủ, chỉ khác nhau hô kinh nhanh hay chậm (botDelay ở rooms.js). */
+function lotoBot(game, id) {
+  const p = game.find(id);
+  if (game.phase === 'pick') return p.ready ? null : { type: 'ready' };
+  return game.phase === 'call' && game.fullRows(p).length ? { type: 'kinh' } : null;
+}
+
+const BY_GAME = { tienlen: tienlenBot, poker: pokerBot, cangua: canguaBot, typhu: typhuBot, baucua: baucuaBot, xidach: xidachBot, phom: phomBot, oanquan: oanquanBot, loto: lotoBot, samloc: samlocBot };
 
 /** Nước đi của máy `id` ở chế độ `level`, hoặc null nếu chưa tới lượt máy. */
 function decide(gameId, game, id, level) {

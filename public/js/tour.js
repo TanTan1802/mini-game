@@ -37,6 +37,11 @@
       { el: '.oq-board', text: 'Rải hết mà ô kế tiếp còn sỏi thì <b>bốc rải tiếp</b>. Gặp <b>một ô trống rồi tới ô có sỏi</b> thì <b>ăn</b> ô đó (ăn được liền nhiều ô)! Gặp ô quan hoặc hai ô trống là mất lượt.' },
       { el: '.oq-quan', text: 'Hai đầu là <b>ô quan</b> — mỗi quan <b>10 điểm</b>, dân 1 điểm. Hết quan thì mỗi bên thu sỏi còn trên phần mình; ai nhiều điểm hơn thắng.' },
     ],
+    loto: [
+      { el: '.lt-sheet', text: 'Đây là <b>tờ dò</b> của bạn. Số nào vừa ra mà có trên tờ thì <b>chạm vào</b> để đặt hạt.' },
+      { el: '.lt-now', text: 'Máy tự bốc số và hò ở đây. Lỡ sót thì mở <b>Các số đã ra</b> để dò lại.' },
+      { el: '.lt-act', text: 'Đủ <b>5 hạt trên một hàng ngang</b> thì bấm <b>KINH!</b> thật nhanh. Ông bà hay em nhỏ có thể bật <b>✨ Dò giúp</b>.' },
+    ],
     phom: [
       { el: '#ph-hand', text: 'Bài của bạn được <b>xếp sẵn theo phỏm</b> (cùng màu viền là một phỏm). Phỏm = 3 lá <b>cùng số</b> hoặc 3 lá <b>liên tiếp cùng chất</b>.' },
       { el: '.ph-stock, .tl-actions', text: 'Mỗi lượt: <b>Ăn</b> lá người trước vừa đánh (nếu ghép được phỏm) hoặc <b>Bốc</b> ở nọc, rồi <b>đánh</b> một lá. Bị ăn bài là phải trả điểm!' },

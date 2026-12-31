@@ -7,6 +7,7 @@
     { id: 'nhanh', name: '⚡ Nhanh', games: ['tienlen', 'baucua', 'xidach'], rounds: 2 },
     { id: 'bai', name: '🃏 Cao thủ bài', games: ['tienlen', 'samloc', 'phom', 'poker'], rounds: 3 },
     { id: 'du', name: '🎉 Đủ món', games: ['tienlen', 'baucua', 'phom', 'xidach', 'cangua'], rounds: 2 },
+    { id: 'dong', name: '👨‍👩‍👧‍👦 Đông người', games: ['loto', 'baucua', 'xidach'], rounds: 2 },
   ];
   const ROUNDS = [1, 2, 3, 5];
   const LONG = { cangua: 1, typhu: 1 }; // ván dài, mỗi chặng một ván (khớp ONE_ROUND ở server/cup.js)
@@ -19,7 +20,7 @@
   const init = (o) => { c = o; };
   const idle = (room) => !!(room && room.cup && room.cup.phase !== 'play');
   const icon = (g) => ART.gameIcon(g) || c.icons[g].icon;
-  const short = (g) => ({ tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' })[g];
+  const short = (g) => ({ tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan', loto: 'Lô Tô' })[g];
 
   // ---------- Phòng chờ ----------
   const setPlan = (plan) => { if (plan) c.store.set('vct-cup-plan', JSON.stringify(plan)); return c.emit('cup:plan', { plan }); };

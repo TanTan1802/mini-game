@@ -485,12 +485,12 @@ body.lite .lineup .avatar-svg g, body.lite .ae-preview .avatar-svg g { animation
    Khung cảnh quanh bàn: nền gạch bông của phòng khách dưới ánh đèn treo (game bài, Xì Dách, Bầu Cua)
    Một lớp tĩnh duy nhất, không animation; tắt ở chế độ Nhẹ.
    ========================================================= */
-body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]) #screen-game {
+body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"], [data-game="loto"]) #screen-game {
   background:
     radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%),
     linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%);
 }
-body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]) #screen-game::before {
+body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"], [data-game="loto"]) #screen-game::before {
   content: ''; position: fixed; inset: -10% -45%; z-index: -1; pointer-events: none; opacity: .5;
   transform: perspective(900px) rotateX(34deg); transform-origin: 50% 40%;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23c9a777'/><path d='M0 0h60v60H0zM60 60h60v60H60z' fill='%23bd9966'/><g fill='%237a2f2a'><path d='M60 22L70 50L98 60L70 70L60 98L50 70L22 60L50 50Z'/><path d='M0 0H24Q22 22 0 24ZM120 0V24Q98 22 96 0ZM120 120H96Q98 98 120 96ZM0 120V96Q22 98 24 120Z'/></g><g fill='%232f5a55'><path d='M60 38L65 55L82 60L65 65L60 82L55 65L38 60L55 55Z'/><circle cx='60' cy='8' r='5'/><circle cx='60' cy='112' r='5'/><circle cx='8' cy='60' r='5'/><circle cx='112' cy='60' r='5'/></g><circle cx='60' cy='60' r='5' fill='%23f0dcae'/><g fill='none' stroke='%23614326' stroke-width='1.6'><path d='M0 0H120V120H0Z'/><path d='M0 36Q34 34 36 0M84 0Q86 34 120 36M120 84Q86 86 84 120M36 120Q34 86 0 84'/></g></svg>") 50% 0 / 84px 84px;
@@ -512,7 +512,7 @@ body.lite #screen-game::before { display: none; }
 @media (min-width: 701px) { .ct-table.pk { margin-top: 62px; } }
 /* Chữ hướng dẫn nằm trực tiếp trên nền gạch: lót nền tối cho dễ đọc */
 .oq-wrap .tl-guide, .ct-wrap > .log-box, .oq-wrap > .log-box { background: rgba(12, 8, 6, .72); border-radius: 12px; padding: 6px 12px; }
-/* Sảnh trên màn hình rộng: 3 cột, thấy đủ 9 trò chơi không phải cuộn nhiều */
+/* Sảnh trên màn hình rộng: 3 cột, thấy đủ các trò chơi không phải cuộn nhiều */
 @media (min-width: 900px) {
   .home-wrap { max-width: 820px; }
   .home-wrap .game-picker { grid-template-columns: repeat(3, 1fr); }
@@ -597,8 +597,8 @@ html .hand-left .hand-fan .playing-card { --w: 42px; bottom: 6px; }
    Ép dẹt 2D trông gần như cũ mà không còn lớp 3D; bỏ luôn các kiểu ghép lớp tốn kém. ----- */
 /* Tấm thảm gạch bông vốn là một lớp nghiêng 3D rất lớn nằm sau cả trang (nửa dưới nhô ra trước mặt phẳng trang) → thay bằng ảnh vẽ sẵn */
 .apple #screen-game::before { content: none !important; }
-.apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-doc.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); }
-@media (orientation: landscape) { .apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-ngang.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); } }
+.apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"], [data-game="loto"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-doc.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); }
+@media (orientation: landscape) { .apple body:is([data-game="tienlen"], [data-game="samloc"], [data-game="phom"], [data-game="poker"], [data-game="xidach"], [data-game="baucua"], [data-game="oanquan"], [data-game="loto"]):not(.lite) #screen-game { background: radial-gradient(ellipse 85% 60% at 50% 32%, rgba(255, 196, 110, .17), transparent 70%), url('../img/tham-ngang.webp') 50% 0 / 100% auto no-repeat, linear-gradient(180deg, #1c130d 0%, #120c0a 45%, #0a0708 100%); } }
 .apple .hand-fan { perspective: none; }
 .apple .ct-table { perspective: none; }
 .apple body:not(.lite) .ct-oval, .apple body:not(.lite) .ct-center { transform: scaleY(.972); }

@@ -5,9 +5,9 @@
 (function () {
   const KEY = 'vct-stats-v2';
   const OLD_KEY = 'vct-stats-v1';
-  const GAMES = { tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan' };
+  const GAMES = { tienlen: 'Tiến Lên', samloc: 'Sâm Lốc', poker: 'Poker', cangua: 'Cá Ngựa', typhu: 'Tỷ Phú', baucua: 'Bầu Cua', xidach: 'Xì Dách', phom: 'Phỏm', oanquan: 'Ô Ăn Quan', loto: 'Lô Tô' };
   // Đơn vị điểm từng game (Tỷ Phú chỉ tính số lần thắng)
-  const UNIT = { tienlen: 'điểm', samloc: 'điểm', poker: 'chip', cangua: 'điểm', baucua: 'điểm', xidach: 'điểm', phom: 'điểm', oanquan: 'điểm' };
+  const UNIT = { tienlen: 'điểm', samloc: 'điểm', poker: 'chip', cangua: 'điểm', baucua: 'điểm', xidach: 'điểm', phom: 'điểm', oanquan: 'điểm', loto: 'điểm' };
   // Loại sự kiện không phải ván chơi: lì xì Tết (mỗi người mỗi ngày một lần — mã theo tên + ngày nên nhiều máy không cộng trùng)
   const LIXI = 'lixi';
   // Cúp giải đấu gia đình: mỗi giải một sự kiện (mã giải giống nhau trên mọi máy), [tên, điểm giải, vô địch 0/1, 1]
@@ -63,6 +63,9 @@
         return { round: s.roundNo, rows: s.result.ranking.map((r) => ({ id: r.id, name: r.name, pts: r.delta || 0, win: r.id === s.result.winner })) };
       case 'phom':
         if (s.phase !== 'result' || !s.result || !s.result.ranking) return null;
+        return { round: s.roundNo, rows: s.result.ranking.map((r) => ({ id: r.id, name: r.name, pts: r.delta || 0, win: r.place === 1 })) };
+      case 'loto':
+        if (s.phase !== 'ended' || !s.result) return null;
         return { round: s.roundNo, rows: s.result.ranking.map((r) => ({ id: r.id, name: r.name, pts: r.delta || 0, win: r.place === 1 })) };
       case 'tienlen':
       case 'samloc':
@@ -236,7 +239,7 @@
     add('👑', 'Thần bài Tết', r, r && `${r.wins} lần thắng`);
     for (const [g, n] of Object.entries(GAMES)) {
       r = best(rows, (x) => (x.byGame[g] ? x.byGame[g].wins : 0), (x) => x.byGame[g] && x.byGame[g].played >= 3);
-      add({ tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨' }[g], `Vua ${n}`, r, r && `${r.byGame[g].wins}/${r.byGame[g].played} ván thắng`);
+      add({ tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨', loto: '🎱' }[g], `Vua ${n}`, r, r && `${r.byGame[g].wins}/${r.byGame[g].played} ván thắng`);
     }
     r = best(rows, (x) => (x.byGame.baucua ? x.byGame.baucua.pts : 0) + (x.byGame.xidach ? x.byGame.xidach.pts : 0));
     add('💰', 'Thần Tài', r, r && `lãi ${(r.byGame.baucua ? r.byGame.baucua.pts : 0) + (r.byGame.xidach ? r.byGame.xidach.pts : 0)} điểm Bầu Cua + Xì Dách`);
@@ -303,7 +306,7 @@
   }
 
   // ---------- Thống kê cá nhân ----------
-  const ICON = { tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨' };
+  const ICON = { tienlen: '🃏', samloc: '🎴', poker: '♠️', cangua: '🐴', typhu: '🏠', baucua: '🦀', xidach: '🂡', phom: '🀄', oanquan: '🪨', loto: '🎱' };
   const MIN_TU = 3; // số ván tối thiểu để xét "game tủ"
   /**
    * Hồ sơ một người (theo tên): tổng, từng game, chuỗi thắng, phong độ gần đây, ván đậm nhất,

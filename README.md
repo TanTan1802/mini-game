@@ -13,6 +13,7 @@ Bộ game chơi cùng bạn bè **trong cùng mạng Wi-Fi / LAN**: một máy c
 | 🦀 **Bầu Cua Tôm Cá** | 2–6 | [docs/luat-choi/bau-cua.md](docs/luat-choi/bau-cua.md) |
 | 🂡 **Xì Dách** | 2–6 | [docs/luat-choi/xi-dach.md](docs/luat-choi/xi-dach.md) |
 | 🪨 **Ô Ăn Quan** | 2 | [docs/luat-choi/o-an-quan.md](docs/luat-choi/o-an-quan.md) |
+| 🎱 **Lô Tô** | 2–10 | [docs/luat-choi/lo-to.md](docs/luat-choi/lo-to.md) |
 
 Luật chơi cũng xem được ngay trong game qua nút **📖 Luật**.
 
@@ -102,7 +103,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
 - 📊 **Thống kê cá nhân** (bấm vào tên trong bảng xếp hạng, hoặc tab "Của tôi"): tỉ lệ thắng từng game, chuỗi thắng hiện tại và dài nhất, game "tủ" (tỉ lệ thắng cao nhất, từ 3 ván), game chơi nhiều nhất, phong độ 12 ván gần nhất, ván thắng đậm nhất, "khắc tinh" và người mình hay thắng nhất.
 - 💬 Chat và thả emoji trong lúc chơi.
 - 🔄 **Tự kết nối lại:** lỡ tải lại trang hay điện thoại tắt màn hình thì mở lại là quay về đúng ván.
-- 🏆 **Giải đấu gia đình:** ở phòng chờ chọn **Giải đấu**, chọn 2–9 game làm các chặng và số ván mỗi chặng. Hết chặng xếp hạng rồi cộng điểm giải (nhất 10, nhì 7, ba 5, tư 4, rồi 3, 2, 1; chặng cuối có thể nhân đôi), hết giải lên bục trao cúp (chỉ người thật được nhận, máy chỉ có điểm; chơi một mình với máy thì phải hơn điểm máy); cúp ghi vào bảng xếp hạng gia đình. Đổi chủ phòng giữa giải vẫn giữ điểm. Luật giải ở `server/cup.js`.
+- 🏆 **Giải đấu gia đình:** ở phòng chờ chọn **Giải đấu**, chọn 2–10 game làm các chặng và số ván mỗi chặng. Hết chặng xếp hạng rồi cộng điểm giải (nhất 10, nhì 7, ba 5, tư 4, rồi 3, 2, 1; chặng cuối có thể nhân đôi), hết giải lên bục trao cúp (chỉ người thật được nhận, máy chỉ có điểm; chơi một mình với máy thì phải hơn điểm máy); cúp ghi vào bảng xếp hạng gia đình. Đổi chủ phòng giữa giải vẫn giữ điểm. Luật giải ở `server/cup.js`.
 - 🤖 Người **rời phòng** giữa ván thì máy tự đi thay. Người **mất kết nối quá 40 giây** cũng được máy tạm đi thay, quay lại là chơi tiếp. Chủ phòng vắng thì người khác lên thay.
 - 👀 Người vào phòng khi ván đang chơi sẽ được xem, và tham gia từ ván sau.
 - 📳 Rung và chuông báo khi tới lượt (có nút 🔊 để tắt âm thanh).
@@ -136,7 +137,7 @@ Màn hình sẽ in ra địa chỉ, ví dụ:
   - riêng **Xì Dách** (bàn phẳng, không nghiêng): bài bay từ chỗ nhà cái tới từng người, rút thêm thì lá bay từ bộ bài, nhà cái xét hoặc lật hết thì bài lật ngửa ngay tại ghế. Thắng đậm thì bài trên tay mình xoay lên kèm hạt vàng.
   - **xúc xắc 3D** cho Cá Ngựa, Cờ Tỷ Phú và Bầu Cua (cùng công tắc **🎲 Bàn 3D**): xúc xắc bay vào, nảy 2–3 lần, xoay chậm dần rồi dừng đúng mặt kết quả, đúng chỗ và đúng kích thước của xúc xắc thường, kèm bóng đổ. Bầu Cua: mở bát thì 3 viên nảy nhẹ trên đĩa rồi nằm yên đúng con vật. Chạm bàn thì toả bụi; ra 6 (Cá Ngựa), đôi (Tỷ Phú) hoặc ba con giống nhau (Bầu Cua) thì bắn hạt vàng.
   - **lá bài có độ dày** (thấy mép giấy khi lật / bay nghiêng), **đèn treo** trên giữa bàn làm lá loé bóng; thắng ván: vệt sáng vàng quét qua bài thắng và đèn loé sáng; chặt: sóng hạt đỏ cam và đèn loé đỏ; thua (về bét, cháy bài, móm, thua Poker / Xì Dách): bài trên tay xỉu xuống và tối đi một lúc.
-  - **hình vẽ riêng** (`public/js/art.js`, không dùng file ảnh): J / Q / K là lính nón dấu, hoàng hậu khăn vành, vua; 9 icon trò chơi ở sảnh; 6 linh vật Bầu Cua. Quanh bàn là nền gạch bông dưới đèn treo (tắt ở chế độ Nhẹ).
+  - **hình vẽ riêng** (`public/js/art.js`, không dùng file ảnh): J / Q / K là lính nón dấu, hoàng hậu khăn vành, vua; 10 icon trò chơi ở sảnh; 6 linh vật Bầu Cua. Quanh bàn là nền gạch bông dưới đèn treo (tắt ở chế độ Nhẹ).
   - **nhân vật 3D** (`src/table3d/char-*.js`, `chars.js`, bật cùng điều kiện với Bàn 3D): người trưởng thành nét hoạt hình mềm, dựng từ đúng cấu hình nhân vật (có mục **Dáng 3D**: tự động / nam / nữ; **Râu 3D** cho dáng nam: ria mép / râu dê / quai nón; và **Khuôn mặt 3D**: 8 kiểu, có kiểu lớn tuổi; máy chơi lấy dáng, mặt theo tên); người quanh bàn được vẽ trực tiếp từng khung hình bằng một bộ vẽ WebGL ẩn dùng chung, khung hỏng (trống, đen) bị bỏ trước khi lên ghế (`chars-live.js`); mọi phần của nhân vật dùng chung vài chương trình đổ màu vì Safari biên dịch rất chậm (`char-mat.js`; mở trang với `?fps` để xem số lần vẽ, độ trễ, số khung bị bỏ, `?thu` để tắt từng thành phần ngay trên máy thật khi tìm nguyên nhân chớp hình, `?nv=quay` để ép dùng khung quay sẵn), máy yếu tự giảm nhịp vẽ, quá yếu mới phát lại khung quay sẵn; đổi cảm xúc có đoạn chuyển, có động tác đánh bài / đặt tiền / đổ xúc xắc / bỏ lượt và cử động vặt lúc rảnh; cơ thể và nét mặt lấy từ lưới [MakeHuman](https://github.com/makehumancommunity/makehuman) (giấy phép CC0) rút gọn bằng `scripts/build-human.js` thành `public/models/human.bin`. Mỗi cảm xúc một màn diễn (vui: giơ tay ăn mừng; buồn: vỗ trán; đắc ý: khoanh tay; hồi hộp: ôm má; suy nghĩ: chống cằm). Mỗi màn được "quay sẵn" thành dải khung hình rồi phát lại nên lúc chơi không phải dựng 3D liên tục. Ở khung tạo hình, vuốt để xoay. Tắt 3D → nhân vật SVG như cũ.
   - **đồng hồ FPS**: mở trang với `?fps` để xem FPS ngay trên điện thoại.
 
@@ -169,7 +170,7 @@ server/
   index.js          Server HTTP + Socket.io, in địa chỉ LAN
   rooms.js          Phòng chơi, chat, chuyển hành động tới game, tự đi thay người đã rời
   games/            Logic từng game (chạy hoàn toàn ở server, người chơi không gian lận được)
-    tienlen.js  samloc.js  phom.js  poker.js  cangua.js  typhu.js  baucua.js  xidach.js  oanquan.js  cards.js
+    tienlen.js  samloc.js  phom.js  poker.js  cangua.js  typhu.js  baucua.js  xidach.js  oanquan.js  loto.js  cards.js
 public/
   index.html  css/style.css  css/depth.css (ánh sáng, chiều sâu, lá bài 3D)
   js/avatar.js      Vẽ nhân vật anime nhiều lớp bằng SVG từ vài con số cấu hình (kèm 5 biểu cảm)

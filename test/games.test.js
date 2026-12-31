@@ -406,7 +406,7 @@ test('Phòng: snapshot/restore giữ nguyên ván đang chơi của mọi game',
     const game = new GAMES[gameId](ids.map((id) => ({ id, name: id.toUpperCase() })));
     const room = { code: 'TEST', hostId: 'a', gameId, players: ids.map((id) => ({ id, name: id, connected: true, left: false, avatar: {}, bot: id === 'c' ? 'easy' : null })), game, gamePlayers: ids, chat: [], botTimer: setTimeout(() => {}, 0) };
     m1.rooms.set('TEST', room);
-    const step = (g) => { for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); return true; } catch (e) { /* lượt người khác */ } } } return false; };
+    const step = (g) => { for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); return true; } catch (e) { /* lượt người khác */ } } } if (g.tick) g.tick(); return false; };
     for (let i = 0; i < 25; i++) step(game);
     const snap = m1.snapshot('TEST');
     const m2 = new RoomManager(stubIO());
@@ -526,6 +526,7 @@ test('Bảng xếp hạng: ghi đúng một lần mỗi ván cho cả 5 game, b�
       assert.strictEqual(Stats.record(g.getState('a'), room), false, gameId + ': không ghi trùng');
       let moved = false;
       for (const id of ids) { const a = autoAction(g, id); if (a) { try { g.action(id, a); moved = true; break; } catch (e) { /* */ } } }
+      if (!moved && g.tick && g.phase === 'call') { g.tick(); continue; }
       if (!moved && !recorded) { try { g.action('a', { type: 'next' }); } catch (e) { /* */ } }
     }
     assert.strictEqual(recorded, 1, gameId + ': ghi được ván');
@@ -1436,6 +1437,80 @@ test('Chủ phòng P2P đang mất mạng thì không coi người khác là v�
   m.stop();
 });
 
+test('Lô tô: tờ dò đúng luật, 300 ván tổng điểm = 0, ai kinh cũng thật sự đủ hàng', () => {
+  const { LoTo, makeSheet, STAKE } = require('../server/games/loto');
+  for (let seed = 1; seed <= 200; seed++) {
+    const sh = makeSheet(seeded(seed));
+    assert.ok(sh.every((r) => r.filter(Boolean).length === 5));
+    for (let c = 0; c < 9; c++) {
+      const col = sh.map((r) => r[c]).filter(Boolean);
+      assert.strictEqual(col.length, 5);
+      col.forEach((n, i) => { assert.ok(n >= Math.max(1, c * 10) && n <= (c === 8 ? 90 : c * 10 + 9)); if (i) assert.ok(n > col[i - 1]); });
+    }
+  }
+  let total = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const g = new LoTo(mkPlayers(2 + (seed % 9)), { rng: seeded(seed) });
+    assert.strictEqual(g.clock(), null);
+    g.players.forEach((p) => g.action(p.id, { type: 'ready' }));
+    while (g.phase === 'call') {
+      const w = g.players.find((p) => g.fullRows(p).length);
+      if (w) g.action(w.id, { type: 'kinh' }); else { assert.ok(g.clock().ms > 0); g.tick(); }
+    }
+    total += g.called.length;
+    assert.strictEqual(new Set(g.called).size, g.called.length);
+    assert.strictEqual(g.players.reduce((s, p) => s + p.score, 0), 0);
+    g.result.winners.forEach((w) => { assert.strictEqual(w.row.length, 5); assert.ok(w.row.every((n) => g.called.includes(n))); });
+    assert.strictEqual(g.result.ranking[0].delta, STAKE * (g.players.length - g.result.winners.length));
+  }
+  assert.ok(total / 300 > 25 && total / 300 < 50, 'số lần bốc trung bình ' + total / 300);
+});
+
+test('Lô tô: dò, sót số, kinh cùng, quên hô, hết 90 số', () => {
+  const { LoTo } = require('../server/games/loto');
+  const g = new LoTo(mkPlayers(3), { rng: seeded(5) });
+  const [a, b, c] = g.players;
+  const before = JSON.stringify(a.sheet); g.action('p0', { type: 'swap' }); assert.notStrictEqual(JSON.stringify(a.sheet), before);
+  g.players.forEach((p) => g.action(p.id, { type: 'ready' }));
+  assert.throws(() => g.action('p0', { type: 'swap' })); assert.throws(() => g.action('p0', { type: 'kinh' }), /Chưa đủ/);
+  const row = a.sheet[0].filter(Boolean);
+  assert.throws(() => g.action('p0', { type: 'mark', n: row[0] }), /chưa ra/);
+  // p1 có hàng cũng xong nhờ đúng số cuối; p2 đủ hàng từ trước mà quên hô
+  b.sheet[0] = a.sheet[0].slice(); const r2 = c.sheet[0].filter(Boolean);
+  g.bag = [...new Set([...r2, ...row.slice(0, 4).filter((n) => !r2.includes(n)), row[4], ...g.bag])];
+  while (!g.called.includes(row[4])) g.tick();
+  g.action('p0', { type: 'mark', n: row[0] }); g.action('p0', { type: 'mark', n: row[0] });
+  assert.deepStrictEqual(g.getState('p0').myMarks, [row[0]]);
+  g.action('p1', { type: 'auto', on: true }); assert.ok(g.getState('p1').myMarks.length >= 5);
+  assert.throws(() => g.action('p0', { type: 'speed', v: 'fast' }), /chủ phòng/);
+  g.action('p0', { type: 'pause', on: true, _host: true }); assert.strictEqual(g.clock(), null);
+  const n = g.called.length; g.tick(); assert.strictEqual(g.called.length, n);
+  g.action('p0', { type: 'kinh' });
+  const late = g.fullRows(c).some((r) => c.sheet[r].includes(row[4]));
+  assert.deepStrictEqual(g.result.winners.map((w) => w.id).sort(), late ? ['p0', 'p1', 'p2'] : ['p0', 'p1']);
+  assert.ok(!('mySheet' in g.getState('p0').players[1])); // không lộ tờ người khác
+  const keep = JSON.stringify(a.sheet); g.action('p2', { type: 'next' }); assert.strictEqual(JSON.stringify(a.sheet), keep);
+  g.players.forEach((p) => g.action(p.id, { type: 'ready' }));
+  for (let i = 0; i < 90; i++) g.tick();
+  assert.strictEqual(g.phase, 'call'); g.tick(); assert.strictEqual(g.phase, 'ended'); assert.strictEqual(g.result.winners.length, 0);
+});
+
+test('Lô tô trong phòng: đồng hồ tự bốc số, chạm dò không làm trễ nhịp, cả nhà rớt mạng thì dừng', async () => {
+  const { m, connect } = fakeRoom();
+  const a = connect('an'); const b = connect('binh');
+  const { code } = a.call('room:create', { name: 'an', game: 'loto' }); b.call('room:join', { code, name: 'binh' });
+  a.call('room:start'); const room = m.rooms.get(code);
+  room.game.clock = () => (room.game.phase === 'call' && !room.game.paused ? { key: room.game.called.length, ms: 40 } : null);
+  a.call('game:action', { type: 'ready' }); assert.ok(!room.clockTimer); b.call('game:action', { type: 'ready' });
+  const t = room.clockTimer; assert.ok(t); a.call('game:action', { type: 'auto', on: true }); assert.strictEqual(room.clockTimer, t);
+  assert.ok(!/clock/.test(m.snapshot(code)));
+  await new Promise((r) => setTimeout(r, 150));
+  assert.ok(room.game.called.length >= 2); assert.deepStrictEqual(a.got['game:state'].called, room.game.called);
+  a.drop(); b.drop(); const n = room.game.called.length; await new Promise((r) => setTimeout(r, 120)); assert.strictEqual(room.game.called.length, n);
+  connect('an'); await new Promise((r) => setTimeout(r, 120)); assert.ok(room.game.called.length > n);
+  m.stop(); assert.ok(!room.clockTimer);
+});
+
 test('Giải đấu: cộng điểm qua từng chặng, đủ ván thì khép chặng, đồng hạng, trao cúp', () => {
   const Cup = require('../server/cup');
   const { GAMES } = require('../server/rooms');
@@ -1475,7 +1550,7 @@ test('Giải đấu: chỉ người thật nhận cúp; chơi một mình thì p
   assert.deepStrictEqual(run(['a', 'm'], ['m']).champ, ['a']);
 });
 
-test('Giải đấu trong phòng: đủ 9 game chạy hết giải, đổi chủ phòng / khôi phục giữa giải vẫn giữ điểm', () => {
+test('Giải đấu trong phòng: đủ mọi game chạy hết giải, đổi chủ phòng / khôi phục giữa giải vẫn giữ điểm', () => {
   const { autoAction, GAMES } = require('../server/rooms');
   const { m, connect } = fakeRoom();
   const a = connect('an'); const b = connect('binh');
@@ -1497,6 +1572,7 @@ test('Giải đấu trong phòng: đủ 9 game chạy hết giải, đổi chủ
       assert.ok(k < 20000, games[st] + ' không kết thúc');
       let moved = false;
       for (const id of ['an', 'binh']) { const x = autoAction(room.game, id); if (x) { room.game.action(id, x); m.broadcast(room); moved = true; } if (room.cup.phase !== 'play') break; }
+      if (!moved && room.game.clock && room.game.clock()) { room.game.tick(); m.broadcast(room); continue; }
       if (!moved && room.cup.phase === 'play') assert.ok(a.call('game:action', { type: 'next' }).ok, games[st]);
     }
     assert.strictEqual(room.cup.results.length, st + 1);
